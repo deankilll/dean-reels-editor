@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v1</title>
+<title>עורך הרילס של דין · v2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -61,7 +61,7 @@ main { display:grid; grid-template-columns: minmax(0,1fr) 400px; gap:18px; paddi
 
 .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 @media (max-width: 520px) { .row { grid-template-columns:1fr; } }
-label.f { display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--muted); min-width:0; }
+.f { display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--muted); min-width:0; }
 input[type=text], textarea, select { background:var(--bg); color:var(--fg); border:2px solid var(--line); border-radius:10px;
   padding:10px; min-height:44px; width:100%; }
 input[type=text]:focus, textarea:focus, select:focus { outline:none; border-color:var(--accent); }
@@ -90,8 +90,20 @@ textarea { resize:vertical; min-height:84px; line-height:1.4; }
 .sw.light { background:#fff; color:#CD232D; }
 input[type=range] { width:100%; accent-color:var(--accent); min-height:32px; }
 
-#stage { width:min(400px, 100%, calc((100vh - 190px) * 9 / 16)); aspect-ratio:9/16; border-radius:18px; overflow:hidden; border:2px solid var(--line); background:#000; }
+#stage { position:relative; width:min(400px, 100%, calc((100vh - 240px) * 9 / 16)); aspect-ratio:9/16; border-radius:18px; overflow:hidden; border:2px solid var(--line); background:#000; }
 #cv { width:100%; height:100%; display:block; }
+.ends { display:flex; justify-content:space-between; direction:ltr; font-size:12px; color:var(--muted); margin-top:-2px; }
+.seg { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.seg button { min-height:44px; border-radius:10px; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-weight:700; cursor:pointer; padding:4px; }
+.seg button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+#zones { position:absolute; inset:0; pointer-events:none; display:none; }
+#zones.on { display:block; }
+#zones i { position:absolute; border:2px dashed; box-sizing:border-box; }
+#zones b { position:absolute; top:0; bottom:0; width:0; border-left:2px dashed #fff; opacity:.75; }
+#zonesBtn { width:100%; }
+.tune { display:flex; flex-direction:column; gap:12px; }
+.tune.inpreview { width:min(400px,100%); background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:12px; }
+#zonesBtn.on { border-color:var(--accent); background:var(--accent); color:var(--accent-fg); }
 .player { width:min(400px,100%); display:flex; gap:8px; align-items:center; direction:ltr; }
 .player .btn { width:48px; height:48px; border-radius:50%; padding:0; font-size:18px; flex:none; }
 .player .tm { font-size:13px; color:var(--muted); min-width:84px; text-align:center; }
@@ -177,13 +189,20 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           <button class="sw light" data-theme="light">לבן·אדום</button>
         </div>
         <label class="f">מיקום הווידאו בחיתוך<input type="range" id="focus" min="0" max="100" value="50"></label>
-        <label class="f">מהירות גלילת הטאב<input type="range" id="pps" min="200" max="800" step="20" value="420"></label>
+        <div id="tune" class="tune">
+          <label class="f">מהירות גלילת הטאב<input type="range" id="pps" min="200" max="800" step="20" value="420"></label>
+        <label class="f">איזון מסך: וידאו ↔ טאב<input type="range" id="videoH" min="700" max="1250" step="10" value="1000"><span class="ends"><span>טאב גדול</span><span>וידאו גדול</span></span></label>
+        <div class="f">אפליקציית יעד · שוליים בטוחים
+          <div class="seg"><button data-plat="ig">אינסטגרם</button><button data-plat="tt">טיקטוק</button><button data-plat="both">שניהם</button></div>
+        </div>
+          <button class="btn" id="zonesBtn">👁 אזורי האפליקציה</button>
+        </div>
       </div>
     </section>
   </div>
 
   <div id="previewCol">
-    <div id="stage"><canvas id="cv" width="1080" height="1920"></canvas></div>
+    <div id="stage"><canvas id="cv" width="1080" height="1920"></canvas><div id="zones"></div></div>
     <div class="player">
       <button class="btn" id="playBtn" aria-label="נגן">▶</button>
       <input type="range" id="seek" min="0" max="1000" value="0">
@@ -211,7 +230,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           · וייבפורם/סנכרון · ציור הפריים · נגן · ייצוא (MediaRecorder → ffmpeg.wasm)
    מצבים: MODES.tab (שלב 1) · MODES.speech — שמור לשלב 2 (חיתוך שקטים + כתוביות), לא בנוי.
    ============================================================ */
-const VERSION = 'v1';
+const VERSION = 'v2';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -232,7 +251,7 @@ const STR = {
 
 /* ---------- מצב ---------- */
 const S = {
-  theme: 'dark', focus: 0.5, pps: 420, endText: STR.endDefault,
+  theme: 'dark', focus: 0.5, pps: 420, endText: STR.endDefault, videoH: 1000, platform: 'both', zones: true,
   videoURL: null, videoName: '', audio: null, peaks: null, env: null,
   score: null, trackIdx: 0, timeline: null,      // timeline: {beats, bars, firstSec, lastSec, stringCount, tuningNames}
   offset: 0, offsetSet: false,                   // זמן בווידאו של הצליל הראשון
@@ -243,14 +262,30 @@ const MODES = {
   tab: { draw: (ctx, t) => { drawTab(ctx, t); drawCard(ctx, t); } },
   speech: null, // שלב 2: חיתוך שקטים לפי סף עוצמה + כתוביות עבריות (Whisper — רק אחרי אישור דין)
 };
-const PERSIST = ['theme', 'focus', 'pps', 'endText'];
+const PERSIST = ['theme', 'focus', 'pps', 'endText', 'videoH', 'platform', 'zones'];
 function save() { try { const o = {}; PERSIST.forEach(k => o[k] = S[k]); localStorage.setItem('deanReels', JSON.stringify(o)); } catch (e) {} }
 function load() { try { const o = JSON.parse(localStorage.getItem('deanReels') || '{}'); PERSIST.forEach(k => { if (o[k] != null) S[k] = o[k]; }); } catch (e) {} }
 
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), vid = $('vid');
 const W = 1080, H = 1920;
-const LY = { videoH: 1000, nameY: 1052, str0: 1112, strSpan: 220, cursorX: 330, cardTop: 1395, cardBot: 1680, safe: 1690 };
+/* שוליים לפי הפלטפורמה (בפיקסלים של 1080×1920, הערכה): r = עמודת אייקונים בצד ימין, b = תיאור ומוזיקה למטה.
+   SAFE_L/SAFE_T: הפלטפורמות מגדילות את הסרטון קצת (במסכים גבוהים נחתך ~6% מכל צד), ובראש יש סרגל. */
+const PLAT = { ig: { r: 150, b: 290 }, tt: { r: 170, b: 350 }, both: { r: 170, b: 350 } };
+const SAFE_L = 70, SAFE_T = 180;
+const ZR = {   // מלבני ממשק האפליקציה, רק לתצוגה המקדימה (לא נכנסים לייצוא)
+  ig: [{ x: 0, y: 0, w: 1080, h: 170 }, { x: 930, y: 1000, w: 150, h: 640 }, { x: 0, y: 1630, w: 930, h: 290 }],
+  tt: [{ x: 0, y: 0, w: 1080, h: 150 }, { x: 910, y: 880, w: 170, h: 760 }, { x: 0, y: 1570, w: 910, h: 350 }],
+};
+const ZCOL = { ig: '#ff4d8d', tt: '#25f4ee' };
+function zone() { const p = PLAT[S.platform] || PLAT.both; return { l: SAFE_L, t: SAFE_T, r: 1080 - p.r, b: 1920 - p.b }; }
+function layout() {
+  const z = zone(), vh = Math.max(600, Math.min(S.videoH, z.b - 330)), R = z.b - vh;
+  const k = Math.max(0.6, Math.min(1.2, R / 600)), cardH = Math.round(R * 0.34), tabH = R - cardH - 14;
+  return { z, k, videoH: vh, nameY: vh + tabH * 0.12, str0: vh + tabH * 0.30, strSpan: tabH * 0.60,
+           cursorX: z.l + Math.round((z.r - z.l) * 0.3), cardTop: z.b - cardH, cardBot: z.b };
+}
+let LY = null;
 
 /* ---------- ערכות לקנבס ---------- */
 const THEMES = {
@@ -321,6 +356,7 @@ function buildTimeline(score, trackIdx) {
         str: n - nt.string + 1,                                // 1 = המיתר הדק
         fret: nt.fret, dead: !!nt.isDead,
         name: nt.isDead ? '×' : noteName(nt.realValue, mb.keySignature),
+        src: nt, slOut: nt.slideOutType, slIn: nt.slideInType,   // טכניקות: האמר/פול (קשת), סלייד (/)
       }));
       if (!notes.length) continue;
       let b = byTick.get(tick);
@@ -329,7 +365,15 @@ function buildTimeline(score, trackIdx) {
     }
   }
   const beats = [...byTick.values()].sort((a, b) => a.start - b.start);
-  beats.forEach(b => b.notes.sort((x, y) => x.str - y.str));
+  beats.forEach((b, i) => { b.i = i; b.notes.sort((x, y) => x.str - y.str); });
+  beats.forEach((b, i) => b.notes.forEach(nt => {              // קישור צליל מקור ליעד (האמר-און, פול-אוף, סלייד)
+    const hp = nt.src.isHammerPullOrigin, dest = hp ? nt.src.hammerPullDestination : (nt.slOut === 1 || nt.slOut === 2) ? nt.src.slideTarget : null;
+    if (!dest) return;
+    for (let j = i + 1; j < Math.min(beats.length, i + 8); j++) {
+      const to = beats[j].notes.find(x => x.src === dest);
+      if (to) { nt.link = { kind: hp ? 'hp' : 'sl', to, beat: beats[j] }; break; }
+    }
+  }));
   const tuningNames = staff.tuning.map((p, i) => { const nm = NATKEY[p % 12]; return i === 0 && nm === NATKEY[staff.tuning[n - 1] % 12] ? nm.toLowerCase() : nm; });
   const mb0 = score.masterBars[0];
   return {
@@ -547,108 +591,135 @@ function drawTitle(g, t) {
   g.globalAlpha = t < 2.7 ? 1 : Math.max(0, (3.2 - t) / 0.5);
   g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = '900 70px Heebo, Arial';
-  const lines = wrap(g, txt, 880).slice(0, 3);
-  const lh = 84, bw = Math.min(980, Math.max(...lines.map(l => g.measureText(l).width)) + 80), bh = lines.length * lh + 36;
-  rr(g, (W - bw) / 2, 70, bw, bh, 28); g.fillStyle = T.accent; g.fill();
+  const z = LY.z, zc = (z.l + z.r) / 2, ty = z.t + 16;
+  const lines = wrap(g, txt, z.r - z.l - 100).slice(0, 3);
+  const lh = 84, bw = Math.min(z.r - z.l, Math.max(...lines.map(l => g.measureText(l).width)) + 80), bh = lines.length * lh + 36;
+  rr(g, zc - bw / 2, ty, bw, bh, 28); g.fillStyle = T.accent; g.fill();
   g.fillStyle = T.accentFg;
-  lines.forEach((l, i) => g.fillText(l, W / 2, 70 + 18 + lh / 2 + i * lh + 4));
+  lines.forEach((l, i) => g.fillText(l, zc, ty + 18 + lh / 2 + i * lh + 4));
   g.restore();
 }
+function noteBox(g, nt, fs) {
+  g.font = `900 ${fs}px Heebo, Arial`;
+  const lbl = nt.dead ? 'x' : String(nt.fret);
+  return { lbl, w: Math.max(fs * 1.05, g.measureText(lbl).width + 18 * LY.k), h: fs * 1.1 };
+}
+function slash(g, x1, y1, x2, y2, w) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineWidth = w; g.lineCap = 'round'; g.stroke(); }
 function drawTab(g, t) {
-  const T = th(), tl = S.timeline;
-  g.fillStyle = T.bg; g.fillRect(0, LY.videoH, W, LY.cardTop - LY.videoH);
+  const T = th(), tl = S.timeline, k = LY.k, z = LY.z, bandH = LY.cardTop - LY.videoH;
+  g.fillStyle = T.bg; g.fillRect(0, LY.videoH, W, bandH);
   const n = tl ? tl.stringCount : 6, gap = LY.strSpan / (n - 1);
   const yOf = s => LY.str0 + (s - 1) * gap, yLast = yOf(n);
+  g.save(); g.beginPath(); g.rect(z.l, LY.videoH, z.r - z.l, bandH); g.clip();
   g.strokeStyle = T.line; g.lineWidth = 3;
-  for (let s = 1; s <= n; s++) { g.beginPath(); g.moveTo(0, yOf(s)); g.lineTo(W, yOf(s)); g.stroke(); }
+  for (let s = 1; s <= n; s++) { g.beginPath(); g.moveTo(z.l, yOf(s)); g.lineTo(z.r, yOf(s)); g.stroke(); }
   if (tl) {
     const st = scoreTime(t), ci = curBeatIdx(st), pps = S.pps;
     const cur = ci >= 0 && st < tl.beats[ci].end + 0.05 ? ci : -1;
     const X = s => LY.cursorX + (s - st) * pps;
     g.strokeStyle = T.line; g.lineWidth = 4;
-    for (const bs of tl.bars) { const x = X(bs); if (x < -10 || x > W + 10) continue; g.beginPath(); g.moveTo(x, yOf(1)); g.lineTo(x, yLast); g.stroke(); }
+    for (const bs of tl.bars) { const x = X(bs); if (x < z.l - 10 || x > z.r + 10) continue; g.beginPath(); g.moveTo(x, yOf(1)); g.lineTo(x, yLast); g.stroke(); }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
     tl.beats.forEach((b, i) => {
-      const x = X(b.start); if (x < -120 || x > W + 120) return;
-      const isCur = i === cur, past = !isCur && b.start < st;
+      const x = X(b.start); if (x < z.l - 200 || x > z.r + 120) return;
+      const isCur = i === cur, past = !isCur && b.start < st, fs = (isCur ? 44 : 36) * k;
       g.globalAlpha = past ? 0.4 : 1;
-      // שמות התווים מעל הטאב
-      const names = b.notes.map(nt => nt.name).join(' ');
-      g.font = `${isCur ? 900 : 700} ${isCur ? 44 : 32}px Heebo, Arial`;
+      g.font = `${isCur ? 900 : 700} ${(isCur ? 44 : 32) * k}px Heebo, Arial`;
       g.fillStyle = isCur ? T.accent : T.muted;
-      g.fillText(names, x, LY.nameY);
+      g.fillText(b.notes.map(nt => nt.name).join(' '), x, LY.nameY);
       for (const nt of b.notes) {
-        const y = yOf(nt.str), lbl = nt.dead ? 'x' : String(nt.fret);
-        const fs = isCur ? 44 : 36; g.font = `900 ${fs}px Heebo, Arial`;
-        const w = Math.max(fs * 1.05, g.measureText(lbl).width + 18), h = fs * 1.1;
-        rr(g, x - w / 2, y - h / 2, w, h, 10);
+        const y = yOf(nt.str), bx = noteBox(g, nt, fs);
+        rr(g, x - bx.w / 2, y - bx.h / 2, bx.w, bx.h, 10 * k);
         g.fillStyle = isCur ? T.accent : T.bg; g.fill();
         if (!isCur) { g.strokeStyle = T.line; g.lineWidth = 2; g.stroke(); }
-        g.fillStyle = isCur ? T.accentFg : T.fg; g.fillText(lbl, x, y + 2);
+        g.fillStyle = isCur ? T.accentFg : T.fg; g.fillText(bx.lbl, x, y + 2 * k);
+      }
+      for (const nt of b.notes) {                       // סימוני טכניקה
+        const y = yOf(nt.str), wa = noteBox(g, nt, fs).w, lw = 5 * k, d = 11 * k, L = 26 * k;
+        const toCur = nt.link && nt.link.beat.i === cur;
+        g.strokeStyle = isCur || toCur ? T.accent : T.fg; g.globalAlpha = past && !toCur ? 0.4 : 1;
+        if (nt.link) {
+          const to = nt.link.to, xb = X(nt.link.beat.start), fb = (toCur ? 44 : 36) * k, wb = noteBox(g, to, fb).w, yb = yOf(to.str);
+          if (nt.link.kind === 'hp') {                   // האמר-און / פול-אוף: קשת מעל שני הצלילים
+            const ya = y - fs * 0.55 - 3 * k, yb2 = yb - fb * 0.55 - 3 * k, h = Math.min(36 * k, 14 * k + (xb - x) * 0.05);
+            g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, ya);
+            g.quadraticCurveTo((x + xb) / 2, Math.min(ya, yb2) - 2 * h, xb, yb2); g.stroke();
+          } else {                                       // סלייד: / למעלה, \ למטה
+            let x1 = x + wa / 2 + 5 * k, x2 = xb - wb / 2 - 5 * k;
+            const m = (x1 + x2) / 2, hl = Math.max(8 * k, Math.min(15 * k, (x2 - x1) / 2)), ym = (y + yb) / 2;
+            const up = to.fret >= nt.fret;                  // קו קצר וחד באמצע, כמו הסימן / או \
+            slash(g, m - hl, up ? ym + d : ym - d, m + hl, up ? ym - d : ym + d, lw);
+          }
+        } else {                                         // סלייד פנימה/החוצה בלי צליל יעד
+          const xr = x + wa / 2 + 4 * k, xl = x - wa / 2 - 4 * k;
+          if (nt.slOut === 3 || nt.slOut === 6) slash(g, xr, y + d, xr + L, y - d, lw);
+          if (nt.slOut === 4 || nt.slOut === 5) slash(g, xr, y - d, xr + L, y + d, lw);
+          if (nt.slIn === 1) slash(g, xl - L, y + d, xl, y - d, lw);
+          if (nt.slIn === 2) slash(g, xl - L, y - d, xl, y + d, lw);
+        }
       }
       g.globalAlpha = 1;
     });
   }
-  // שמות המיתרים בקצה + דהייה
-  const grd = g.createLinearGradient(0, 0, 110, 0); grd.addColorStop(0, T.bg); grd.addColorStop(.6, T.bg); grd.addColorStop(1, T.bg + '00');
-  g.fillStyle = grd; g.fillRect(0, LY.nameY - 40, 110, yLast - LY.nameY + 80);
-  const grd2 = g.createLinearGradient(W - 90, 0, W, 0); grd2.addColorStop(0, T.bg + '00'); grd2.addColorStop(1, T.bg);
-  g.fillStyle = grd2; g.fillRect(W - 90, LY.nameY - 40, 90, yLast - LY.nameY + 80);
+  const gl = g.createLinearGradient(z.l, 0, z.l + 110 * k, 0);
+  gl.addColorStop(0, T.bg); gl.addColorStop(0.6, T.bg); gl.addColorStop(1, T.bg + '00');
+  g.fillStyle = gl; g.fillRect(z.l, LY.videoH, 110 * k, bandH);
+  const gr = g.createLinearGradient(z.r - 90 * k, 0, z.r, 0); gr.addColorStop(0, T.bg + '00'); gr.addColorStop(1, T.bg);
+  g.fillStyle = gr; g.fillRect(z.r - 90 * k, LY.videoH, 90 * k, bandH);
   const names = tl ? tl.tuningNames : ['e', 'B', 'G', 'D', 'A', 'E'];
-  g.font = '700 30px Heebo, Arial'; g.fillStyle = T.muted; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
-  names.forEach((nm, i) => g.fillText(nm, 40, yOf(i + 1)));
-  // סמן קבוע
-  g.fillStyle = T.accent; g.globalAlpha = .9;
-  g.fillRect(LY.cursorX - 3, LY.nameY + 26, 6, yLast - LY.nameY + 4);
-  g.beginPath(); g.moveTo(LY.cursorX - 16, LY.nameY + 24); g.lineTo(LY.cursorX + 16, LY.nameY + 24); g.lineTo(LY.cursorX, LY.nameY + 42); g.fill();
-  g.globalAlpha = 1;
+  g.font = `700 ${30 * k}px Heebo, Arial`; g.fillStyle = T.muted; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
+  names.forEach((nm, i) => g.fillText(nm, z.l + 22 * k, yOf(i + 1)));
+  g.fillStyle = T.accent; g.globalAlpha = 0.9;                       // סמן קבוע
+  g.fillRect(LY.cursorX - 3, LY.nameY + 24 * k, 6, yLast - LY.nameY - 20 * k);
+  g.beginPath(); g.moveTo(LY.cursorX - 15 * k, LY.nameY + 22 * k); g.lineTo(LY.cursorX + 15 * k, LY.nameY + 22 * k); g.lineTo(LY.cursorX, LY.nameY + 40 * k); g.fill();
+  g.globalAlpha = 1; g.restore();
 }
 function drawCard(g, t) {
-  const T = th(), tl = S.timeline;
-  const x0 = 60, w = W - 120, y0 = LY.cardTop, h = LY.cardBot - LY.cardTop;
-  rr(g, x0, y0, w, h, 34); g.fillStyle = T.panel; g.fill(); g.lineWidth = 6; g.strokeStyle = T.accent; g.stroke();
+  const T = th(), tl = S.timeline, z = LY.z;
+  const x0 = z.l, w = z.r - z.l, y0 = LY.cardTop, h = LY.cardBot - LY.cardTop, cx = (z.l + z.r) / 2;
+  rr(g, x0, y0, w, h, 30); g.fillStyle = T.panel; g.fill(); g.lineWidth = 6; g.strokeStyle = T.accent; g.stroke();
   g.textAlign = 'center'; g.textBaseline = 'middle';
   let beat = null, dim = false;
   if (tl && tl.beats.length) {
     const i = curBeatIdx(scoreTime(t));
     if (i >= 0) beat = tl.beats[i]; else { beat = tl.beats[0]; dim = true; }
   }
-  const song = $('song').value.trim(), artist = $('artist').value.trim();
-  const meta = [song, artist].filter(Boolean).join(' · ');
-  const hasMeta = !!meta, cy = hasMeta ? y0 + 88 : y0 + 110;
+  const meta = [$('song').value.trim(), $('artist').value.trim()].filter(Boolean).join(' · ');
+  const yN = y0 + h * (meta ? 0.31 : 0.36), yL = y0 + h * (meta ? 0.62 : 0.72);
   if (beat) {
     g.globalAlpha = dim ? 0.45 : 1;
     const names = beat.notes.map(n => n.name).join('  ');
     g.direction = 'ltr'; g.fillStyle = T.accent;
-    fitFont(g, names, 900, 118, w - 80); g.fillText(names, W / 2, cy);
+    fitFont(g, names, 900, Math.min(118, h * 0.42), w - 60); g.fillText(names, cx, yN);
     let line;
     if (beat.notes.length === 1) { const n = beat.notes[0]; line = `${STR.string} ${n.str} · ${STR.fret} ${n.dead ? 'x' : n.fret}`; }
     else line = `${STR.strings}: ` + beat.notes.map(n => `${n.str}/${n.dead ? 'x' : n.fret}`).join(' · ');
-    g.direction = 'rtl'; g.fillStyle = T.fg; fitFont(g, line, 700, 46, w - 80);
-    g.fillText(line, W / 2, cy + 96);
+    g.direction = 'rtl'; g.fillStyle = T.fg; fitFont(g, line, 700, Math.max(30, Math.min(46, h * 0.2)), w - 60);
+    g.fillText(line, cx, yL);
     g.globalAlpha = 1;
   } else {
-    g.direction = 'rtl'; g.fillStyle = T.muted; g.font = '900 70px Heebo, Arial'; g.fillText(STR.ready, W / 2, cy + 30);
+    g.direction = 'rtl'; g.fillStyle = T.muted; g.font = `900 ${Math.min(70, h * 0.3)}px Heebo, Arial`; g.fillText(STR.ready, cx, y0 + h / 2);
   }
-  if (hasMeta) {
-    g.direction = 'rtl'; g.fillStyle = T.muted; fitFont(g, meta, 700, 36, w - 80);
-    g.fillText(meta, W / 2, y0 + h - 40);
+  if (meta) {
+    g.direction = 'rtl'; g.fillStyle = T.muted; fitFont(g, meta, 700, Math.max(26, Math.min(36, h * 0.13)), w - 60);
+    g.fillText(meta, cx, y0 + h * 0.88);
   }
 }
 function drawEnd(g, e) {
-  const T = th();
+  const T = th(), z = zone(), zc = (z.l + z.r) / 2;
   g.fillStyle = T.bg; g.fillRect(0, 0, W, H);
   g.save(); g.globalAlpha = Math.min(1, e / 0.4);
   g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = '900 78px Heebo, Arial';
-  const lines = []; String(S.endText || '').split('\n').forEach((para, pi) => wrap(g, para, 940).forEach(text => lines.push({ text, pi })));
-  const lh = 104, total = lines.length * lh, top = (LY.safe - total) / 2;
-  g.fillStyle = T.accent; g.fillRect(W / 2 - 90, top - 70, 180, 12);
-  lines.forEach((l, i) => { g.fillStyle = l.pi === 0 ? T.accent : T.fg; g.fillText(l.text, W / 2, top + lh / 2 + i * lh); });
-  g.fillStyle = T.accent; g.fillRect(W / 2 - 90, top + total + 50, 180, 12);
+  g.font = '900 72px Heebo, Arial';
+  const lines = []; String(S.endText || '').split('\n').forEach((para, pi) => wrap(g, para, z.r - z.l - 20).forEach(text => lines.push({ text, pi })));
+  const lh = 98, total = lines.length * lh, top = (z.t + z.b - total) / 2;
+  g.fillStyle = T.accent; g.fillRect(zc - 90, top - 70, 180, 12);
+  lines.forEach((l, i) => { g.fillStyle = l.pi === 0 ? T.accent : T.fg; g.fillText(l.text, zc, top + lh / 2 + i * lh); });
+  g.fillStyle = T.accent; g.fillRect(zc - 90, top + total + 50, 180, 12);
   g.restore();
 }
 function render() {
+  LY = layout();
   const g = ctx, t = vid.currentTime || 0;
   g.fillStyle = th().bg; g.fillRect(0, 0, W, H);
   if (S.endT != null) return drawEnd(g, S.endT);
@@ -795,6 +866,27 @@ function applyTheme() {
 document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => { S.theme = b.dataset.theme; save(); applyTheme(); }));
 $('focus').addEventListener('input', e => { S.focus = e.target.value / 100; save(); render(); });
 $('pps').addEventListener('input', e => { S.pps = +e.target.value; save(); render(); });
+$('videoH').addEventListener('input', e => { S.videoH = +e.target.value; save(); render(); });
+function drawZones() {
+  const el = $('zones'); el.innerHTML = ''; el.classList.toggle('on', S.zones); $('zonesBtn').classList.toggle('on', S.zones);
+  const pc = (v, d) => (v / d * 100) + '%';
+  (S.platform === 'both' ? ['ig', 'tt'] : [S.platform]).forEach(p => ZR[p].forEach(r => {
+    const i = document.createElement('i');
+    Object.assign(i.style, { left: pc(r.x, W), top: pc(r.y, H), width: pc(r.w, W), height: pc(r.h, H), borderColor: ZCOL[p], background: ZCOL[p] + '2e' });
+    el.appendChild(i);
+  }));
+  [SAFE_L, W - SAFE_L].forEach(x => { const b = document.createElement('b'); b.style.left = pc(x, W); el.appendChild(b); });
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.plat === S.platform));
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { S.platform = b.dataset.plat; save(); drawZones(); render(); }));
+const mq = matchMedia('(max-width: 900px)');
+function placeTune() {                     // במובייל: פקדי הגודל והאיזון מתחת לתצוגה המקדימה
+  const t = $('tune');
+  if (mq.matches) { $('previewCol').insertBefore(t, $('exportBtn')); t.classList.add('inpreview'); }
+  else { $('zonesBtn').closest('.body').appendChild(t); t.classList.remove('inpreview'); }
+}
+mq.addEventListener('change', placeTune); placeTune();
+$('zonesBtn').addEventListener('click', () => { S.zones = !S.zones; save(); drawZones(); });
 $('endText').addEventListener('input', e => { S.endText = e.target.value; save(); });
 ['song', 'artist', 'title'].forEach(id => $(id).addEventListener('input', () => render()));
 function updateUI() {
@@ -806,7 +898,7 @@ setupDrop($('dropGp'), $('inGp'), onGp);
 
 load();
 $('ver').textContent = VERSION;
-$('focus').value = Math.round(S.focus * 100); $('pps').value = S.pps; $('endText').value = S.endText;
+$('focus').value = Math.round(S.focus * 100); $('pps').value = S.pps; $('videoH').value = S.videoH; drawZones(); $('endText').value = S.endText;
 applyTheme(); updateUI();
 document.fonts.ready.then(render);
 </script>
