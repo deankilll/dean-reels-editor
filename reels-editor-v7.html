@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v6</title>
+<title>עורך הרילס של דין · v7</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -292,7 +292,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
   <h3 id="mTitle">מייצא…</h3>
   <div class="bar"><div id="mBar"></div></div>
   <div class="info" id="mInfo"></div>
-  <div class="btns"><button class="btn" id="mCancel">ביטול</button><a class="btn primary" id="mDownload" hidden>⬇ הורדה</a></div>
+  <div class="btns"><button class="btn" id="mCancel">ביטול</button><button class="btn primary" id="mShare" hidden>💾 שמירה בגלריה</button><a class="btn primary" id="mDownload" hidden>⬇ הורדה</a></div>
 </div></div>
 
 <video id="vid" playsinline preload="auto" hidden></video>
@@ -305,7 +305,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           · וייבפורם/סנכרון · ציור הפריים · נגן · ייצוא (MediaRecorder → ffmpeg.wasm)
    מצבים: MODES.tab (שלב 1) · MODES.speech — שמור לשלב 2 (חיתוך שקטים + כתוביות), לא בנוי.
    ============================================================ */
-const VERSION = 'v6';
+const VERSION = 'v7';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -317,7 +317,7 @@ const STR = {
   gpError: 'לא הצלחתי לקרוא את קובץ ה-Guitar Pro',
   videoError: 'הדפדפן לא מצליח לפתוח את הווידאו הזה',
   ready: 'מוכנים?',
-  exporting: 'מקליט את הרילס…', exportKeep: 'השאירו את הלשונית פתוחה וגלויה עד הסוף',
+  exporting: 'מקליט את הרילס…', rendering: 'מרנדר את הרילס פריים אחרי פריים…', shareFail: 'השיתוף נכשל', exportKeep: 'השאירו את הלשונית פתוחה וגלויה עד הסוף',
   converting: 'ממיר ל-MP4…', convertLoad: 'טוען ממיר (פעם ראשונה לוקח רגע)…',
   done: 'מוכן!', failed: 'הייצוא נכשל', cancel: 'ביטול', close: 'סגירה',
   sec: 'ש׳',
@@ -835,7 +835,7 @@ function drawCard(g, t) {
   const artist = $('artist').value.trim(), song = $('song').value.trim(), hasR = !!(artist || song);
   const bw = S.showBlock ? Math.round(Math.min(260, w * 0.3)) : 0;
   if (bw) { g.fillStyle = T.accent; g.fillRect(x0, y0, bw, h); }          // בלוק התו
-  const mw = hasR ? Math.round((w - bw) * 0.46) : w - bw, mx = x0 + bw, rx = mx + mw;
+  const mw = hasR ? Math.round((w - bw) * 0.34) : w - bw, mx = x0 + bw, rx = mx + mw;
   g.textBaseline = 'middle'; g.textAlign = 'center';
   if (beat) {
     g.globalAlpha = dim ? 0.45 : 1;
@@ -866,9 +866,20 @@ function drawCard(g, t) {
   }
   if (hasR) {                                                              // אמן קטן + שם שיר גדול
     g.strokeStyle = T.line; g.lineWidth = 3; g.beginPath(); g.moveTo(rx, y0 + h * 0.18); g.lineTo(rx, y0 + h * 0.82); g.stroke();
-    const rc = (rx + x0 + w) / 2, rw = x0 + w - rx - 32;
-    if (song) { g.direction = dirOf(song); g.fillStyle = T.fg; fitFont(g, song, 900, Math.max(30, Math.min(50, h * 0.25)), rw); g.fillText(song, rc, y0 + h * (artist ? 0.36 : 0.5)); }
-    if (artist) { g.direction = dirOf(artist); g.fillStyle = T.accent; fitFont(g, artist, 700, Math.max(24, Math.min(32, h * 0.15)), rw); g.fillText(artist, rc, y0 + h * (song ? 0.72 : 0.5)); }
+    const rc = (rx + x0 + w) / 2, rw = x0 + w - rx - 28;
+    const sMax = Math.max(44, Math.min(92, h * 0.4)), aMax = Math.max(32, Math.min(60, h * 0.22));
+    let sLines = [song], sSize = sMax;                                      // שם שיר ארוך: שתי שורות גדולות במקום שורה אחת קטנה
+    if (song) {
+      g.font = `900 ${sMax}px Heebo, Arial`; const w1 = g.measureText(song).width, one = Math.min(sMax, sMax * rw / w1);
+      if (one < 60) for (let sz = Math.floor(sMax * 0.85); sz > one + 4; sz -= 4) { g.font = `900 ${sz}px Heebo, Arial`; const w2 = wrap(g, song, rw); if (w2.length <= 2) { sLines = w2; sSize = sz; break; } }
+    }
+    const cyS = y0 + h * (artist ? (sLines.length > 1 ? 0.37 : 0.36) : 0.5), cyA = y0 + h * (song ? (sLines.length > 1 ? 0.83 : 0.76) : 0.5);
+    if (song) {
+      g.direction = dirOf(song); g.fillStyle = T.fg;
+      if (sLines.length > 1) { g.font = `900 ${sSize}px Heebo, Arial`; sLines.forEach((ln, i) => g.fillText(ln, rc, cyS + (i - 0.5) * sSize * 1.08)); }
+      else { fitFont(g, song, 900, sMax, rw); g.fillText(song, rc, cyS); }
+    }
+    if (artist) { g.direction = dirOf(artist); g.fillStyle = T.accent; fitFont(g, artist, 700, aMax, rw); g.fillText(artist, rc, cyA); }
   }
   g.restore(); shape(); g.lineWidth = 3; g.strokeStyle = T.line; g.stroke();
 }
@@ -915,7 +926,8 @@ function loop() {
 }
 let looping = false, lastWave = 0;
 const kick = () => { if (!looping) { looping = true; requestAnimationFrame(loop); } };
-vid.addEventListener('play', () => { $('playBtn').textContent = '❚❚'; kick(); });
+function resumeAudio() { if (audioGraph && audioGraph.ac.state !== 'running') audioGraph.ac.resume().catch(() => {}); vid.muted = false; if (vid.volume < 1) vid.volume = 1; }
+vid.addEventListener('play', () => { resumeAudio(); $('playBtn').textContent = '❚❚'; kick(); });
 vid.addEventListener('pause', () => { $('playBtn').textContent = '▶'; });
 vid.addEventListener('seeked', () => { if (!S.exporting) { render(); drawWaves(); $('tm').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`; } });
 $('playBtn').addEventListener('click', () => { if (!vid.src || S.exporting) return; vid.paused ? vid.play() : vid.pause(); });
@@ -969,12 +981,99 @@ async function toMp4(webmBlob, totalDur) {
 }
 function waitEvent(el, ev) { return new Promise(r => el.addEventListener(ev, r, { once: true })); }
 
+const MUXURL = CDN + '/mp4-muxer@5.1.3/build/mp4-muxer.mjs';
+const TEST_VP9 = /[?&]codec=vp9/.test(location.search), FORCE_RT = /[?&]realtime=1/.test(location.search);
+// מסלול מדויק: כל פריים נצייר בזמן שלו ונקודד ב-WebCodecs (H.264 + AAC) — בלי תלות במהירות המכשיר, ולכן בלי ריצוד. אם הדפדפן לא תומך: ההקלטה בזמן אמת
+async function offlineCfg() {
+  if (FORCE_RT || !window.VideoEncoder || !window.VideoFrame || !window.AudioData) return null;
+  const t = TEST_VP9 ? { vm: 'vp9', am: 'opus', ac: 'opus', vc: 'vp09.00.40.08' } : { vm: 'avc', am: 'aac', ac: 'mp4a.40.2', vc: S.fps > 30 ? 'avc1.640032' : 'avc1.640028' };
+  const vcfg = { codec: t.vc, width: W, height: H, bitrate: 12e6, framerate: S.fps, latencyMode: 'quality', ...(t.vm === 'avc' ? { avc: { format: 'avc' } } : {}) };
+  try { if (!(await VideoEncoder.isConfigSupported(vcfg)).supported) return null; } catch (_) { return null; }
+  let acfg = null;
+  if (S.audio) {
+    if (!window.AudioEncoder) return null;
+    acfg = { codec: t.ac, sampleRate: S.audio.sampleRate, numberOfChannels: Math.min(2, S.audio.numberOfChannels), bitrate: 160e3 };
+    try { if (!(await AudioEncoder.isConfigSupported(acfg)).supported) return null; } catch (_) { return null; }
+  }
+  return { t, vcfg, acfg };
+}
+function seekTo(t) {
+  return new Promise(res => {
+    if (Math.abs(vid.currentTime - t) < 1e-3) return res();
+    const to = setTimeout(res, 3000);
+    vid.addEventListener('seeked', () => { clearTimeout(to); res(); }, { once: true }); vid.currentTime = t;
+  });
+}
+let shareFile = null;
+function deliver(blob, total) {
+  const name = `reel-${($('song').value.trim() || S.videoName || 'dean').replace(/[\\/:*?"<>|]+/g, '_')}.mp4`;
+  const a = $('mDownload'); a.href = URL.createObjectURL(blob); a.download = name; a.hidden = false;
+  shareFile = new File([blob], name, { type: 'video/mp4' });
+  const phone = matchMedia('(pointer:coarse)').matches, canShare = !!(navigator.canShare && navigator.canShare({ files: [shareFile] }));
+  $('mShare').hidden = !canShare;                                          // בטלפון: כפתור "שמירה בגלריה" (גיליון השיתוף)
+  $('mCancel').textContent = STR.close;
+  modal(true, STR.done, `${name} · ${(blob.size / 1048576).toFixed(1)}MB`, 1);
+  if (!(phone && canShare)) a.click();
+}
+$('mShare').addEventListener('click', async () => {
+  try { await navigator.share({ files: [shareFile] }); } catch (e) { if (e && e.name !== 'AbortError') { $('mInfo').textContent = STR.shareFail + ': ' + e.message; } }
+});
+async function exportOffline(cfg) {
+  S.exporting = true; cancelReq = false; updateUI();
+  $('mDownload').hidden = true; $('mShare').hidden = true; $('mCancel').textContent = STR.cancel;
+  modal(true, STR.rendering, STR.exportKeep, 0);
+  let venc = null, aenc = null;
+  try {
+    await document.fonts.ready;
+    const { Muxer, ArrayBufferTarget } = await import(MUXURL);
+    const target = new ArrayBufferTarget();
+    const muxer = new Muxer({ target, fastStart: 'in-memory', video: { codec: cfg.t.vm, width: W, height: H, frameRate: S.fps },
+      ...(cfg.acfg ? { audio: { codec: cfg.t.am, numberOfChannels: cfg.acfg.numberOfChannels, sampleRate: cfg.acfg.sampleRate } } : {}) });
+    let err = null;
+    venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { err = e; } }); venc.configure(cfg.vcfg);
+    vid.pause(); const dur = vid.duration, total = dur + 3, n = Math.round(total * S.fps);
+    if (cfg.acfg) {                                                        // האודיו מקודד ישירות מהקובץ המפוענח, בלי להשמיע כלום
+      aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => { err = e; } }); aenc.configure(cfg.acfg);
+      const b = S.audio, ch = cfg.acfg.numberOfChannels, sr = b.sampleRate, N = Math.ceil(total * sr), CH = sr;
+      for (let st = 0; st < N; st += CH) {
+        const len = Math.min(CH, N - st), data = new Float32Array(len * ch);
+        for (let c = 0; c < ch; c++) { const src = b.getChannelData(Math.min(c, b.numberOfChannels - 1)); if (st < src.length) data.set(src.subarray(st, Math.min(src.length, st + len)), c * len); }
+        const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: len, numberOfChannels: ch, timestamp: Math.round(st / sr * 1e6), data });
+        aenc.encode(ad); ad.close();
+      }
+    }
+    const us = 1e6 / S.fps;
+    for (let i = 0; i < n; i++) {
+      if (cancelReq || err) break;
+      const t = i / S.fps;
+      if (t < dur) { S.endT = null; await seekTo(t); } else S.endT = t - dur;
+      render();
+      const fr = new VideoFrame(cv, { timestamp: Math.round(i * us), duration: Math.round(us) });
+      venc.encode(fr, { keyFrame: i % (S.fps * 2) === 0 }); fr.close();
+      while (venc.encodeQueueSize > 4 && !err) await new Promise(r => setTimeout(r, 4));
+      if (i % 4 === 0) { modal(true, null, null, i / n * 0.97); await new Promise(r => setTimeout(r, 0)); }
+    }
+    if (err) throw err;
+    if (cancelReq) { modal(false); return; }
+    await venc.flush(); if (aenc) await aenc.flush();
+    muxer.finalize();
+    deliver(new Blob([target.buffer], { type: 'video/mp4' }), total);
+  } catch (e) {
+    console.error(e); modal(true, STR.failed, String(e && e.message || e), 0); $('mCancel').textContent = STR.close;
+  } finally {
+    try { venc && venc.state !== 'closed' && venc.close(); aenc && aenc.state !== 'closed' && aenc.close(); } catch (_) {}
+    S.exporting = false; S.endT = null; vid.currentTime = 0; updateUI(); render();
+  }
+}
+
 async function exportReel() {
   if (!vid.src || S.exporting) return;
+  const cfg = await offlineCfg();
+  if (cfg) return exportOffline(cfg);
   const mime = pickMime();
   if (!mime) { alert(STR.failed); return; }
   S.exporting = true; cancelReq = false; updateUI();
-  $('mDownload').hidden = true; $('mCancel').textContent = STR.cancel;
+  $('mDownload').hidden = true; $('mShare').hidden = true; $('mCancel').textContent = STR.cancel;
   modal(true, STR.exporting, STR.exportKeep, 0);
   try {
     await document.fonts.ready;
@@ -983,12 +1082,14 @@ async function exportReel() {
     if (S.audio) {
       if (!audioGraph) {
         const ac = new AudioContext(); const src = ac.createMediaElementSource(vid);
-        const dest = ac.createMediaStreamDestination(); src.connect(dest); src.connect(ac.destination);
-        audioGraph = { ac, dest };
+        const dest = ac.createMediaStreamDestination(); src.connect(dest);
+        const mon = ac.createGain(); src.connect(mon); mon.connect(ac.destination);   // האזנה: מושתקת בזמן ייצוא
+        audioGraph = { ac, dest, mon };
       }
       await audioGraph.ac.resume();
       audioGraph.dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
     }
+    if (audioGraph) audioGraph.mon.gain.value = 0;
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10e6, audioBitsPerSecond: 192e3 });
     const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
     const stopped = new Promise(r => rec.onstop = r);
@@ -1021,14 +1122,11 @@ async function exportReel() {
     if (cancelReq) { modal(false); return; }
     let blob = new Blob(chunks, { type: mime.split(';')[0] });
     if (!mime.startsWith('video/mp4')) blob = await toMp4(blob, total);
-    const name = `reel-${($('song').value.trim() || S.videoName || 'dean').replace(/[\\/:*?"<>|]+/g, '_')}.mp4`;
-    const a = $('mDownload'); a.href = URL.createObjectURL(blob); a.download = name; a.hidden = false;
-    $('mCancel').textContent = STR.close;
-    modal(true, STR.done, `${name} · ${(blob.size / 1048576).toFixed(1)}MB`, 1);
-    a.click();
+    deliver(blob, total);
   } catch (e) {
     console.error(e); modal(true, STR.failed, String(e && e.message || e), 0); $('mCancel').textContent = STR.close;
   } finally {
+    if (audioGraph) audioGraph.mon.gain.value = 1;
     S.exporting = false; S.endT = null; updateUI(); render();
   }
 }
@@ -1107,6 +1205,7 @@ const fsEl = $('fs'), fctx = $('fsCv').getContext('2d'); let fsOn = false;
 function openFs() {
   fsOn = true; fsEl.classList.add('on'); fsEl.classList.toggle('social', !!S.social);
   try { const r = fsEl.requestFullscreen && fsEl.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+  resumeAudio();
   if (vid.src && vid.paused) vid.play().catch(() => {});
   render();
 }
@@ -1116,7 +1215,7 @@ function closeFs() {
 }
 $('fsBtn').addEventListener('click', openFs);
 $('fsClose').addEventListener('click', e => { e.stopPropagation(); closeFs(); });
-fsEl.addEventListener('click', () => { if (vid.src) vid.paused ? vid.play().catch(() => {}) : vid.pause(); });
+fsEl.addEventListener('click', () => { resumeAudio(); if (vid.src) vid.paused ? vid.play().catch(() => {}) : vid.pause(); });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) closeFs(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFs(); });
 
