@@ -50,3 +50,7 @@
 ## v8
 - `exportOffline`: לכידה ב-`requestVideoFrameCallback` בניגון איטי ומושתק (מתחיל 0.5×, יורד אם `presentedFrames` מדלג). כל פריים מקור נשמר כ-`VideoFrame` (`S.vsrc`), ופריימי הפלט בטווח הזמן שלו מצוירים עם `S.forceT` (סובלנות 3ms). בלי rVFC: קפיצה לכל פריים כמו ב-v7.
 - אודיו AAC: `audioOut()` כותב עם `addAudioChunkRaw` ו-AudioSpecificConfig שנבנה מקצב הדגימה ומספר הערוצים, ומסיר כותרות ADTS.
+
+## v9
+- לכידה: פריים מקור מועתק לקנבס עזר (`prev`/`cur`) ב-`drawImage(vid)` בתוך rVFC. שומר (watchdog) 2.5 שניות, ואחריו השלמה בקפיצות.
+- `drawAcc()`: ♭ ו-♯ (וגם כפולים) בכרטיס הם צורות וקטוריות, לא תווי גופן.

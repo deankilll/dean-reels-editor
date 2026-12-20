@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v8</title>
+<title>עורך הרילס של דין · v9</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -305,7 +305,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           · וייבפורם/סנכרון · ציור הפריים · נגן · ייצוא (MediaRecorder → ffmpeg.wasm)
    מצבים: MODES.tab (שלב 1) · MODES.speech — שמור לשלב 2 (חיתוך שקטים + כתוביות), לא בנוי.
    ============================================================ */
-const VERSION = 'v8';
+const VERSION = 'v9';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -822,6 +822,28 @@ function drawTab(g, t) {
   const cy0 = S.showNames ? LY.nameY + 30 * k : LY.str0 - 24 * k; if (S.markStyle !== 'column') g.fillRect(LY.cursorX - 1.5, cy0, 3, yLast + 8 * k - cy0);   // סמן דק קבוע
   g.globalAlpha = 1; g.restore();
 }
+// ♭ / ♯ מצוירים כצורה (בכל טלפון הגופן החלופי של הסימנים שונה, ובאייפון הוא רחב מאוד)
+const accW = (acc, sz) => (acc[0] === 'b' ? 0.34 : 0.42) * sz * acc.length;
+function drawAcc(g, acc, x, cy, sz) {
+  const cap = sz * 0.72, top = cy - cap * 0.62, bot = cy + cap * 0.2, lw = Math.max(3, sz * 0.085);
+  g.save(); g.strokeStyle = g.fillStyle; g.lineWidth = lw; g.lineCap = 'round';
+  for (const ch of acc) {
+    if (ch === 'b') {
+      const sx = x + lw;
+      g.beginPath(); g.moveTo(sx, top); g.lineTo(sx, bot); g.stroke();
+      g.beginPath(); g.moveTo(sx, bot - cap * 0.36);
+      g.bezierCurveTo(sx + sz * 0.3, bot - cap * 0.52, sx + sz * 0.34, bot - cap * 0.16, sx, bot); g.stroke();
+      x += sz * 0.34;
+    } else {
+      const w = sz * 0.36, x1 = x + w * 0.32, x2 = x + w * 0.7, t2 = cy - cap * 0.68, b2 = cy + cap * 0.22;
+      g.beginPath(); g.moveTo(x1, t2 + cap * 0.06); g.lineTo(x1, b2); g.moveTo(x2, t2); g.lineTo(x2, b2 - cap * 0.06); g.stroke();
+      g.lineWidth = lw * 1.6;
+      for (const yy of [cy - cap * 0.36, cy - cap * 0.02]) { g.beginPath(); g.moveTo(x, yy + cap * 0.06); g.lineTo(x + w, yy - cap * 0.06); g.stroke(); }
+      g.lineWidth = lw; x += sz * 0.42;
+    }
+  }
+  g.restore();
+}
 function drawCard(g, t) {
   const T = th(), tl = S.timeline, z = LY.z;
   const x0 = z.l, w = z.r - z.l, y0 = LY.cardTop, h = LY.cardBot - LY.cardTop;
@@ -842,13 +864,15 @@ function drawCard(g, t) {
     const single = beat.notes.length === 1, n0 = beat.notes[0], cy = y0 + h / 2;
     g.direction = 'ltr'; g.fillStyle = T.accentFg;
     if (!bw) {} else if (single && n0.oct != null) {                                      // שם התו עם אוקטבה קטנה למטה (Db₃)
-      const nmz = pretty(n0.name), ns = Math.min(100, h * 0.5), os = ns * 0.5;
-      g.font = `900 ${ns}px Heebo, Arial`; const wN = g.measureText(nmz).width;
+      const L = n0.name[0], acc = n0.name.slice(1), ns = Math.min(100, h * 0.5), os = ns * 0.5;
+      g.font = `900 ${ns}px Heebo, Arial`; const wL = g.measureText(L).width;
       g.font = `900 ${os}px Heebo, Arial`; const wO = g.measureText(String(n0.oct)).width;
-      const sc = Math.min(1, (bw - 24) / (wN + wO)), left = x0 + bw / 2 - (wN + wO) * sc / 2;
+      const wA = acc ? accW(acc, ns) : 0, gap = ns * 0.05, tot = wL + (acc ? gap + wA : 0) + gap * 0.6 + wO, sc = Math.min(1, (bw - 28) / tot);
+      let x = x0 + bw / 2 - tot * sc / 2;
       g.textAlign = 'left';
-      g.font = `900 ${ns * sc}px Heebo, Arial`; g.fillText(nmz, left, cy);
-      g.font = `900 ${os * sc}px Heebo, Arial`; g.fillText(String(n0.oct), left + wN * sc, cy + ns * sc * 0.24);
+      g.font = `900 ${ns * sc}px Heebo, Arial`; g.fillText(L, x, cy); x += (wL + gap) * sc;
+      if (acc) { drawAcc(g, acc, x, cy, ns * sc); x += (wA + gap * 0.6) * sc; } else x -= gap * 0.4 * sc;
+      g.font = `900 ${os * sc}px Heebo, Arial`; g.fillText(String(n0.oct), x, cy + ns * sc * 0.24);
       g.textAlign = 'center';
     } else {
       const nms = beat.notes.map(n => pretty(n.name)).join(' ');
@@ -1074,24 +1098,33 @@ async function exportOffline(cfg) {
     if (vid.requestVideoFrameCallback) {
       // הווידאו מתנגן לאט ומושתק; כל פריים שמוצג נלכד פעם אחת עם הזמן האמיתי שלו (mediaTime), כך שהקצב של המקור נשמר בדיוק
       vid.muted = true; S.forceT = 0; await seekTo(0);
-      let prev = new VideoFrame(vid, { timestamp: 0 }), rate = 0.5, lastPF = -1;
+      const mk = () => { const c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight; return c; };
+      let prev = mk(), cur = mk(), rate = 0.5, lastPF = -1, lastT = performance.now(), dead = false;
+      prev.getContext('2d').drawImage(vid, 0, 0);
       vid.playbackRate = rate;
       await new Promise(res => {
+        const done = () => { dead = true; clearInterval(dog); res(); };
+        const dog = setInterval(() => { if (!dead && performance.now() - lastT > 2500) { vid.pause(); done(); } }, 500);   // בלי פריימים 2.5 שניות: ממשיכים בשיטת הקפיצות
         const onFrame = async (now, md) => {
-          vid.pause();
-          if (cancelReq || err) return res();
-          const m = md.mediaTime;
-          if (lastPF >= 0 && md.presentedFrames - lastPF > 1 && rate > 0.15) { rate = Math.max(0.15, rate / 2); vid.playbackRate = rate; }   // דילגנו על פריים: מאטים
-          lastPF = md.presentedFrames;
-          S.vsrc = prev; await emit(m);
-          const cur = new VideoFrame(vid, { timestamp: Math.round(m * 1e6) }); S.vsrc = cur; prev.close(); prev = cur;
-          if (vid.ended || m >= dur - 0.001) return res();
-          vid.requestVideoFrameCallback(onFrame); vid.play().catch(res);
+          if (dead) return;
+          try {
+            vid.pause(); lastT = performance.now();
+            if (cancelReq || err) return done();
+            const m = md.mediaTime;
+            if (lastPF >= 0 && md.presentedFrames - lastPF > 1 && rate > 0.15) { rate = Math.max(0.15, rate / 2); vid.playbackRate = rate; }   // דילגנו על פריים: מאטים
+            lastPF = md.presentedFrames;
+            S.vsrc = prev; await emit(m);
+            cur.getContext('2d').drawImage(vid, 0, 0); [prev, cur] = [cur, prev]; S.vsrc = prev;
+            if (vid.ended || m >= dur - 0.001) return done();
+            lastT = performance.now(); vid.requestVideoFrameCallback(onFrame); vid.play().catch(done);
+          } catch (e) { err = e; done(); }
         };
-        vid.addEventListener('ended', res, { once: true });
-        vid.requestVideoFrameCallback(onFrame); vid.play().catch(res);
+        vid.addEventListener('ended', () => { if (!dead) done(); }, { once: true });
+        vid.requestVideoFrameCallback(onFrame); vid.play().catch(done);
       });
-      vid.pause(); S.vsrc = prev; await emit(dur + 0.003); S.vsrc = null; prev.close();
+      vid.pause(); S.vsrc = prev; await emit(Math.min(dur + 0.003, i / S.fps + 1 / S.fps + 0.003)); S.vsrc = null;
+      for (; i < n && i / S.fps < dur - 0.003;) { await seekTo(i / S.fps); await emit((i + 1) / S.fps); }   // השלמה אם הלכידה נעצרה
+      await emit(dur + 0.003);
       vid.playbackRate = 1; vid.muted = false;
     } else {
       for (; i < n && i / S.fps < dur;) { await seekTo(i / S.fps); await emit((i + 1) / S.fps); }
