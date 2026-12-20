@@ -46,3 +46,7 @@
 - מסלול זמן אמת: `audioGraph.mon` (Gain) משתיק את הרמקולים בזמן ייצוא.
 - `deliver()`: בטלפון (pointer:coarse) עם `navigator.canShare` מציג "שמירה בגלריה"; אחרת מוריד אוטומטית.
 - כרטיס: אזור שם שיר/אמן 34% מרוחב הכרטיס; שיר עד 92px, אמן עד 60px, שני שורות אם נדרש.
+
+## v8
+- `exportOffline`: לכידה ב-`requestVideoFrameCallback` בניגון איטי ומושתק (מתחיל 0.5×, יורד אם `presentedFrames` מדלג). כל פריים מקור נשמר כ-`VideoFrame` (`S.vsrc`), ופריימי הפלט בטווח הזמן שלו מצוירים עם `S.forceT` (סובלנות 3ms). בלי rVFC: קפיצה לכל פריים כמו ב-v7.
+- אודיו AAC: `audioOut()` כותב עם `addAudioChunkRaw` ו-AudioSpecificConfig שנבנה מקצב הדגימה ומספר הערוצים, ומסיר כותרות ADTS.

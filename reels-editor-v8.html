@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v7</title>
+<title>עורך הרילס של דין · v8</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -305,7 +305,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           · וייבפורם/סנכרון · ציור הפריים · נגן · ייצוא (MediaRecorder → ffmpeg.wasm)
    מצבים: MODES.tab (שלב 1) · MODES.speech — שמור לשלב 2 (חיתוך שקטים + כתוביות), לא בנוי.
    ============================================================ */
-const VERSION = 'v7';
+const VERSION = 'v8';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -687,7 +687,7 @@ function drawVideo(g) {
   if (vid.readyState >= 2 && vid.videoWidth) {
     const b = videoBox();
     g.save(); g.beginPath(); g.rect(0, 0, W, LY.videoH); g.clip();
-    g.drawImage(vid, b.x, b.y, b.w, b.h);
+    g.drawImage(S.vsrc || vid, b.x, b.y, b.w, b.h);
     g.restore();
   }
   g.fillStyle = T.accent; g.fillRect(0, LY.videoH - 6, W, 6);
@@ -898,6 +898,7 @@ function drawEnd(g, e) {
 }
 let pll = { t: 0, at: 0 };
 function vtime() {                         // שעון חלק: מתקדם לפי שעון המסך ומתיישר בעדינות ל-currentTime, בלי קפיצות לאחור
+  if (S.forceT != null) return S.forceT;   // בזמן ייצוא: הזמן המדויק של הפריים
   const ct = vid.currentTime || 0, now = performance.now();
   if (vid.paused || vid.ended || S.endT != null) { pll.t = ct; pll.at = now; return ct; }
   const dt = Math.min(0.1, (now - pll.at) / 1000); pll.at = now;
@@ -918,6 +919,7 @@ function render() {
 /* ---------- נגן תצוגה מקדימה ---------- */
 const fmt = s => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
 function loop() {
+  if (S.forceT != null) { looping = false; return; }     // בזמן ייצוא פריים-פריים הלולאה לא מציירת
   if (!vid.paused || S.exporting) {
     render();
     if (!S.exporting) { const nw = performance.now(); if (nw - lastWave > 150) { lastWave = nw; $('seek').value = vid.duration ? vid.currentTime / vid.duration * 1000 : 0; $('tm').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`; drawWaves(); } }
@@ -927,7 +929,7 @@ function loop() {
 let looping = false, lastWave = 0;
 const kick = () => { if (!looping) { looping = true; requestAnimationFrame(loop); } };
 function resumeAudio() { if (audioGraph && audioGraph.ac.state !== 'running') audioGraph.ac.resume().catch(() => {}); vid.muted = false; if (vid.volume < 1) vid.volume = 1; }
-vid.addEventListener('play', () => { resumeAudio(); $('playBtn').textContent = '❚❚'; kick(); });
+vid.addEventListener('play', () => { if (S.exporting) return; resumeAudio(); $('playBtn').textContent = '❚❚'; kick(); });
 vid.addEventListener('pause', () => { $('playBtn').textContent = '▶'; });
 vid.addEventListener('seeked', () => { if (!S.exporting) { render(); drawWaves(); $('tm').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`; } });
 $('playBtn').addEventListener('click', () => { if (!vid.src || S.exporting) return; vid.paused ? vid.play() : vid.pause(); });
@@ -992,10 +994,25 @@ async function offlineCfg() {
   let acfg = null;
   if (S.audio) {
     if (!window.AudioEncoder) return null;
-    acfg = { codec: t.ac, sampleRate: S.audio.sampleRate, numberOfChannels: Math.min(2, S.audio.numberOfChannels), bitrate: 160e3 };
+    acfg = { codec: t.ac, sampleRate: S.audio.sampleRate, numberOfChannels: Math.min(2, S.audio.numberOfChannels), bitrate: 160e3, ...(t.am === 'aac' ? { aac: { format: 'aac' } } : {}) };
     try { if (!(await AudioEncoder.isConfigSupported(acfg)).supported) return null; } catch (_) { return null; }
   }
   return { t, vcfg, acfg };
+}
+// כותרת AAC-LC שנכתבת לקובץ בעצמנו: בחלק מהטלפונים המקודד לא מחזיר אותה, והקובץ יוצא בלי קול (או "מגמגם" את השנייה הראשונה)
+function aacASC(sr, ch) {
+  const fi = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000].indexOf(sr);
+  return new Uint8Array([(2 << 3) | (fi >> 1), ((fi & 1) << 7) | (ch << 3)]);
+}
+function audioOut(muxer, cfg) {
+  const aac = cfg.t.am === 'aac', meta = aac ? { decoderConfig: { codec: 'mp4a.40.2', sampleRate: cfg.acfg.sampleRate, numberOfChannels: cfg.acfg.numberOfChannels, description: aacASC(cfg.acfg.sampleRate, cfg.acfg.numberOfChannels) } } : null;
+  return (c, m) => {
+    if (!aac) return muxer.addAudioChunk(c, m);
+    const d = new Uint8Array(c.byteLength); c.copyTo(d);
+    let raw = d;
+    if (d.length > 7 && d[0] === 0xFF && (d[1] & 0xF0) === 0xF0) raw = d.subarray((d[1] & 1) ? 7 : 9);   // ADTS → AAC גולמי
+    muxer.addAudioChunkRaw(raw, c.type, c.timestamp, c.duration, meta);
+  };
 }
 function seekTo(t) {
   return new Promise(res => {
@@ -1033,7 +1050,7 @@ async function exportOffline(cfg) {
     venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { err = e; } }); venc.configure(cfg.vcfg);
     vid.pause(); const dur = vid.duration, total = dur + 3, n = Math.round(total * S.fps);
     if (cfg.acfg) {                                                        // האודיו מקודד ישירות מהקובץ המפוענח, בלי להשמיע כלום
-      aenc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => { err = e; } }); aenc.configure(cfg.acfg);
+      aenc = new AudioEncoder({ output: audioOut(muxer, cfg), error: e => { err = e; } }); aenc.configure(cfg.acfg);
       const b = S.audio, ch = cfg.acfg.numberOfChannels, sr = b.sampleRate, N = Math.ceil(total * sr), CH = sr;
       for (let st = 0; st < N; st += CH) {
         const len = Math.min(CH, N - st), data = new Float32Array(len * ch);
@@ -1042,17 +1059,44 @@ async function exportOffline(cfg) {
         aenc.encode(ad); ad.close();
       }
     }
-    const us = 1e6 / S.fps;
-    for (let i = 0; i < n; i++) {
-      if (cancelReq || err) break;
-      const t = i / S.fps;
-      if (t < dur) { S.endT = null; await seekTo(t); } else S.endT = t - dur;
-      render();
-      const fr = new VideoFrame(cv, { timestamp: Math.round(i * us), duration: Math.round(us) });
-      venc.encode(fr, { keyFrame: i % (S.fps * 2) === 0 }); fr.close();
-      while (venc.encodeQueueSize > 4 && !err) await new Promise(r => setTimeout(r, 4));
-      if (i % 4 === 0) { modal(true, null, null, i / n * 0.97); await new Promise(r => setTimeout(r, 0)); }
+    const us = 1e6 / S.fps; let i = 0;
+    const emit = async tEnd => {                                           // מקודד את כל פריימי הפלט עד tEnd
+      for (; i < n && i / S.fps < tEnd - 0.003; i++) {         // סובלנות 3ms: זמני פריימים בקבצים מעוגלים למילישניות
+        if (cancelReq || err) return;
+        const t = i / S.fps; S.forceT = t; if (t >= dur) S.endT = t - dur;
+        render();
+        const fr = new VideoFrame(cv, { timestamp: Math.round(i * us), duration: Math.round(us) });
+        venc.encode(fr, { keyFrame: i % (S.fps * 2) === 0 }); fr.close();
+        while (venc.encodeQueueSize > 4 && !err) await new Promise(r => setTimeout(r, 4));
+        if (i % 4 === 0) modal(true, null, null, i / n * 0.97);
+      }
+    };
+    if (vid.requestVideoFrameCallback) {
+      // הווידאו מתנגן לאט ומושתק; כל פריים שמוצג נלכד פעם אחת עם הזמן האמיתי שלו (mediaTime), כך שהקצב של המקור נשמר בדיוק
+      vid.muted = true; S.forceT = 0; await seekTo(0);
+      let prev = new VideoFrame(vid, { timestamp: 0 }), rate = 0.5, lastPF = -1;
+      vid.playbackRate = rate;
+      await new Promise(res => {
+        const onFrame = async (now, md) => {
+          vid.pause();
+          if (cancelReq || err) return res();
+          const m = md.mediaTime;
+          if (lastPF >= 0 && md.presentedFrames - lastPF > 1 && rate > 0.15) { rate = Math.max(0.15, rate / 2); vid.playbackRate = rate; }   // דילגנו על פריים: מאטים
+          lastPF = md.presentedFrames;
+          S.vsrc = prev; await emit(m);
+          const cur = new VideoFrame(vid, { timestamp: Math.round(m * 1e6) }); S.vsrc = cur; prev.close(); prev = cur;
+          if (vid.ended || m >= dur - 0.001) return res();
+          vid.requestVideoFrameCallback(onFrame); vid.play().catch(res);
+        };
+        vid.addEventListener('ended', res, { once: true });
+        vid.requestVideoFrameCallback(onFrame); vid.play().catch(res);
+      });
+      vid.pause(); S.vsrc = prev; await emit(dur + 0.003); S.vsrc = null; prev.close();
+      vid.playbackRate = 1; vid.muted = false;
+    } else {
+      for (; i < n && i / S.fps < dur;) { await seekTo(i / S.fps); await emit((i + 1) / S.fps); }
     }
+    await emit(total + 0.003);
     if (err) throw err;
     if (cancelReq) { modal(false); return; }
     await venc.flush(); if (aenc) await aenc.flush();
@@ -1062,7 +1106,7 @@ async function exportOffline(cfg) {
     console.error(e); modal(true, STR.failed, String(e && e.message || e), 0); $('mCancel').textContent = STR.close;
   } finally {
     try { venc && venc.state !== 'closed' && venc.close(); aenc && aenc.state !== 'closed' && aenc.close(); } catch (_) {}
-    S.exporting = false; S.endT = null; vid.currentTime = 0; updateUI(); render();
+    S.exporting = false; S.endT = null; S.forceT = null; S.vsrc = null; vid.playbackRate = 1; vid.muted = false; vid.currentTime = 0; updateUI(); render();
   }
 }
 
