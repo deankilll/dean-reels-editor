@@ -85,3 +85,28 @@
 - תמלול: `makeWav16k(tIn,tOut)` (OfflineAudioContext מונו 16kHz, PCM16) → POST ל-URL מההגדרות (`localStorage.deanReelsWhisper`: url, token; לא בריפו) עם `Authorization: Bearer`. תשובה `{words:[{w,s,e}]}` (גם `word/start/end` או `segments[].words`). הזמנים נוספים ל-`tIn`. לא נשלח כלום בלי לחיצה.
 - `modal_whisper.py`: faster-whisper (large-v3, `language="he"`, מילה-מילה, vad_filter) על T4, FastAPI עם CORS, בדיקת טוקן מ-Modal Secret בשם `dean-whisper` (מפתח `TOKEN`). **לא נפרס ולא נבדק מול Modal אמיתי**; העורך נבדק מול שרת דמה. הפעלה על ידי דין: `modal secret create dean-whisper TOKEN=...` ואז `modal deploy modal_whisper.py`. ל-Modal יש קרדיט חינמי חודשי ומעבר לו תשלום, ולכן הפריסה בהחלטה שלך.
 
+## v15: עיצוב ממוקד (`CFG.style='focus'`)
+קונפיגורציה: `REELS_CONFIG` בראש הסקריפט. דריסות נשמרות ב-`localStorage.deanReelsCfg` (רק ההפרשים מברירות המחדל) דרך ⚙️ ← עיצוב מתקדם. `CFG.style:'classic'` מחזיר את העיצוב של v14 במלואו.
+
+| פרמטר | משמעות | ברירת מחדל |
+|---|---|---|
+| `tab.height` / `widthPct` / `centerY` / `centerX` | גודל הלוח, רוחב (מוגבל לאזור הבטוח), מרכז אנכי, מרכז אופקי (null = מרכז האזור הבטוח) | 520 / 0.8 / 1295 / null |
+| `tab.fontScale` / `cursorPct` | גודל מספרים וסימנים, מיקום המחוון לרוחב הלוח | 1.3 / 0.33 |
+| `marker.color` / `width` / `glow` / `curScale` / `columnAlpha` | צבע (null = אדום הערכה), עובי, זוהר, הגדלת התו הנוכחי, שקיפות העמודה | null / 10 / 26 / 1.25 / 0.32 |
+| `backdrop.color` / `opacity` / `radius` | רקע הלוח | null (ערכה) / 0.82 / 30 |
+| `colors.text` / `lines` / `muted` | טקסט, קווי מיתרים, טקסט משני | null (ערכה) |
+| `chip.enabled` / `mode` / `fadeSec` / `holdSec` | תיבת תו ושריג: מופעלת, 'always' או 'onChange', דעיכה, השהיה | true / always / 0.6 / 0.3 |
+| `chip.pos` / `scale` / `width` / `height` / `opacity` | פינה (top-left, top-right, above-tab-left/right), גודל, מידות, אטימות | top-left / 1 / 380 / 150 / 0.7 |
+| `title.bigSec` / `bigFont` / `bigY` / `scrim` | כותרת גדולה: משך, גודל, מרכז אנכי, החשכה | 1.5 / 120 / 690 / 0.5 |
+| `title.after` / `transitionSec` / `smallPos` / `smallFont` / `smallMaxW` | אחרי הפתיחה: 'shrink' (טיסה לפינה ונשארת), 'hide', 'small' (החלפה בתווית קטנה); משך מעבר; פינה; גודל; רוחב | shrink / 0.45 / top-right / 58 / 420 |
+| `safe.left` / `pad` / `zones.ig|tt` | שוליים, מרווח, מלבני הממשק (top, bottom, right, rightFromY, rightToY) | 48 / 10 / ראו קוד |
+| `text.minFontPct` / `outline` | פונט מינימלי יחסי לרוחב הפריים; מסגרת שחורה לכותרת | 0.04 / true |
+
+- `layoutFocus()`: וידאו `videoH=H`, הלוח בתוך `safeBox()` (תלוי ב-`S.platform`: ברירת מחדל "שניהם" = האיחוד). `drawTab` משתמש בלוח בעזרת הדגל `F`; גיאומטריית התווים, `scoreTime`, `curBeatIdx` והמיקום לפי זמן לא שונו.
+- רקע הלוח שקוף חלקית, ולכן מסכות התווים שעברו הן באותו צבע עם אטימות `opacity+0.12`; בקצוות הלוח התווים דועכים (`edge(x)`) במקום מעברי צבע אטומים.
+- תיבת תו: דעיכה מחושבת מזמן ההתחלה של התו (`st - beat.start`), ללא מצב, לכן זהה בייצוא.
+- כותרת: `drawIntro(g, t - tIn)`: עד `bigSec` גדולה במרכז הפריים (מורחבת לרוחב שבו היא נשארת בתוך האזור הבטוח בצד ימין), ואז מעבר `easeIO`. `shrink`: אותו בלוק מוקטן ונע לפינה, ובסיום מוחלף בבלוק הקטן.
+- `safeReport()` בודק מול מלבני האינסטגרם והטיקטוק (תמיד שניהם) את: לוח הטאב, תיבת התו, הכותרת הגדולה והקטנה, תווית הכיוון. מוצג בתצוגת הפריים.
+- תצוגת פריים (`#frameM`): seek לפריים בקטע החתוך, רינדור, שכבות אזורים (לתצוגה בלבד, לא נשמרות ב-PNG).
+- החלטות: הטאב מצטמצם ל-80% מהרוחב (ולא 100%) כי עמודת האייקונים של טיקטוק תופסת 170px מימין החל מגובה 880; תיבת התו מוצגת תמיד כברירת מחדל, כי במעבר מהיר בין תווים דעיכה היתה הופכת לריצוד; וידאו מסך מלא מאחורי הטאב (במקום וידאו למעלה וטאב מתחת), כדי שהרקע החצי-שקוף יהיה הגיוני; הסליידר "איזון מסך" מוסתר בעיצוב החדש.
+
