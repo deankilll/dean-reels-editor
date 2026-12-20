@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v4</title>
+<title>עורך הרילס של דין · v5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -83,9 +83,10 @@ textarea { resize:vertical; min-height:84px; line-height:1.4; }
 .offset { text-align:center; font-size:22px; font-weight:900; direction:ltr; }
 .offset small { font-size:14px; color:var(--muted); font-weight:400; }
 
-.wave { width:100%; display:block; border-radius:10px; background:var(--bg); border:1px solid var(--line); touch-action:none; cursor:ew-resize; }
+.wave { width:100%; display:block; border-radius:10px; background:var(--bg); border:1px solid var(--line); touch-action:pan-y; cursor:default; opacity:.8; }
+#syncCard.manual .wave { touch-action:none; cursor:ew-resize; opacity:1; }
 #waveDetail { height:110px; }
-#waveAll { height:56px; cursor:pointer; }
+#waveAll { height:56px; }
 .wlabel { font-size:13px; color:var(--muted); text-align:center; margin-bottom:-6px; }
 
 .themes { display:flex; gap:12px; justify-content:center; }
@@ -93,7 +94,17 @@ textarea { resize:vertical; min-height:84px; line-height:1.4; }
 .sw.on { border-color:var(--accent); box-shadow:0 0 0 3px var(--bg), 0 0 0 5px var(--accent); }
 .sw.dark { background:#0b0b0b; color:#FFD400; }
 .sw.light { background:#fff; color:#CD232D; }
-input[type=range] { width:100%; accent-color:var(--accent); min-height:32px; }
+input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:52px; background:transparent; margin:0; cursor:pointer; }
+input[type=range]::-webkit-slider-runnable-track { height:14px; border-radius:999px; background:var(--panel2); border:1px solid var(--line); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:42px; height:42px; border-radius:50%; background:var(--accent); border:4px solid var(--bg); box-shadow:0 0 0 2px var(--accent); margin-top:-15px; }
+input[type=range]::-moz-range-track { height:14px; border-radius:999px; background:var(--panel2); border:1px solid var(--line); }
+input[type=range]::-moz-range-thumb { width:34px; height:34px; border-radius:50%; background:var(--accent); border:4px solid var(--bg); box-shadow:0 0 0 2px var(--accent); }
+#peek { position:fixed; left:8px; top:8px; width:150px; height:267px; border:2px solid var(--accent); border-radius:12px; overflow:hidden; display:none; z-index:30; pointer-events:none; box-shadow:0 6px 24px rgba(0,0,0,.5); background:#000; }
+#peek.bottom { top:auto; bottom:8px; }
+#peek canvas { width:100%; height:100%; display:block; }
+#settings { display:flex; flex-direction:column; gap:12px; border-top:1px solid var(--line); padding-top:12px; }
+#settings[hidden] { display:none; }
+#settingsBtn.on { border-color:var(--accent); }
 
 #stage { position:relative; width:min(400px, 100%, calc((100vh - 240px) * 9 / 16)); aspect-ratio:9/16; border-radius:18px; overflow:hidden; border:2px solid var(--line); background:#000; }
 #cv { width:100%; height:100%; display:block; }
@@ -172,15 +183,6 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
       </div>
     </section>
 
-    <section class="card">
-      <h2>🎨 ערכת צבע</h2>
-      <div class="body">
-        <div class="themes">
-          <button class="sw dark" data-theme="dark">שחור·צהוב</button>
-          <button class="sw light" data-theme="light">לבן·אדום</button>
-        </div>
-      </div>
-    </section>
   </div>
 
   <div id="previewCol">
@@ -194,11 +196,12 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
     <button class="btn primary" id="exportBtn" disabled>⬇ ייצוא MP4</button>
   </div>
   <div id="vidTools">
-    <section class="card">
+    <section class="card" id="syncCard">
       <h2>⏱️ סנכרון</h2>
       <div class="body">
         <div class="offset" id="offsetTxt">—</div>
-        <div class="wlabel">גררו את הסמן לצליל הראשון</div>
+        <button class="btn tg" id="manualBtn"></button>
+        <div class="wlabel" id="wlabel"></div>
         <canvas class="wave" id="waveDetail"></canvas>
         <canvas class="wave" id="waveAll"></canvas>
         <div class="nudge">
@@ -221,22 +224,35 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
         <label class="f">מהירות גלילת הטאב<input type="range" id="pps" min="200" max="800" step="20" value="420"></label>
         <label class="f">איזון מסך: וידאו ↔ טאב<input type="range" id="videoH" min="700" max="1250" step="10" value="1000"><span class="ends"><span>טאב גדול</span><span>וידאו גדול</span></span></label>
         <div class="tgs">
-          <button class="btn tg" id="namesBtn"></button>
-          <button class="btn tg" id="blockBtn"></button>
+          <button class="btn" id="settingsBtn">⚙️ הגדרות</button>
+          <button class="btn tg" id="zonesBtn"></button>
         </div>
-        <div class="f">קצב פריימים בייצוא
-          <div class="seg2"><button data-fps="30">30</button><button data-fps="60">60</button></div>
+        <div id="settings" hidden>
+          <div class="themes">
+            <button class="sw dark" data-theme="dark">שחור·צהוב</button>
+            <button class="sw light" data-theme="light">לבן·אדום</button>
+          </div>
+          <div class="tgs">
+            <button class="btn tg" id="namesBtn"></button>
+            <button class="btn tg" id="blockBtn"></button>
+          </div>
+          <div class="f">סימון הצליל הנוכחי בטאב
+            <div class="seg2"><button data-mark="line">קו + עמודה</button><button data-mark="column">עמודה בלבד</button></div>
+          </div>
+          <div class="f">קצב פריימים בייצוא
+            <div class="seg2"><button data-fps="30">30</button><button data-fps="60">60</button></div>
+          </div>
+          <div class="f">מצב סושיאל · איזו אפליקציה
+            <div class="seg"><button data-plat="ig">אינסטגרם</button><button data-plat="tt">טיקטוק</button><button data-plat="both">שניהם</button></div>
+          </div>
         </div>
-        <div class="f">מצב סושיאל · כמה זה מכסה
-          <div class="seg"><button data-plat="ig">אינסטגרם</button><button data-plat="tt">טיקטוק</button><button data-plat="both">שניהם</button></div>
-        </div>
-        <button class="btn tg" id="zonesBtn"></button>
       </div>
     </section>
   </div>
 </main>
 <footer>נוצר על ידי דין קילשטיין</footer>
 
+<div id="peek"><canvas id="peekCv" width="270" height="480"></canvas></div>
 <div id="modal"><div class="box">
   <h3 id="mTitle">מייצא…</h3>
   <div class="bar"><div id="mBar"></div></div>
@@ -254,7 +270,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           · וייבפורם/סנכרון · ציור הפריים · נגן · ייצוא (MediaRecorder → ffmpeg.wasm)
    מצבים: MODES.tab (שלב 1) · MODES.speech — שמור לשלב 2 (חיתוך שקטים + כתוביות), לא בנוי.
    ============================================================ */
-const VERSION = 'v4';
+const VERSION = 'v5';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -276,7 +292,7 @@ const STR = {
 /* ---------- מצב ---------- */
 const S = {
   theme: 'dark', pps: 420, endText: STR.endDefault, videoH: 1000, platform: 'both', social: false, fps: 60, showNames: true, showBlock: true,
-  zoom: 1, px: 0, py: 0,                         // מיקום וזום של הווידאו בחיתוך (נאפס בכל וידאו חדש)
+  zoom: 1, px: 0, py: 0, mark: 'line', manual: false,                         // מיקום וזום של הווידאו בחיתוך (נאפס בכל וידאו חדש)
   videoURL: null, videoName: '', audio: null, peaks: null, env: null,
   score: null, trackIdx: 0, timeline: null,      // timeline: {beats, bars, firstSec, lastSec, stringCount, tuningNames}
   offset: 0, offsetSet: false,                   // זמן בווידאו של הצליל הראשון
@@ -287,7 +303,7 @@ const MODES = {
   tab: { draw: (ctx, t) => { drawTab(ctx, t); drawCard(ctx, t); } },
   speech: null, // שלב 2: חיתוך שקטים לפי סף עוצמה + כתוביות עבריות (Whisper — רק אחרי אישור דין)
 };
-const PERSIST = ['theme', 'pps', 'endText', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock'];
+const PERSIST = ['theme', 'pps', 'endText', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'mark'];
 function save() { try { const o = {}; PERSIST.forEach(k => o[k] = S[k]); localStorage.setItem('deanReels', JSON.stringify(o)); } catch (e) {} }
 function load() { try { const o = JSON.parse(localStorage.getItem('deanReels') || '{}'); PERSIST.forEach(k => { if (o[k] != null) S[k] = o[k]; }); } catch (e) {} }
 
@@ -571,7 +587,7 @@ function drawWaves() {
 // גרירה בחלון המפורט: הזזה עדינה
 let drag = null;
 wD.addEventListener('pointerdown', e => {
-  if (!S.peaks) return;
+  if (!S.peaks || !S.manual) return;
   wD.setPointerCapture(e.pointerId);
   const r = wD.getBoundingClientRect();
   const t = detailCenter - DETAIL_SPAN / 2 + (e.clientX - r.left) / r.width * DETAIL_SPAN;
@@ -585,7 +601,7 @@ wD.addEventListener('pointerup', endDrag); wD.addEventListener('pointercancel', 
 let dragAll = false;
 const setFromAll = e => { const r = wA.getBoundingClientRect(), d = S.audio ? S.audio.duration : vid.duration;
   setOffset((e.clientX - r.left) / r.width * d); detailCenter = S.offset; drawWaves(); };
-wA.addEventListener('pointerdown', e => { if (!S.peaks) return; dragAll = true; wA.setPointerCapture(e.pointerId); setFromAll(e); });
+wA.addEventListener('pointerdown', e => { if (!S.peaks || !S.manual) return; dragAll = true; wA.setPointerCapture(e.pointerId); setFromAll(e); });
 wA.addEventListener('pointermove', e => dragAll && setFromAll(e));
 wA.addEventListener('pointerup', () => dragAll = false);
 document.querySelectorAll('.nudge .btn').forEach(b => b.addEventListener('click', () => { setOffset(S.offset + (+b.dataset.n) / 1000); detailCenter = S.offset; drawWaves(); }));
@@ -706,7 +722,9 @@ function drawTab(g, t) {
     const X = s => LY.cursorX + (s - st) * pps;
     if (cur >= 0) {                                     // עמודה בהירה דרך הצליל הנוכחי
       const xc = X(tl.beats[cur].start), top = (S.showNames ? LY.nameY - 30 * k : LY.str0 - 34 * k);
-      g.fillStyle = T.accent; g.globalAlpha = 0.17; g.fillRect(xc - 38 * k, top, 76 * k, yLast + 26 * k - top); g.globalAlpha = 1;
+      const col = S.mark === 'column', top2 = top - (col ? 6 * k : 0);
+      if (col) { g.strokeStyle = T.accent; g.lineWidth = 3; for (const nt of tl.beats[cur].notes) { g.beginPath(); g.moveTo(z.l, yOf(nt.str)); g.lineTo(z.r, yOf(nt.str)); g.stroke(); } }   // המיתר הנוכחי בצבע
+      g.fillStyle = T.accent; g.globalAlpha = col ? 0.2 : 0.17; g.fillRect(xc - 38 * k, top2, 76 * k, yLast + (col ? 36 : 26) * k - top2); g.globalAlpha = 1;
     }
     g.strokeStyle = T.line; g.lineWidth = 4;
     for (const bs of tl.bars) {                         // קו התיבה זז שמאלה כדי שלא ייגע בצליל הראשון שלה
@@ -721,12 +739,12 @@ function drawTab(g, t) {
       g.font = `900 ${(isCur ? 40 : 34) * k}px Heebo, Arial`;
       if (!S.showNames) {} else if (isCur) {
         const tw = g.measureText(nm).width + 30 * k;
-        rr(g, x - tw / 2, LY.nameY - 27 * k, tw, 54 * k, 12 * k); g.fillStyle = T.accent; g.fill(); g.fillStyle = T.accentFg;
+        rr(g, x - tw / 2, LY.nameY - 27 * k, tw, 54 * k, (S.mark === 'column' ? 4 : 12) * k); g.fillStyle = T.accent; g.fill(); g.fillStyle = T.accentFg;
       } else g.fillStyle = T.fg;
       if (S.showNames) g.fillText(nm, x, LY.nameY + 2 * k);
       for (const nt of b.notes) {                       // מספרי שריג ישר על המיתר
         const y = yOf(nt.str), bx = noteBox(g, nt, fs);
-        if (isCur) { rr(g, x - bx.w / 2, y - bx.h / 2, bx.w, bx.h, 10 * k); g.fillStyle = T.accent; g.fill(); g.fillStyle = T.accentFg; }
+        if (isCur) { rr(g, x - bx.w / 2, y - bx.h / 2, bx.w, bx.h, (S.mark === 'column' ? 4 : 10) * k); g.fillStyle = T.accent; g.fill(); g.fillStyle = T.accentFg; }
         else { g.fillStyle = T.bg; g.fillRect(x - bx.w / 2, y - bx.h * 0.45, bx.w, bx.h * 0.9); g.fillStyle = T.fg; }
         g.fillText(bx.lbl, x, y + 2 * k);
       }
@@ -766,7 +784,8 @@ function drawTab(g, t) {
   const names = tl ? tl.tuningNames : ['e', 'B', 'G', 'D', 'A', 'E'];
   g.font = `700 ${30 * k}px Heebo, Arial`; g.fillStyle = T.muted; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
   names.forEach((nm, i) => g.fillText(nm, z.l + 40 * k, yOf(i + 1)));
-  g.fillStyle = T.accent; g.globalAlpha = 0.5; const cy0 = S.showNames ? LY.nameY + 30 * k : LY.str0 - 24 * k; g.fillRect(LY.cursorX - 1.5, cy0, 3, yLast + 8 * k - cy0);   // סמן דק קבוע
+  if (S.mark !== 'column') g.fillStyle = T.accent, g.globalAlpha = 0.5;
+  const cy0 = S.showNames ? LY.nameY + 30 * k : LY.str0 - 24 * k; if (S.mark !== 'column') g.fillRect(LY.cursorX - 1.5, cy0, 3, yLast + 8 * k - cy0);   // סמן דק קבוע
   g.globalAlpha = 1; g.restore();
 }
 function drawCard(g, t) {
@@ -832,12 +851,14 @@ function drawEnd(g, e) {
   g.fillStyle = T.accent; g.fillRect(zc - 90, top + total + 50, 180, 12);
   g.restore();
 }
-let clk = { ct: 0, at: 0 };
-function vtime() {                         // זמן חלק: משלים בין עדכוני currentTime כדי שהטאב יגלול ב-fps של המסך
+let pll = { t: 0, at: 0 };
+function vtime() {                         // שעון חלק: מתקדם לפי שעון המסך ומתיישר בעדינות ל-currentTime, בלי קפיצות לאחור
   const ct = vid.currentTime || 0, now = performance.now();
-  if (vid.paused || vid.ended || S.endT != null) { clk.ct = ct; clk.at = now; return ct; }
-  if (ct !== clk.ct) { clk.ct = ct; clk.at = now; }
-  return Math.min(ct + 0.12, clk.ct + (now - clk.at) / 1000 * vid.playbackRate);
+  if (vid.paused || vid.ended || S.endT != null) { pll.t = ct; pll.at = now; return ct; }
+  const dt = Math.min(0.1, (now - pll.at) / 1000); pll.at = now;
+  let t = pll.t + dt * vid.playbackRate; const err = ct - t;
+  if (Math.abs(err) > 0.2) t = ct; else t += err * 0.08;
+  pll.t = t; return t;
 }
 let lastVH = 0;
 function render() {
@@ -845,8 +866,8 @@ function render() {
   if (LY.videoH !== lastVH) { lastVH = LY.videoH; $('vidPad').style.height = (LY.videoH / H * 100) + '%'; }
   const g = ctx, t = vtime();
   g.fillStyle = th().bg; g.fillRect(0, 0, W, H);
-  if (S.endT != null) return drawEnd(g, S.endT);
-  drawVideo(g); MODES[S.mode].draw(g, t); drawTitle(g, t);
+  if (S.endT != null) drawEnd(g, S.endT); else { drawVideo(g); MODES[S.mode].draw(g, t); drawTitle(g, t); }
+  drawPeek();
 }
 
 /* ---------- נגן תצוגה מקדימה ---------- */
@@ -854,7 +875,7 @@ const fmt = s => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + St
 function loop() {
   if (!vid.paused || S.exporting) {
     render();
-    if (!S.exporting) { $('seek').value = vid.duration ? vid.currentTime / vid.duration * 1000 : 0; $('tm').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`; const nw = performance.now(); if (nw - lastWave > 150) { lastWave = nw; drawWaves(); } }
+    if (!S.exporting) { const nw = performance.now(); if (nw - lastWave > 150) { lastWave = nw; $('seek').value = vid.duration ? vid.currentTime / vid.duration * 1000 : 0; $('tm').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`; drawWaves(); } }
     requestAnimationFrame(loop);
   } else { looping = false; render(); drawWaves(); }
 }
@@ -1001,12 +1022,17 @@ function drawZones() {
   document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.plat === S.platform));
 }
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { S.platform = b.dataset.plat; if (!S.social) S.social = true; save(); drawZones(); }));
-document.querySelectorAll('.seg2 button').forEach(b => b.addEventListener('click', () => { S.fps = +b.dataset.fps; save(); syncToggles(); }));
+document.querySelectorAll('[data-fps]').forEach(b => b.addEventListener('click', () => { S.fps = +b.dataset.fps; save(); syncToggles(); }));
+document.querySelectorAll('[data-mark]').forEach(b => b.addEventListener('click', () => { S.mark = b.dataset.mark; save(); syncToggles(); render(); }));
 function syncToggles() {
   const set = (id, on, label) => { $(id).classList.toggle('on', on); $(id).textContent = `${label}: ${on ? 'פעיל' : 'כבוי'}`; };
   set('namesBtn', S.showNames, 'שמות תווים מעל הטאב'); set('blockBtn', S.showBlock, 'התו הגדול בכרטיס');
-  set('zonesBtn', S.social, '📱 מצב סושיאל');
-  document.querySelectorAll('.seg2 button').forEach(b => b.classList.toggle('on', +b.dataset.fps === S.fps));
+  set('zonesBtn', S.social, '📱 סושיאל');
+  document.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('on', +b.dataset.fps === S.fps));
+  document.querySelectorAll('[data-mark]').forEach(b => b.classList.toggle('on', b.dataset.mark === S.mark));
+  $('syncCard').classList.toggle('manual', S.manual); $('manualBtn').classList.toggle('on', S.manual);
+  $('manualBtn').textContent = S.manual ? '🔓 עריכה ידנית פעילה · לחצו לנעילה' : '🔒 נעול · לחצו לעריכה ידנית';
+  $('wlabel').textContent = S.manual ? 'גררו את הסמן לצליל הראשון' : 'הסנכרון נעול. הכפתורים והזיהוי האוטומטי פועלים';
 }
 $('namesBtn').addEventListener('click', () => { S.showNames = !S.showNames; save(); syncToggles(); render(); });
 $('blockBtn').addEventListener('click', () => { S.showBlock = !S.showBlock; save(); syncToggles(); render(); });
@@ -1018,6 +1044,22 @@ function placeTools() {                    // מסך רחב: עמודה שליש
 mqWide.addEventListener('change', placeTools); placeTools();
 $('zonesBtn').addEventListener('click', () => { S.social = !S.social; save(); drawZones(); });
 $('tuning').addEventListener('input', () => render());
+$('manualBtn').addEventListener('click', () => { S.manual = !S.manual; syncToggles(); drawWaves(); });
+$('settingsBtn').addEventListener('click', () => { const st = $('settings'); st.hidden = !st.hidden; $('settingsBtn').classList.toggle('on', !st.hidden); });
+
+/* ---------- תצוגה מקדימה צפה: רואים את הסרטון בזמן שמזיזים מחוון או מתג ---------- */
+const peekEl = $('peek'), pctx = $('peekCv').getContext('2d'); let peekOn = false, peekTimer = 0;
+function stageVisible() { const r = $('stage').getBoundingClientRect(); return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height > 0.7; }
+function drawPeek() { if (peekOn) pctx.drawImage(cv, 0, 0, 270, 480); }
+function peekHide() { clearTimeout(peekTimer); peekOn = false; peekEl.style.display = 'none'; }
+function peekShow(anchor, ms) {
+  clearTimeout(peekTimer); if (stageVisible()) return;
+  peekEl.className = anchor.getBoundingClientRect().top < 330 ? 'bottom' : '';      // לא מכסים את המחוון עצמו
+  peekEl.style.display = 'block'; peekOn = true; drawPeek(); setTimeout(drawPeek, 60);
+  if (ms) peekTimer = setTimeout(peekHide, ms);
+}
+['pps', 'videoH'].forEach(id => { const el = $(id); el.addEventListener('pointerdown', () => peekShow(el)); ['pointerup', 'pointercancel', 'change'].forEach(ev => el.addEventListener(ev, peekHide)); });
+document.querySelectorAll('#settings button, #zonesBtn, #resetCrop').forEach(b => b.addEventListener('click', () => peekShow(b, 2500)));
 
 /* ---------- גרירה וצביטה על הווידאו ---------- */
 const pad = $('vidPad'), ptrs = new Map();
