@@ -1,0 +1,1795 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>עורך הרילס של דין · v12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/alphaTab.min.js"></script>
+<style>
+/* ===== ערכות צבע ===== */
+:root, [data-theme="dark"] {
+  --bg:#0b0b0b; --panel:#171717; --panel2:#222; --fg:#fff; --muted:#a9a9a9;
+  --accent:#CD232D; --accent-fg:#ffffff; --line:#3a3a3a;
+}
+[data-theme="light"] {
+  --bg:#ffffff; --panel:#f5f5f5; --panel2:#ebebeb; --fg:#141414; --muted:#5a5a5a;
+  --accent:#CD232D; --accent-fg:#ffffff; --line:#d4d4d4;
+}
+* { box-sizing:border-box; }
+html,body { margin:0; background:var(--bg); color:var(--fg); font-family:Heebo, Arial, sans-serif; }
+body { min-height:100vh; overflow-x:hidden; }
+button, input, textarea, select { font-family:inherit; font-size:16px; }
+header { text-align:center; padding:14px 12px 6px; position:relative; }
+h1 { margin:0; font-size:26px; font-weight:900; }
+h1 .dot { color:var(--accent); }
+.ver { position:absolute; inset-inline-start:12px; top:16px; background:var(--accent); color:var(--accent-fg);
+  font-weight:700; font-size:13px; padding:3px 10px; border-radius:999px; }
+.modes { display:flex; justify-content:center; gap:8px; margin:10px 0 4px; }
+.mode { border:2px solid var(--accent); background:transparent; color:var(--fg); border-radius:999px;
+  padding:8px 18px; min-height:44px; font-weight:700; cursor:pointer; }
+.mode.on { background:var(--accent); color:var(--accent-fg); }
+.mode:disabled { opacity:.45; cursor:not-allowed; border-color:var(--line); }
+.mode small { font-weight:400; font-size:12px; }
+
+main { display:grid; grid-template-columns: minmax(0,1fr) 400px; gap:18px; padding:12px 18px 30px; max-width:1300px; margin:0 auto; }
+#controls { display:flex; flex-direction:column; gap:14px; min-width:0; }
+#vidTools { display:flex; flex-direction:column; gap:12px; width:min(400px,100%); min-width:0; }
+@media (min-width: 1180px) {
+  main { grid-template-columns: minmax(0,1fr) 400px 400px; max-width:1500px; }
+  #vidTools { position:sticky; top:10px; align-self:start; max-height:calc(100vh - 20px); overflow-y:auto; }
+}
+#previewCol { position:sticky; top:10px; align-self:start; display:flex; flex-direction:column; align-items:center; gap:10px; }
+@media (max-width: 900px) {
+  main { grid-template-columns: 1fr; padding:10px; }
+  #previewCol { position:static; order:-1; }
+}
+
+.card { background:var(--panel); border-radius:16px; overflow:hidden; border:1px solid var(--line); }
+.card > h2 { margin:0; background:var(--accent); color:var(--accent-fg); font-size:18px; font-weight:900;
+  text-align:center; padding:8px 12px; display:flex; align-items:center; justify-content:center; gap:8px; }
+.card .body { padding:14px; display:flex; flex-direction:column; gap:12px; }
+
+.drops { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+@media (max-width: 520px) { .drops { grid-template-columns:1fr; } }
+.drop { border:2px dashed var(--line); border-radius:14px; padding:16px 10px; text-align:center; cursor:pointer;
+  min-height:96px; display:flex; flex-direction:column; justify-content:center; gap:4px; transition:.15s; }
+.drop:hover, .drop.over { border-color:var(--accent); background:var(--panel2); }
+.drop.ok { border-style:solid; border-color:var(--accent); }
+.drop .ic { font-size:28px; }
+.drop .nm { font-weight:700; }
+.drop .fn { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.info { text-align:center; color:var(--muted); font-size:14px; min-height:1em; }
+.err { color:#ff5a5a; }
+
+.row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+@media (max-width: 520px) { .row { grid-template-columns:1fr; } }
+.f { display:flex; flex-direction:column; gap:4px; font-size:14px; color:var(--muted); min-width:0; }
+input[type=text], textarea, select { background:var(--bg); color:var(--fg); border:2px solid var(--line); border-radius:10px;
+  padding:10px; min-height:44px; width:100%; }
+input[type=text]:focus, textarea:focus, select:focus { outline:none; border-color:var(--accent); }
+textarea { resize:vertical; min-height:84px; line-height:1.4; }
+
+.btn { background:var(--panel2); color:var(--fg); border:2px solid var(--line); border-radius:12px; min-height:44px;
+  padding:8px 14px; font-weight:700; cursor:pointer; }
+.btn:hover { border-color:var(--accent); }
+.btn.primary { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+.btn:disabled { opacity:.4; cursor:not-allowed; }
+.btns { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+.nudge { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; direction:ltr; }
+.nudge .btn { padding:8px 4px; }
+.offset { text-align:center; font-size:22px; font-weight:900; direction:ltr; }
+.offset small { font-size:14px; color:var(--muted); font-weight:400; }
+
+.wave { width:100%; display:block; border-radius:10px; background:var(--bg); border:1px solid var(--line); touch-action:pan-y; cursor:default; opacity:.8; }
+#syncCard.manual .wave { touch-action:none; cursor:ew-resize; opacity:1; }
+#waveDetail { height:110px; }
+#waveAll { height:56px; }
+.wlabel { font-size:13px; color:var(--muted); text-align:center; margin-bottom:-6px; }
+
+.themes { display:flex; gap:12px; justify-content:center; }
+.sw { width:110px; min-height:56px; border-radius:12px; border:3px solid var(--line); cursor:pointer; font-weight:900; font-size:15px; }
+.sw.on { border-color:var(--accent); box-shadow:0 0 0 3px var(--bg), 0 0 0 5px var(--accent); }
+.sw.dark { background:#0b0b0b; color:#CD232D; }
+.sw.light { background:#fff; color:#CD232D; }
+input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:52px; background:transparent; margin:0; cursor:pointer; }
+input[type=range]::-webkit-slider-runnable-track { height:14px; border-radius:999px; background:var(--panel2); border:1px solid var(--line); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:42px; height:42px; border-radius:50%; background:var(--accent); border:4px solid var(--bg); box-shadow:0 0 0 2px var(--accent); margin-top:-15px; }
+input[type=range]::-moz-range-track { height:14px; border-radius:999px; background:var(--panel2); border:1px solid var(--line); }
+input[type=range]::-moz-range-thumb { width:34px; height:34px; border-radius:50%; background:var(--accent); border:4px solid var(--bg); box-shadow:0 0 0 2px var(--accent); }
+#peek { position:fixed; left:8px; top:8px; width:150px; height:267px; border:2px solid var(--accent); border-radius:12px; overflow:hidden; display:none; z-index:30; pointer-events:none; box-shadow:0 6px 24px rgba(0,0,0,.5); background:#000; }
+#peek.bottom { top:auto; bottom:8px; }
+#peek canvas { width:100%; height:100%; display:block; }
+#settings { display:flex; flex-direction:column; gap:12px; }
+#gearBtn { position:absolute; left:12px; top:12px; width:42px; height:42px; border-radius:50%; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-size:22px; line-height:1; cursor:pointer; padding:0; }
+#gearBtn.on { border-color:var(--accent); color:var(--accent); }
+#sheet { position:fixed; left:0; right:0; bottom:0; max-height:55vh; overflow-y:auto; background:var(--panel); border-top:3px solid var(--accent); border-radius:18px 18px 0 0; z-index:40; padding:12px 14px 20px; box-shadow:0 -8px 30px rgba(0,0,0,.5); }
+#sheet[hidden] { display:none; }
+.sheet-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; font-size:18px; }
+#sheetClose, #fsClose { width:44px; height:44px; border-radius:50%; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-size:18px; cursor:pointer; padding:0; }
+@media (min-width: 900px) { #sheet { left:12px; right:auto; bottom:12px; width:380px; max-height:75vh; border:3px solid var(--accent); border-radius:18px; } }
+#fsBtn { position:absolute; top:8px; right:8px; z-index:3; width:40px; height:40px; border-radius:50%; border:2px solid rgba(255,255,255,.65); background:rgba(0,0,0,.55); color:#fff; font-size:20px; line-height:1; cursor:pointer; padding:0; }
+#fs { position:fixed; inset:0; background:#000; z-index:60; display:none; align-items:center; justify-content:center; }
+#fs.on { display:flex; }
+#fsBox { position:relative; height:min(100vh, 100vw * 16 / 9); aspect-ratio:9/16; overflow:hidden; --u:calc(min(100vw, 100vh * 9 / 19.5) / 100); }
+#fs.social #fsBox { height:min(100vh, 100vw * 19.5 / 9); aspect-ratio:9/19.5; }
+#fsCv { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+#fs.social #fsCv { object-fit:cover; }
+#fsUI { position:absolute; inset:0; pointer-events:none; display:none; }
+#fs.social #fsUI { display:block; }
+#fsClose { position:absolute; left:10px; top:10px; z-index:2; background:rgba(0,0,0,.55); color:#fff; border-color:rgba(255,255,255,.65); }
+.tt-top { position:absolute; top:calc(var(--u)*8); left:0; right:0; display:flex; justify-content:center; gap:calc(var(--u)*5); }
+.tt-top i { width:calc(var(--u)*17); height:calc(var(--u)*2.6); border-radius:99px; background:rgba(255,255,255,.4); }
+.tt-side { position:absolute; right:calc(var(--u)*2.5); bottom:calc(var(--u)*22); display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*2.4); }
+.tt-side span { width:calc(var(--u)*11); height:calc(var(--u)*11); border-radius:50%; border:calc(var(--u)*.5) solid rgba(255,255,255,.75); background:rgba(255,255,255,.14); }
+.tt-side span.disc { width:calc(var(--u)*10); height:calc(var(--u)*10); border-style:dashed; }
+.tt-side b { width:calc(var(--u)*6); height:calc(var(--u)*1.5); border-radius:99px; background:rgba(255,255,255,.45); margin-top:calc(var(--u)*-1.2); }
+.tt-cap { position:absolute; left:calc(var(--u)*3.5); bottom:calc(var(--u)*17); display:flex; flex-direction:column; gap:calc(var(--u)*2); }
+.tt-cap i { height:calc(var(--u)*2.2); border-radius:99px; background:rgba(255,255,255,.42); }
+.tt-nav { position:absolute; left:0; right:0; bottom:0; height:calc(var(--u)*13); background:rgba(0,0,0,.6); display:flex; justify-content:space-around; align-items:center; }
+.tt-nav span { width:calc(var(--u)*7); height:calc(var(--u)*7); border-radius:calc(var(--u)*1.6); border:calc(var(--u)*.5) solid rgba(255,255,255,.7); }
+.tt-nav span.plus { width:calc(var(--u)*11); }
+
+#stage { position:relative; width:min(400px, 100%, calc((100vh - 240px) * 9 / 16)); aspect-ratio:9/16; border-radius:18px; overflow:hidden; border:2px solid var(--line); background:#000; }
+#cv { width:100%; height:100%; display:block; }
+.ends { display:flex; justify-content:space-between; direction:ltr; font-size:12px; color:var(--muted); margin-top:-2px; }
+.seg, .seg2, .seg3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.seg2 { grid-template-columns:repeat(2,1fr); }
+.seg button, .seg2 button, .seg3 button { min-height:44px; border-radius:10px; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-weight:700; cursor:pointer; padding:4px; }
+.tgs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.tg.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+.seg4 { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.seg4 button { min-height:44px; border-radius:10px; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-weight:700; cursor:pointer; padding:4px; font-size:13px; }
+.seg4 button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+#gfxCard { display:none; } body.speech #gfxCard { display:block; }
+body.speech .tabonly, body.speech #syncCard, body.speech #dropGp, body.speech #scoreInfo, body.speech #trackWrap { display:none !important; }
+.sub { font-weight:800; margin-top:4px; }
+.crow { display:grid; grid-template-columns:64px 1fr 44px 44px 44px; gap:6px; margin-bottom:6px; align-items:center; }
+.crow input { min-width:0; } .btn.sm { min-height:44px; padding:0; }
+.btn.sm.on { border-color:var(--accent); }
+.cells { display:flex; flex-wrap:wrap; gap:4px; direction:ltr; }
+.cellb { width:38px; height:44px; border-radius:8px; border:2px solid var(--accent); background:var(--panel2); color:var(--fg); font-size:20px; font-weight:800; cursor:pointer; padding:0; }
+.cellb.rest { border-style:dashed; border-color:var(--line); opacity:.7; }
+#shCv { width:100%; max-width:300px; background:#fff; border-radius:14px; align-self:center; touch-action:manipulation; }
+.row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.warnline { font-size:13px; color:#ff8a00; text-align:center; }
+.vwarn { margin-top:6px; font-size:12px; line-height:1.4; color:#fff; background:#c2410c; border-radius:8px; padding:6px 8px; }
+.hint { font-size:12px; color:var(--muted); text-align:center; margin-top:-4px; }
+#vidPad { position:absolute; left:0; right:0; top:0; height:52%; touch-action:none; cursor:grab; }
+#vidPad:active { cursor:grabbing; }
+.seg button.on, .seg2 button.on, .seg3 button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+#zones { position:absolute; inset:0; pointer-events:none; display:none; }
+#zones.on { display:block; }
+#zones i { position:absolute; border:2px dashed; box-sizing:border-box; }
+#zones b { position:absolute; top:0; bottom:0; width:0; border-left:2px dashed #fff; opacity:.75; }
+#zonesBtn { width:100%; }
+
+
+.player { width:min(400px,100%); display:flex; gap:8px; align-items:center; direction:ltr; }
+.player .btn { width:48px; height:48px; border-radius:50%; padding:0; font-size:18px; flex:none; }
+.player .tm { font-size:13px; color:var(--muted); min-width:84px; text-align:center; }
+#exportBtn { width:min(400px,100%); font-size:18px; min-height:54px; }
+
+#modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:10; padding:16px; }
+#modal.show { display:flex; }
+#modal .box { background:var(--panel); border:2px solid var(--accent); border-radius:18px; padding:22px; width:min(420px,100%); text-align:center; display:flex; flex-direction:column; gap:14px; }
+#modal h3 { margin:0; font-size:22px; }
+.bar { height:14px; background:var(--panel2); border-radius:999px; overflow:hidden; }
+.bar > div { height:100%; width:0; background:var(--accent); transition:width .2s; }
+footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 24px; }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body data-theme="dark">
+<header>
+  <span class="ver" id="ver"></span>
+  <button id="gearBtn" aria-label="הגדרות">⚙</button>
+  <h1>עורך הרילס של דין<span class="dot">.</span></h1>
+  <div class="modes">
+    <button class="mode on" data-mode="tab">🎸 טאבים</button>
+    <button class="mode" data-mode="speech">🎙️ דיבור</button>
+  </div>
+</header>
+
+<main>
+  <div id="controls">
+    <section class="card">
+      <h2>📁 קבצים</h2>
+      <div class="body">
+        <div class="drops">
+          <div class="drop" id="dropVideo" tabindex="0">
+            <div class="ic">🎬</div><div class="nm">וידאו אנכי</div><div class="fn" id="fnVideo">גררו או לחצו</div>
+          </div>
+          <div class="drop" id="dropGp" tabindex="0">
+            <div class="ic">🎼</div><div class="nm">Guitar Pro</div><div class="fn" id="fnGp">‎.gp · .gpx · .gp5</div>
+          </div>
+        </div>
+        <input type="file" id="inVideo" accept="video/*" hidden>
+        <input type="file" id="inImg" accept="image/*,.pdf,application/pdf" hidden>
+        <input type="file" id="inGp" accept=".gp,.gpx,.gp5,.gp4,.gp3" hidden>
+        <div class="info" id="scoreInfo"></div>
+        <label class="f" id="trackWrap" hidden>ערוץ<select id="track"></select></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>✏️ טקסטים</h2>
+      <div class="body">
+        <div class="row">
+          <label class="f">שם השיר<input type="text" id="song"></label>
+          <label class="f">אמן / להקה<input type="text" id="artist"></label>
+        </div>
+        <label class="f">כיוון גיטרה (מופיע על הווידאו, אפשר למחוק)<input type="text" id="tuning" placeholder="למשל: Drop D"></label>
+        <label class="f">כותרת פתיחה (לא חובה)<input type="text" id="title" placeholder="למשל: הריף שכולם רוצים לנגן"></label>
+      </div>
+    </section>
+
+  </div>
+
+  <div id="previewCol">
+    <div id="stage"><canvas id="cv" width="1080" height="1920"></canvas><div id="vidPad"></div><button id="fsBtn" aria-label="מסך מלא">⛶</button><div id="zones"></div></div>
+    <div class="hint">גררו את הווידאו לשינוי מיקום · צבטו (או גלגלת) להגדלה והקטנה</div>
+    <div class="player">
+      <button class="btn" id="playBtn" aria-label="נגן">▶</button>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <span class="tm" id="tm">0:00 / 0:00</span>
+    </div>
+    <button class="btn primary" id="exportBtn" disabled>⬇ ייצוא MP4</button>
+  </div>
+  <div id="vidTools">
+    <section class="card" id="syncCard">
+      <h2>⏱️ סנכרון</h2>
+      <div class="body">
+        <div class="offset" id="offsetTxt">—</div>
+        <button class="btn tg" id="manualBtn"></button>
+        <div class="wlabel" id="wlabel"></div>
+        <canvas class="wave" id="waveDetail"></canvas>
+        <canvas class="wave" id="waveAll"></canvas>
+        <div class="nudge">
+          <button class="btn" data-n="-50">−50ms</button>
+          <button class="btn" data-n="-10">−10ms</button>
+          <button class="btn" data-n="10">+10ms</button>
+          <button class="btn" data-n="50">+50ms</button>
+        </div>
+        <div class="btns">
+          <button class="btn" id="autoBtn">✨ זיהוי אוטומטי</button>
+          <button class="btn" id="hearBtn">▶ האזנה מהסמן</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🎛️ תצוגה והתאמות</h2>
+      <div class="body">
+        <button class="btn" id="resetCrop">↺ איפוס מיקום וגודל הווידאו</button>
+        <label class="f">מהירות גלילת הטאב<input type="range" id="pps" min="200" max="800" step="20" value="420"></label>
+        <label class="f">איזון מסך: וידאו ↔ טאב<input type="range" id="videoH" min="700" max="1250" step="10" value="1000"><span class="ends"><span>טאב גדול</span><span>וידאו גדול</span></span></label>
+        <button class="btn tg" id="zonesBtn"></button>
+      </div>
+    </section>
+
+    <section class="card" id="gfxCard">
+      <h2>🎸 אקורדים ופריטה</h2>
+      <div class="body">
+        <div class="info" id="gfxInfo">לחצו "נתח" כדי לקבל הצעות לפי מה שנשמע</div>
+        <button class="btn primary" id="gfxAnalyze">🔍 נתח אודיו והצע</button>
+        <label class="f">קאפו (שריג)<input type="number" id="capo" min="0" max="12" value="0"></label>
+        <div class="sub">אקורדים</div>
+        <div id="chordList"></div>
+        <div class="row2"><button class="btn" id="chAdd">+ אקורד בזמן הנוכחי</button><button class="btn" id="chClear">🗑 נקה הכל</button></div>
+        <div id="shapeEd" hidden>
+          <div class="info" id="shName"></div>
+          <canvas id="shCv" width="300" height="400"></canvas>
+          <label class="f">פרט ראשון בתצוגה<input type="number" id="shBase" min="1" max="15" value="1"></label>
+          <div class="row2"><button class="btn" id="shClear">ניקוי</button><button class="btn" id="shImg">🖼 תמונה / PDF</button></div>
+          <div class="row2"><button class="btn" id="shRm">הסר צורה</button><button class="btn" id="shClose">סגירה</button></div>
+        </div>
+        <label class="f">גודל כרטיס אקורד<input type="range" id="chSize" min="180" max="520" value="300"></label>
+        <div class="sub">פריטה</div>
+        <div class="seg4" id="strumKinds"><button data-k="8">שמיניות</button><button data-k="16">שש עשריות</button><button data-k="68">שש שמיניות</button><button data-k="sw">סווינג</button></div>
+        <div class="row2"><button class="btn" id="stIn">⇤ התחלה כאן</button><button class="btn" id="stOut">סוף כאן ⇥</button></div>
+        <button class="btn primary" id="stDetect">זהה פריטה מהאודיו</button>
+        <label class="f">רגישות לצלילים חלשים<input type="range" id="stSens" min="0" max="100" value="50"></label>
+        <div class="info" id="stInfo"></div>
+        <div id="stCells" class="cells"></div>
+        <div class="row2"><button class="btn" id="stPhM">◀ הזז תבנית</button><button class="btn" id="stPhP">הזז תבנית ▶</button></div>
+        <label class="f">משך תא (ms)<input type="number" id="stU" min="30" max="800"></label>
+        <div class="row2"><button class="btn" id="stImg">🖼 תמונה במקום</button><button class="btn" id="stOff">הסר פריטה</button></div>
+        <label class="f">גודל כרטיס פריטה<input type="range" id="stSize" min="500" max="1040" value="900"></label>
+        <div class="hint">אפשר לגרור את הכרטיסים על הווידאו</div>
+      </div>
+    </section>
+
+    <section class="card" id="editCard">
+      <h2>✂️ חיתוך ועוצמה</h2>
+      <div class="body">
+        <div class="info" id="trimInfo"></div>
+        <div class="row2"><button class="btn" id="inBtn">⇤ התחלה כאן</button><button class="btn" id="outBtn">סוף כאן ⇥</button></div>
+        <button class="btn" id="trimReset">↺ בלי חיתוך</button>
+        <label class="f"><span id="gainLbl"></span><input type="range" id="gain" dir="ltr" min="-12" max="12" step="1" value="0"><span class="ends"><span>-12dB</span><span>0</span><span>+12dB</span></span></label>
+        <div class="warnline" id="clipWarn" hidden></div>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>נוצר על ידי דין קילשטיין</footer>
+
+<div id="sheet" hidden><div class="sheet-head"><b>⚙️ הגדרות</b><button id="sheetClose" aria-label="סגירה">✕</button></div>
+        <div id="settings">
+          <div class="themes">
+            <button class="sw dark" data-theme="dark">שחור·אדום</button>
+            <button class="sw light" data-theme="light">לבן·אדום</button>
+          </div>
+          <div class="tgs">
+            <button class="btn tg" id="namesBtn"></button>
+            <button class="btn tg" id="blockBtn"></button>
+          </div>
+          <div class="f">סימון הצליל הנוכחי בטאב
+            <div class="seg3"><button data-mark="both">עמודה + קו</button><button data-mark="column">עמודה בלבד</button><button data-mark="line">קו בלבד</button></div>
+          </div>
+          <div class="f">קצב פריימים בייצוא
+            <div class="seg2"><button data-fps="30">30</button><button data-fps="60">60</button></div>
+          </div>
+          <div class="f">מצב סושיאל · איזו אפליקציה
+            <div class="seg"><button data-plat="ig">אינסטגרם</button><button data-plat="tt">טיקטוק</button><button data-plat="both">שניהם</button></div>
+          </div>
+        </div>
+</div>
+<div id="fs"><div id="fsBox"><canvas id="fsCv" width="720" height="1280"></canvas>
+  <div id="fsUI">
+    <div class="tt-top"><i></i><i></i></div>
+    <div class="tt-side"><span></span><span></span><b></b><span></span><b></b><span></span><b></b><span></span><b></b><span class="disc"></span></div>
+    <div class="tt-cap"><i style="width:calc(var(--u)*26)"></i><i style="width:calc(var(--u)*58)"></i><i style="width:calc(var(--u)*44)"></i><i style="width:calc(var(--u)*34)"></i></div>
+    <div class="tt-nav"><span></span><span></span><span class="plus"></span><span></span><span></span></div>
+  </div>
+  <button id="fsClose" aria-label="סגירה">✕</button>
+</div></div>
+<div id="peek"><canvas id="peekCv" width="270" height="480"></canvas></div>
+<div id="modal"><div class="box">
+  <h3 id="mTitle">מייצא…</h3>
+  <div class="bar"><div id="mBar"></div></div>
+  <div class="info" id="mInfo"></div>
+  <div class="btns"><button class="btn" id="mCancel">ביטול</button><button class="btn primary" id="mShare" hidden>💾 שמירה בגלריה</button><a class="btn primary" id="mDownload" hidden>⬇ הורדה</a></div>
+</div></div>
+
+<video id="vid" playsinline preload="auto" hidden></video>
+
+<script>
+'use strict';
+/* ============================================================
+   עורך הרילס של דין — קובץ אחד.
+   מבנה:  STR · מצב · ערכות · תיאוריה (כתיב) · טעינת GP + ציר זמן
+          · וייבפורם/סנכרון · ציור הפריים · נגן · ייצוא (MediaRecorder → ffmpeg.wasm)
+   מצבים: MODES.tab (שלב 1) · MODES.speech — שמור לשלב 2 (חיתוך שקטים + כתוביות), לא בנוי.
+   ============================================================ */
+const VERSION = 'v12';
+
+/* ---------- כל הטקסטים ---------- */
+const STR = {
+  pickVideo: 'גררו או לחצו',
+  string: 'מיתר', fret: 'שריג', strs: 'מיתרים', frets: 'שריגים',
+  key: 'סולם', notes: 'צלילים', tempoChanges: 'שינויי טמפו', bpm: 'BPM',
+  noAudio: 'לא נמצא אודיו בווידאו',
+  gpError: 'לא הצלחתי לקרוא את קובץ ה-Guitar Pro',
+  videoError: 'הדפדפן לא מצליח לפתוח את הווידאו הזה',
+  ready: 'מוכנים?',
+  exporting: 'מקליט את הרילס…', exportedWarn: '⚠️ נראה שזה רילס שכבר יוצא מהעורך (עם טאבים). בחרו את ההקלטה המקורית מהמצלמה.',
+  trim: (a, b, len) => `קטע: ${a} – ${b} · ${len.toFixed(1)} שנ׳`,
+  gain: db => `עוצמת קול: \u2066${db > 0 ? '+' : ''}${db} dB\u2069`, clip: db => `⚠️ חזק מדי: הקול ייחתך (clipping). עד \u2066${db > 0 ? '+' : ''}${db} dB\u2069 זה בטוח.`, rendering: 'מרנדר את הרילס פריים אחרי פריים…', shareFail: 'השיתוף נכשל', exportKeep: 'השאירו את הלשונית פתוחה וגלויה עד הסוף',
+  converting: 'ממיר ל-MP4…', convertLoad: 'טוען ממיר (פעם ראשונה לוקח רגע)…',
+  done: 'מוכן!', failed: 'הייצוא נכשל', cancel: 'ביטול', close: 'סגירה',
+  sec: 'ש׳',
+  convertTimeout: 'הממיר לא נטען. פתחו את העורך מהקישור (לא כקובץ מקומי) ונסו שוב',
+};
+
+/* ---------- מצב ---------- */
+const S = {
+  theme: 'dark', pps: 420, videoH: 1000, platform: 'both', social: false, fps: 60, showNames: true, showBlock: true,
+  zoom: 1, px: 0, py: 0, markStyle: 'both', manual: false,                         // מיקום וזום של הווידאו בחיתוך (נאפס בכל וידאו חדש)
+  videoURL: null, videoName: '', audio: null, peaks: null, env: null,
+  score: null, trackIdx: 0, timeline: null,      // timeline: {beats, bars, firstSec, lastSec, stringCount, tuningNames}
+  offset: 0, offsetSet: false,                   // זמן בווידאו של הצליל הראשון
+  exporting: false, tIn: 0, tOut: null, gainDb: 0,   // חיתוך (שניות במקור) ועוצמה (dB), לכל וידאו מחדש
+  mode: 'tab',
+};
+const MODES = {
+  tab: { draw: (ctx, t) => { drawTab(ctx, t); drawCard(ctx, t); } },
+  speech: null, // שלב 2: חיתוך שקטים לפי סף עוצמה + כתוביות עבריות (Whisper — רק אחרי אישור דין)
+};
+const PERSIST = ['theme', 'pps', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle'];
+function save() { try { const o = {}; PERSIST.forEach(k => o[k] = S[k]); localStorage.setItem('deanReels', JSON.stringify(o)); } catch (e) {} }
+function load() { try { const o = JSON.parse(localStorage.getItem('deanReels') || '{}'); PERSIST.forEach(k => { if (o[k] != null) S[k] = o[k]; }); } catch (e) {} }
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), vid = $('vid');
+const W = 1080, H = 1920;
+/* שוליים לפי הפלטפורמה (בפיקסלים של 1080×1920, הערכה): r = עמודת אייקונים בצד ימין, b = תיאור ומוזיקה למטה.
+   SAFE_L/SAFE_T: הפלטפורמות מגדילות את הסרטון קצת (במסכים גבוהים נחתך ~6% מכל צד), ובראש יש סרגל. */
+const PLAT = { ig: { r: 150, b: 290 }, tt: { r: 170, b: 350 }, both: { r: 170, b: 350 } };
+const SAFE_L = 70, SAFE_T = 180;
+const ZR = {   // מלבני ממשק האפליקציה, רק לתצוגה המקדימה (לא נכנסים לייצוא)
+  ig: [{ x: 0, y: 0, w: 1080, h: 170 }, { x: 930, y: 1000, w: 150, h: 640 }, { x: 0, y: 1630, w: 930, h: 290 }],
+  tt: [{ x: 0, y: 0, w: 1080, h: 150 }, { x: 910, y: 880, w: 170, h: 760 }, { x: 0, y: 1570, w: 910, h: 350 }],
+};
+const ZCOL = { ig: '#ff4d8d', tt: '#25f4ee' };
+function zone() { return { l: 60, r: 1020, t: 54, b: 1690 }; }       // אזור התוכן (כמו ב-v1)
+const STRIP = { l: 0, r: 1080 };                                       // רצועת הטאב לרוחב מלא
+function layout() {                                                    // ברירת מחדל (וידאו 1000) = המידות של v1
+  if (S.mode === 'speech') return { z: zone(), k: 1, videoH: H, nameY: 0, str0: 0, strSpan: 0, cursorX: 330, cardTop: 0, cardBot: 0 };
+  const z = zone(), vh = Math.max(600, Math.min(S.videoH, z.b - 330)), R = z.b - vh;
+  const k = Math.max(0.6, Math.min(1.25, R / 690)), cardH = Math.round(R * 0.413);
+  const str0 = vh + R * (S.showNames ? 0.162 : 0.10), span = R * (S.showNames ? 0.319 : 0.38);
+  return { z, k, videoH: vh, nameY: vh + R * 0.075, str0, strSpan: span, cursorX: 330, cardTop: z.b - 10 - cardH, cardBot: z.b - 10 };
+}
+let LY = null;
+
+/* ---------- ערכות לקנבס ---------- */
+const THEMES = {
+  dark:  { bg:'#0b0b0b', panel:'#171717', fg:'#ffffff', muted:'#9a9a9a', accent:'#CD232D', accentFg:'#ffffff', line:'#4a4a4a' },
+  light: { bg:'#ffffff', panel:'#f4f4f4', fg:'#141414', muted:'#666666', accent:'#CD232D', accentFg:'#ffffff', line:'#b8b8b8' },
+};
+const th = () => THEMES[S.theme];
+
+/* ---------- תיאוריה: כתיב לפי סימני הסולם ---------- */
+const LETTER_PC = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+const SHARPS = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FLATS  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const NATKEY = ['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B']; // C / Am: כרומטיים נפוצים
+const keyCache = {};
+function keyNames(ks) {               // ks: -7..7 (שלילי = במולים)
+  if (keyCache[ks]) return keyCache[ks];
+  const map = {};
+  for (const L of 'CDEFGAB') {
+    let alt = 0;
+    if (ks > 0 && 'FCGDAEB'.indexOf(L) < ks) alt = 1;
+    if (ks < 0 && 'BEADGCF'.indexOf(L) < -ks) alt = -1;
+    map[(LETTER_PC[L] + alt + 12) % 12] = L + (alt > 0 ? '#' : alt < 0 ? 'b' : '');
+  }
+  const base = ks > 0 ? SHARPS : ks < 0 ? FLATS : NATKEY;
+  return keyCache[ks] = Array.from({ length: 12 }, (_, pc) => map[pc] || base[pc]);
+}
+const noteName = (midi, ks) => keyNames(ks)[((midi % 12) + 12) % 12];
+const MAJ = { '-7':'Cb','-6':'Gb','-5':'Db','-4':'Ab','-3':'Eb','-2':'Bb','-1':'F',0:'C',1:'G',2:'D',3:'A',4:'E',5:'B',6:'F#',7:'C#' };
+const MIN = { '-7':'Abm','-6':'Ebm','-5':'Bbm','-4':'Fm','-3':'Cm','-2':'Gm','-1':'Dm',0:'Am',1:'Em',2:'Bm',3:'F#m',4:'C#m',5:'G#m',6:'D#m',7:'A#m' };
+const dirOf = t => /[\u0590-\u05FF]/.test(t) ? 'rtl' : 'ltr';   // כיוון לפי השפה, כדי שסימני פיסוק באנגלית לא יקפצו להתחלה
+const pretty = n => String(n).replace(/^([A-G])b$/, '$1♭').replace(/^([A-G])#$/, '$1♯');   // Bb → B♭
+function bendInfo(nt) {      // נקודות הבנד ביחידות של רבע טון: 4 = טון שלם
+  const p = nt.bendPoints; if (!p || !p.length || nt.bendType === 5) return null;
+  const v = p.map(q => q.value), max = Math.max(...v); if (!max) return null;
+  return { max, pre: v[0] > 0, rel: v[v.length - 1] < max };
+}
+function tuningLabel(tuning, names) {          // תווית כיוון: ריקה כשהכיוון סטנדרטי
+  const STD = { 6: [64, 59, 55, 50, 45, 40], 4: [43, 38, 33, 28] }[tuning.length];
+  if (STD) {
+    const d = tuning.map((p, i) => p - STD[i]);
+    if (d.every(x => x === 0)) return '';
+    if (tuning.length === 6 && d.slice(0, 5).every(x => x === 0) && d[5] === -2) return 'Drop D';
+    const nm = { '-1': 'Eb · חצי טון למטה', '-2': 'D · טון למטה', '-3': 'C# · טון וחצי למטה', '-4': 'C · שני טונים למטה' }[d[0]];
+    if (nm && d.every(x => x === d[0])) return nm;
+  }
+  return names.slice().reverse().map(x => x.toUpperCase()).join(' ');
+}
+const keyLabel = (ks, minor) => (minor ? MIN : MAJ)[ks];
+
+/* ---------- טעינת Guitar Pro + ציר זמן ---------- */
+function loadScore(bytes) {
+  const settings = new alphaTab.Settings();
+  return alphaTab.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(bytes), settings);
+}
+function guitarTracks(score) {
+  return score.tracks.map((t, i) => ({ t, i })).filter(o => o.t.staves.some(s => s.tuning && s.tuning.length));
+}
+function buildTimeline(score, trackIdx) {
+  const settings = new alphaTab.Settings();
+  const midi = new alphaTab.midi.MidiFile();
+  const gen = new alphaTab.midi.MidiFileGenerator(score, settings, new alphaTab.midi.AlphaSynthMidiFileHandler(midi));
+  gen.generate();
+  // מפת טמפו (כולל שינויי טמפו) → שניות
+  let tempos = midi.events.filter(e => e.beatsPerMinute).map(e => ({ tick: e.tick, bpm: e.beatsPerMinute }))
+    .sort((a, b) => a.tick - b.tick);
+  if (!tempos.length || tempos[0].tick > 0) tempos.unshift({ tick: 0, bpm: score.tempo || 120 });
+  tempos = tempos.filter((t, i) => i === tempos.length - 1 || tempos[i + 1].tick !== t.tick);
+  let acc = 0;
+  tempos.forEach((t, i) => { if (i) { const p = tempos[i - 1]; acc += (t.tick - p.tick) / 960 * 60 / p.bpm; } t.sec = acc; });
+  const tickToSec = tick => {
+    let lo = 0, hi = tempos.length - 1;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (tempos[m].tick <= tick) lo = m; else hi = m - 1; }
+    const t = tempos[lo]; return t.sec + (tick - t.tick) / 960 * 60 / t.bpm;
+  };
+  const track = score.tracks[trackIdx];
+  const staff = track.staves.find(s => s.tuning && s.tuning.length) || track.staves[0];
+  const n = staff.tuning.length;
+  const byTick = new Map(), bars = [];
+  for (const m of gen.tickLookup.masterBars) {               // כולל חזרות
+    const mb = m.masterBar; bars.push(tickToSec(m.start));
+    const bar = staff.bars[mb.index]; if (!bar) continue;
+    for (const voice of bar.voices) for (const beat of voice.beats) {
+      if (beat.isRest || !beat.notes.length) continue;
+      const tick = m.start + beat.playbackStart;
+      const notes = beat.notes.filter(nt => !nt.isTieDestination).map(nt => ({
+        str: n - nt.string + 1,                                // 1 = המיתר הדק
+        fret: nt.fret, dead: !!nt.isDead,
+        name: nt.isDead ? '×' : noteName(nt.realValue, mb.keySignature),
+        oct: nt.isDead ? null : Math.floor(nt.realValue / 12) - 1,
+        bend: bendInfo(nt), vib: nt.vibrato || beat.vibrato,
+        src: nt, slOut: nt.slideOutType, slIn: nt.slideInType,   // טכניקות: האמר/פול (קשת), סלייד (/)
+      }));
+      if (!notes.length) continue;
+      let b = byTick.get(tick);
+      if (!b) byTick.set(tick, b = { tick, start: tickToSec(tick), end: tickToSec(tick + Math.max(beat.playbackDuration, 1)), notes: [] });
+      b.notes.push(...notes);
+    }
+  }
+  const beats = [...byTick.values()].sort((a, b) => a.start - b.start);
+  beats.forEach((b, i) => { b.i = i; b.notes.sort((x, y) => x.str - y.str); });
+  beats.forEach((b, i) => b.notes.forEach(nt => {              // קישור צליל מקור ליעד (האמר-און, פול-אוף, סלייד)
+    const hp = nt.src.isHammerPullOrigin, dest = hp ? nt.src.hammerPullDestination : (nt.slOut === 1 || nt.slOut === 2) ? nt.src.slideTarget : null;
+    if (!dest) return;
+    for (let j = i + 1; j < Math.min(beats.length, i + 8); j++) {
+      const to = beats[j].notes.find(x => x.src === dest);
+      if (to) { nt.link = { kind: hp ? 'hp' : 'sl', to, beat: beats[j] }; break; }
+    }
+  }));
+  const tuningNames = staff.tuning.map((p, i) => { const nm = NATKEY[p % 12]; return i === 0 && nm === NATKEY[staff.tuning[n - 1] % 12] ? nm.toLowerCase() : nm; });
+  const mb0 = score.masterBars[0];
+  return {
+    beats, bars, stringCount: n, tuningNames, tuning: staff.tuning.slice(),
+    firstSec: beats.length ? beats[0].start : 0,
+    lastSec: beats.length ? beats[beats.length - 1].end : 0,
+    key: keyLabel(mb0.keySignature, mb0.keySignatureType === 1),
+    bpm: tempos[0].bpm, tempoChanges: tempos.length - 1,
+  };
+}
+
+/* ---------- קבצים ---------- */
+function setupDrop(el, input, handler) {
+  el.addEventListener('click', () => input.click());
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') input.click(); });
+  input.addEventListener('change', () => input.files[0] && handler(input.files[0]));
+  ['dragenter', 'dragover'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.remove('over'); }));
+  el.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; f && routeFile(f); });
+}
+function routeFile(f) {
+  if (/\.(gp|gpx|gp[345])$/i.test(f.name)) onGp(f);
+  else if (f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(f.name)) onVideo(f);
+}
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => { e.preventDefault(); [...(e.dataTransfer?.files || [])].forEach(routeFile); });
+
+let vidTok = 0;
+async function onVideo(f) {
+  vidTok++; document.querySelectorAll('.vwarn').forEach(e => e.remove());
+  if (S.videoURL) URL.revokeObjectURL(S.videoURL);
+  S.videoURL = URL.createObjectURL(f); S.videoName = f.name.replace(/\.[^.]+$/, '');
+  $('fnVideo').textContent = f.name; $('dropVideo').classList.add('ok');
+  vid.src = S.videoURL;
+  vid.onerror = () => { $('fnVideo').innerHTML = `<span class="err">${STR.videoError}</span>`; };
+  await new Promise(r => vid.addEventListener('loadeddata', r, { once: true }));
+  S.offsetSet = false; S.zoom = 1; S.px = 0; S.py = 0; S.tIn = 0; S.tOut = null; S.gainDb = 0; peakCache = null;
+  document.querySelectorAll('.vwarn').forEach(e => e.remove());
+  const tok = ++vidTok; looksExported(f).then(x => { if (x && tok === vidTok) $('dropVideo').insertAdjacentHTML('beforeend', `<div class="vwarn">${STR.exportedWarn}</div>`); }).catch(() => {});
+  render(); updateUI(); syncEdit();
+  try {
+    const ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
+    const buf = await ac.decodeAudioData(await f.arrayBuffer());
+    S.audio = buf; computeEnvelope(buf);
+    autoDetect(); detailCenter = S.offset;
+  } catch (e) { S.audio = null; S.peaks = null; $('offsetTxt').innerHTML = `<small>${STR.noAudio}</small>`; }
+  drawWaves(); updateUI(); syncEdit();
+}
+
+async function onGp(f) {
+  try {
+    S.score = loadScore(await f.arrayBuffer());
+    const tracks = guitarTracks(S.score);
+    if (!tracks.length) throw new Error('no guitar track');
+    const sel = $('track'); sel.innerHTML = '';
+    tracks.forEach(o => sel.add(new Option(o.t.name || ('Track ' + (o.i + 1)), o.i)));
+    $('trackWrap').hidden = tracks.length < 2;
+    S.trackIdx = tracks[0].i;
+    S.timeline = buildTimeline(S.score, S.trackIdx);
+    $('fnGp').textContent = f.name; $('dropGp').classList.add('ok');
+    if (S.score.title) $('song').value = S.score.title;
+    if (S.score.artist) $('artist').value = S.score.artist;
+    $('tuning').value = tuningLabel(S.timeline.tuning, S.timeline.tuningNames);
+    showScoreInfo();
+  } catch (e) {
+    console.error(e); S.score = null; S.timeline = null;
+    $('fnGp').innerHTML = `<span class="err">${STR.gpError}</span>`;
+    $('scoreInfo').textContent = '';
+  }
+  render(); drawWaves(); updateUI();
+}
+function showScoreInfo() {
+  const tl = S.timeline;
+  $('scoreInfo').textContent = `${STR.key} ${tl.key} · ${Math.round(tl.bpm)} ${STR.bpm}` +
+    (tl.tempoChanges ? ` · ${tl.tempoChanges} ${STR.tempoChanges}` : '') + ` · ${tl.beats.length} ${STR.notes}`;
+}
+$('track').addEventListener('change', e => { S.trackIdx = +e.target.value; S.timeline = buildTimeline(S.score, S.trackIdx); $('tuning').value = tuningLabel(S.timeline.tuning, S.timeline.tuningNames); showScoreInfo(); render(); drawWaves(); });
+
+/* ---------- וייבפורם וזיהוי פעמה ראשונה ---------- */
+const HOP = 0.01; // 10ms
+function computeEnvelope(buf) {
+  const sr = buf.sampleRate, hop = Math.round(sr * HOP), N = Math.floor(buf.length / hop);
+  const chs = []; for (let c = 0; c < buf.numberOfChannels; c++) chs.push(buf.getChannelData(c));
+  const env = new Float32Array(N), peaks = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    let s = 0, p = 0;
+    for (let j = i * hop, e = j + hop; j < e; j++) {
+      let v = 0; for (const ch of chs) v += ch[j]; v /= chs.length;
+      s += v * v; const a = Math.abs(v); if (a > p) p = a;
+    }
+    env[i] = Math.sqrt(s / hop); peaks[i] = p;
+  }
+  S.env = env; S.peaks = peaks;
+  let mx = 0; for (const p of peaks) if (p > mx) mx = p; S.peakMax = mx || 1;
+}
+function autoDetect() {
+  const env = S.env; if (!env) return;
+  const sorted = Float32Array.from(env).sort();
+  const floor = sorted[Math.floor(sorted.length * 0.1)], top = sorted[Math.floor(sorted.length * 0.98)];
+  const thr = floor + (top - floor) * 0.25;
+  let i = env.findIndex(v => v > thr);
+  if (i < 0) i = 0;
+  // חזרה אחורה לתחילת ההתקפה
+  const lowThr = floor + (top - floor) * 0.06;
+  while (i > 0 && env[i - 1] > lowThr && env[i - 1] < env[i] * 1.05) i--;
+  setOffset(i * HOP);
+}
+function setOffset(t) {
+  const d = vid.duration || (S.audio ? S.audio.duration : 0) || 0;
+  S.offset = Math.max(0, d ? Math.min(t, d) : t); S.offsetSet = true;
+  $('offsetTxt').innerHTML = `${S.offset.toFixed(3)} <small>${STR.sec}</small>`;
+  drawWaves(); if (vid.paused && !S.exporting) render();
+}
+
+const wD = $('waveDetail'), wA = $('waveAll');
+const DETAIL_SPAN = 4; // שניות בחלון המפורט
+let detailCenter = null;
+function sizeWave(c) { const r = c.getBoundingClientRect(), dpr = devicePixelRatio || 1; c.width = Math.max(1, r.width * dpr); c.height = Math.max(1, r.height * dpr); return dpr; }
+function drawWave(c, t0, t1, withNotes) {
+  const dpr = sizeWave(c), g = c.getContext('2d'), w = c.width, h = c.height, T = th();
+  g.fillStyle = T.bg; g.fillRect(0, 0, w, h);
+  if (!S.peaks) return;
+  const x = t => (t - t0) / (t1 - t0) * w;
+  g.fillStyle = T.muted;
+  const per = (t1 - t0) / w;
+  for (let px = 0; px < w; px++) {
+    const a = Math.floor((t0 + px * per) / HOP), b = Math.max(a + 1, Math.floor((t0 + (px + 1) * per) / HOP));
+    let p = 0; for (let i = Math.max(0, a); i < Math.min(b, S.peaks.length); i++) if (S.peaks[i] > p) p = S.peaks[i];
+    const hh = p / S.peakMax * h * 0.9; g.fillRect(px, (h - hh) / 2, 1, Math.max(1, hh));
+  }
+  if (withNotes && S.timeline) {           // היכן הצלילים ייפלו לפי הסנכרון הנוכחי
+    g.fillStyle = T.accent; g.globalAlpha = .55;
+    for (const b of S.timeline.beats) {
+      const tx = x(S.offset + b.start - S.timeline.firstSec);
+      if (tx < 0) continue; if (tx > w) break;
+      g.fillRect(tx - dpr, 0, 2 * dpr, 8 * dpr); g.fillRect(tx - dpr, h - 8 * dpr, 2 * dpr, 8 * dpr);
+    }
+    g.globalAlpha = 1;
+  }
+  const mx = x(S.offset);
+  g.fillStyle = T.accent; g.fillRect(mx - 1.5 * dpr, 0, 3 * dpr, h);
+  g.beginPath(); g.moveTo(mx - 7 * dpr, 0); g.lineTo(mx + 7 * dpr, 0); g.lineTo(mx, 10 * dpr); g.fill();
+  const ph = x(vid.currentTime || 0);
+  if (ph >= 0 && ph <= w) { g.fillStyle = T.fg; g.globalAlpha = .7; g.fillRect(ph - .5 * dpr, 0, 1 * dpr, h); g.globalAlpha = 1; }
+}
+function drawWaves() {
+  const d = S.audio ? S.audio.duration : (vid.duration || 0);
+  if (detailCenter == null) detailCenter = S.offset;
+  const c = detailCenter;
+  drawWave(wD, c - DETAIL_SPAN / 2, c + DETAIL_SPAN / 2, true);
+  drawWave(wA, 0, d || 1, false);
+}
+// גרירה בחלון המפורט: הזזה עדינה
+let drag = null;
+wD.addEventListener('pointerdown', e => {
+  if (!S.peaks || !S.manual) return;
+  wD.setPointerCapture(e.pointerId);
+  const r = wD.getBoundingClientRect();
+  const t = detailCenter - DETAIL_SPAN / 2 + (e.clientX - r.left) / r.width * DETAIL_SPAN;
+  drag = { x: e.clientX, w: r.width, startOff: Math.abs(t - S.offset) < 0.25 ? S.offset : t };
+  setOffset(drag.startOff);
+});
+wD.addEventListener('pointermove', e => { if (drag) setOffset(drag.startOff + (e.clientX - drag.x) / drag.w * DETAIL_SPAN); });
+const endDrag = () => { if (drag) { drag = null; detailCenter = S.offset; drawWaves(); } };
+wD.addEventListener('pointerup', endDrag); wD.addEventListener('pointercancel', endDrag);
+// סקירה: לחיצה/גרירה קובעת מיקום גס
+let dragAll = false;
+const setFromAll = e => { const r = wA.getBoundingClientRect(), d = S.audio ? S.audio.duration : vid.duration;
+  setOffset((e.clientX - r.left) / r.width * d); detailCenter = S.offset; drawWaves(); };
+wA.addEventListener('pointerdown', e => { if (!S.peaks || !S.manual) return; dragAll = true; wA.setPointerCapture(e.pointerId); setFromAll(e); });
+wA.addEventListener('pointermove', e => dragAll && setFromAll(e));
+wA.addEventListener('pointerup', () => dragAll = false);
+document.querySelectorAll('.nudge .btn').forEach(b => b.addEventListener('click', () => { setOffset(S.offset + (+b.dataset.n) / 1000); detailCenter = S.offset; drawWaves(); }));
+$('autoBtn').addEventListener('click', () => { autoDetect(); detailCenter = S.offset; drawWaves(); });
+$('hearBtn').addEventListener('click', () => { if (!vid.src) return; vid.currentTime = Math.max(0, S.offset - 1.5); vid.play(); });
+window.addEventListener('resize', () => drawWaves());
+
+/* ---------- ציור הפריים ---------- */
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); }
+function fitFont(g, text, weight, size, maxW) {
+  let s = size; g.font = `${weight} ${s}px Heebo, Arial`;
+  while (s > 18 && g.measureText(text).width > maxW) { s -= 4; g.font = `${weight} ${s}px Heebo, Arial`; }
+  return s;
+}
+function wrap(g, text, maxW) {
+  const out = [];
+  for (const para of String(text).split('\n')) {
+    let line = '';
+    for (const w of para.split(/\s+/)) {
+      const tst = line ? line + ' ' + w : w;
+      if (g.measureText(tst).width > maxW && line) { out.push(line); line = w; } else line = tst;
+    }
+    out.push(line);
+  }
+  return out;
+}
+// זמן בווידאו → זמן בתווים
+const scoreTime = t => t - S.offset + (S.timeline ? S.timeline.firstSec : 0);
+function curBeatIdx(st) {
+  const b = S.timeline.beats; let lo = 0, hi = b.length - 1, r = -1;
+  while (lo <= hi) { const m = (lo + hi) >> 1; if (b[m].start <= st + 0.001) { r = m; lo = m + 1; } else hi = m - 1; }
+  return r;
+}
+
+function videoBox() {                      // גודל ומיקום הווידאו בתוך אזור הווידאו, עם חיתוך של הזזה לפי הזום
+  const vw = vid.videoWidth, vh = vid.videoHeight, VH = LY.videoH;
+  const cover = Math.max(W / vw, VH / vh), contain = Math.min(W / vw, VH / vh);
+  S.zoom = Math.max(contain / cover, Math.min(6, S.zoom));
+  const sc = cover * S.zoom, dw = vw * sc, dh = vh * sc;
+  const mx = Math.max(0, (dw - W) / 2), my = Math.max(0, (dh - VH) / 2);
+  S.px = Math.max(-mx, Math.min(mx, S.px)); S.py = Math.max(-my, Math.min(my, S.py));
+  if (mx === 0) S.px = 0; if (my === 0) S.py = 0;
+  return { x: (W - dw) / 2 + S.px, y: (VH - dh) / 2 + S.py, w: dw, h: dh };
+}
+function drawVideo(g) {
+  const T = th();
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, LY.videoH);
+  if (vid.readyState >= 2 && vid.videoWidth) {
+    const b = videoBox();
+    g.save(); g.beginPath(); g.rect(0, 0, W, LY.videoH); g.clip();
+    g.drawImage(S.vsrc || vid, b.x, b.y, b.w, b.h);
+    g.restore();
+  }
+  if (S.mode !== 'tab') return;
+  g.fillStyle = T.accent; g.fillRect(0, LY.videoH - 6, W, 6);
+  const tun = $('tuning').value.trim();                                   // תווית כיוון הגיטרה
+  if (tun) {
+    const txt = 'כיוון: ' + tun; g.save(); g.direction = dirOf(txt); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '900 34px Heebo, Arial'; const w = g.measureText(txt).width + 44;
+    rr(g, 36, LY.videoH - 36 - 56, w, 56, 28); g.fillStyle = T.accent; g.fill();
+    g.fillStyle = T.accentFg; g.fillText(txt, 36 + w / 2, LY.videoH - 36 - 28 + 2); g.restore();
+  }
+}
+function drawTitle(g, t) {
+  const txt = $('title').value.trim(); if (!txt || t > 3.2) return;
+  const T = th(); g.save();
+  g.globalAlpha = t < 2.7 ? 1 : Math.max(0, (3.2 - t) / 0.5);
+  g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '900 70px Heebo, Arial';
+  const z = LY.z, zc = (z.l + z.r) / 2, ty = z.t + 16;
+  const lines = wrap(g, txt, z.r - z.l - 100).slice(0, 3);
+  const lh = 84, bw = Math.min(z.r - z.l, Math.max(...lines.map(l => g.measureText(l).width)) + 80), bh = lines.length * lh + 36;
+  rr(g, zc - bw / 2, ty, bw, bh, 28); g.fillStyle = T.accent; g.fill();
+  g.fillStyle = T.accentFg;
+  lines.forEach((l, i) => g.fillText(l, zc, ty + 18 + lh / 2 + i * lh + 4));
+  g.restore();
+}
+function noteBox(g, nt, fs) {
+  g.font = `900 ${fs}px Heebo, Arial`;
+  const lbl = nt.dead ? 'x' : String(nt.fret);
+  return { lbl, w: Math.max(fs * 0.9, g.measureText(lbl).width + 14 * LY.k), h: fs * 1.05 };
+}
+function slash(g, x1, y1, x2, y2, w) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineWidth = w; g.lineCap = 'round'; g.stroke(); }
+const BEND_LBL = { 2: '½', 4: 'full', 6: '1½', 8: '2' };
+function bendArrow(g, x, y, bx, bd, col, k) {          // בנד: חץ מעלה (ועם ריליס: חץ חוזר למטה)
+  const top = y - bx.h / 2 - 2 * k, sx = x + bx.w / 2 - 2 * k, ex = bd.pre ? x : sx + 28 * k;
+  const ey = top - (18 + Math.min(bd.max, 8) * 4.5) * k;
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 4 * k; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.beginPath();
+  if (bd.pre) { g.moveTo(ex, top); g.lineTo(ex, ey + 6 * k); }
+  else { g.moveTo(sx, y - bx.h * 0.15); g.quadraticCurveTo(ex, y - bx.h * 0.15, ex, ey + 6 * k); }
+  g.stroke();
+  g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex - 8 * k, ey + 15 * k); g.lineTo(ex + 8 * k, ey + 15 * k); g.closePath(); g.fill();
+  if (bd.rel) {
+    const rx = ex + 30 * k;
+    g.beginPath(); g.moveTo(ex + 6 * k, ey + 2 * k); g.quadraticCurveTo(rx, ey, rx, top - 14 * k); g.stroke();
+    g.beginPath(); g.moveTo(rx, top); g.lineTo(rx - 8 * k, top - 15 * k); g.lineTo(rx + 8 * k, top - 15 * k); g.closePath(); g.fill();
+  }
+  g.font = `900 ${28 * k}px Heebo, Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
+  g.fillText(BEND_LBL[bd.max] || String(bd.max / 4), ex + (bd.rel ? 15 * k : 0), ey - 14 * k);
+}
+function vibWave(g, x, y, bx, wide, col, k) {           // ויברטו: קו גלי מעל הצליל
+  const x0 = x - bx.w / 2 + 2 * k, y0 = y - bx.h / 2 - 11 * k, len = 96 * k, amp = (wide ? 7 : 4.5) * k, per = 13 * k;
+  g.strokeStyle = col; g.lineWidth = 3.5 * k; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+  for (let i = 0; i <= len; i += 2) { const yy = y0 + Math.sin(i / per * Math.PI * 2) * amp; i ? g.lineTo(x0 + i, yy) : g.moveTo(x0, yy); }
+  g.stroke();
+}
+function drawTab(g, t) {
+  const T = th(), tl = S.timeline, k = LY.k, z = STRIP, bandH = LY.cardTop - LY.videoH;
+  g.fillStyle = T.bg; g.fillRect(0, LY.videoH, W, bandH);
+  const n = tl ? tl.stringCount : 6, gap = LY.strSpan / (n - 1);
+  const yOf = s => LY.str0 + (s - 1) * gap, yLast = yOf(n);
+  g.save(); g.beginPath(); g.rect(z.l, LY.videoH, z.r - z.l, bandH); g.clip();
+  g.strokeStyle = T.line; g.lineWidth = 3;
+  for (let s = 1; s <= n; s++) { g.beginPath(); g.moveTo(z.l, yOf(s)); g.lineTo(z.r, yOf(s)); g.stroke(); }
+  if (tl) {
+    const st = scoreTime(t), ci = curBeatIdx(st), pps = S.pps;
+    const cur = ci >= 0 && st < tl.beats[ci].end + 0.05 ? ci : -1;
+    const X = s => LY.cursorX + (s - st) * pps;
+    if (cur >= 0 && S.markStyle !== 'line') {           // עמודה בהירה דרך הצליל הנוכחי (לא במצב "קו בלבד")
+      const xc = X(tl.beats[cur].start), top = (S.showNames ? LY.nameY - 30 * k : LY.str0 - 34 * k);
+      const col = S.markStyle === 'column', top2 = top - (col ? 6 * k : 0);
+      g.fillStyle = T.accent; g.globalAlpha = col ? 0.2 : 0.17; g.fillRect(xc - 38 * k, top2, 76 * k, yLast + (col ? 36 : 26) * k - top2); g.globalAlpha = 1;
+    }
+    g.strokeStyle = T.line; g.lineWidth = 4;
+    for (const bs of tl.bars) {                         // קו התיבה זז שמאלה כדי שלא ייגע בצליל הראשון שלה
+      const pi = curBeatIdx(bs - 0.003), gp = pi >= 0 ? bs - tl.beats[pi].start : 1;
+      const x = X(bs) - Math.min(40 * k, gp * pps * 0.5); if (x < z.l - 10 || x > z.r + 10) continue; g.beginPath(); g.moveTo(x, yOf(1)); g.lineTo(x, yLast); g.stroke(); }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
+    tl.beats.forEach((b, i) => {
+      const x = X(b.start); if (x < z.l - 200 || x > z.r + 120) return;
+      const isCur = i === cur, past = !isCur && b.start < st, fs = (isCur ? 42 : 38) * k;
+      g.globalAlpha = past ? 0.35 : 1;
+      const nm = b.notes.map(nt => pretty(nt.name)).join(' ');            // שורת שמות התווים (אופציונלית)
+      g.font = `900 ${(isCur ? 40 : 34) * k}px Heebo, Arial`;
+      if (!S.showNames) {} else if (isCur) {
+        const tw = g.measureText(nm).width + 30 * k;
+        rr(g, x - tw / 2, LY.nameY - 27 * k, tw, 54 * k, (S.markStyle === 'column' ? 4 : 12) * k); g.fillStyle = T.accent; g.fill(); g.fillStyle = T.accentFg;
+      } else g.fillStyle = T.fg;
+      if (S.showNames) g.fillText(nm, x, LY.nameY + 2 * k);
+      for (const nt of b.notes) {                       // מספרי שריג ישר על המיתר
+        const y = yOf(nt.str), bx = noteBox(g, nt, fs);
+        if (isCur) { rr(g, x - bx.w / 2, y - bx.h / 2, bx.w, bx.h, (S.markStyle === 'column' ? 4 : 10) * k); g.fillStyle = T.accent; g.fill(); g.fillStyle = T.accentFg; }
+        else { g.fillStyle = T.bg; g.fillRect(x - bx.w / 2, y - bx.h * 0.45, bx.w, bx.h * 0.9); g.fillStyle = T.fg; }
+        g.fillText(bx.lbl, x, y + 2 * k);
+      }
+      for (const nt of b.notes) {                       // סימוני טכניקה
+        const y = yOf(nt.str), bxa = noteBox(g, nt, fs), wa = bxa.w, lw = 5 * k, d = 11 * k, L = 26 * k;
+        const toCur = nt.link && nt.link.beat.i === cur, col = isCur || toCur ? T.accent : T.fg;
+        g.strokeStyle = col; g.globalAlpha = past && !toCur ? 0.35 : 1;
+        if (nt.bend) bendArrow(g, x, y, bxa, nt.bend, col, k);
+        if (nt.vib) vibWave(g, x, y, bxa, nt.vib === 2, col, k);
+        if (nt.link) {
+          const to = nt.link.to, xb = X(nt.link.beat.start), fb = (toCur ? 42 : 38) * k, wb = noteBox(g, to, fb).w, yb = yOf(to.str);
+          if (nt.link.kind === 'hp') {                   // האמר-און / פול-אוף: קשת מעל שני הצלילים
+            const ya = y - fs * 0.55 - 3 * k, yb2 = yb - fb * 0.55 - 3 * k, h = Math.min(36 * k, 14 * k + (xb - x) * 0.05);
+            g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, ya);
+            g.quadraticCurveTo((x + xb) / 2, Math.min(ya, yb2) - 2 * h, xb, yb2); g.stroke();
+          } else {                                       // סלייד: קו קצר וחד, / למעלה ו-\ למטה
+            const x1 = x + wa / 2 + 5 * k, x2 = xb - wb / 2 - 5 * k;
+            const m = (x1 + x2) / 2, hl = Math.max(8 * k, Math.min(15 * k, (x2 - x1) / 2)), ym = (y + yb) / 2, up = to.fret >= nt.fret;
+            slash(g, m - hl, up ? ym + d : ym - d, m + hl, up ? ym - d : ym + d, lw);
+          }
+        } else {                                         // סלייד פנימה/החוצה בלי צליל יעד
+          const xr = x + wa / 2 + 4 * k, xl = x - wa / 2 - 4 * k;
+          if (nt.slOut === 3 || nt.slOut === 6) slash(g, xr, y + d, xr + L, y - d, lw);
+          if (nt.slOut === 4 || nt.slOut === 5) slash(g, xr, y - d, xr + L, y + d, lw);
+          if (nt.slIn === 1) slash(g, xl - L, y + d, xl, y - d, lw);
+          if (nt.slIn === 2) slash(g, xl - L, y - d, xl, y + d, lw);
+        }
+      }
+      g.globalAlpha = 1;
+    });
+  }
+  const gl = g.createLinearGradient(z.l, 0, z.l + 110 * k, 0);
+  gl.addColorStop(0, T.bg); gl.addColorStop(0.6, T.bg); gl.addColorStop(1, T.bg + '00');
+  g.fillStyle = gl; g.fillRect(z.l, LY.videoH, 110 * k, bandH);
+  const gr = g.createLinearGradient(z.r - 90 * k, 0, z.r, 0); gr.addColorStop(0, T.bg + '00'); gr.addColorStop(1, T.bg);
+  g.fillStyle = gr; g.fillRect(z.r - 90 * k, LY.videoH, 90 * k, bandH);
+  const names = tl ? tl.tuningNames : ['e', 'B', 'G', 'D', 'A', 'E'];
+  g.font = `700 ${30 * k}px Heebo, Arial`; g.fillStyle = T.muted; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
+  names.forEach((nm, i) => g.fillText(nm, z.l + 40 * k, yOf(i + 1)));
+  g.fillStyle = T.accent; g.globalAlpha = 0.5;
+  const cy0 = S.showNames ? LY.nameY + 30 * k : LY.str0 - 24 * k; if (S.markStyle !== 'column') g.fillRect(LY.cursorX - 1.5, cy0, 3, yLast + 8 * k - cy0);   // סמן דק קבוע
+  g.globalAlpha = 1; g.restore();
+}
+// ♭ / ♯ מצוירים כצורה (בכל טלפון הגופן החלופי של הסימנים שונה, ובאייפון הוא רחב מאוד)
+const accW = (acc, sz) => (acc[0] === 'b' ? 0.34 : 0.42) * sz * acc.length;
+function drawAcc(g, acc, x, cy, sz) {
+  const cap = sz * 0.72, top = cy - cap * 0.62, bot = cy + cap * 0.2, lw = Math.max(3, sz * 0.085);
+  g.save(); g.strokeStyle = g.fillStyle; g.lineWidth = lw; g.lineCap = 'round';
+  for (const ch of acc) {
+    if (ch === 'b') {
+      const sx = x + lw;
+      g.beginPath(); g.moveTo(sx, top); g.lineTo(sx, bot); g.stroke();
+      g.beginPath(); g.moveTo(sx, bot - cap * 0.36);
+      g.bezierCurveTo(sx + sz * 0.3, bot - cap * 0.52, sx + sz * 0.34, bot - cap * 0.16, sx, bot); g.stroke();
+      x += sz * 0.34;
+    } else {
+      const w = sz * 0.36, x1 = x + w * 0.32, x2 = x + w * 0.7, t2 = cy - cap * 0.68, b2 = cy + cap * 0.22;
+      g.beginPath(); g.moveTo(x1, t2 + cap * 0.06); g.lineTo(x1, b2); g.moveTo(x2, t2); g.lineTo(x2, b2 - cap * 0.06); g.stroke();
+      g.lineWidth = lw * 1.6;
+      for (const yy of [cy - cap * 0.36, cy - cap * 0.02]) { g.beginPath(); g.moveTo(x, yy + cap * 0.06); g.lineTo(x + w, yy - cap * 0.06); g.stroke(); }
+      g.lineWidth = lw; x += sz * 0.42;
+    }
+  }
+  g.restore();
+}
+function drawCard(g, t) {
+  const T = th(), tl = S.timeline, z = LY.z;
+  const x0 = z.l, w = z.r - z.l, y0 = LY.cardTop, h = LY.cardBot - LY.cardTop;
+  const shape = () => rr(g, x0, y0, w, h, 26);
+  g.save(); shape(); g.fillStyle = T.panel; g.fill(); g.clip();
+  let beat = null, dim = false;
+  if (tl && tl.beats.length) {
+    const i = curBeatIdx(scoreTime(t));
+    if (i >= 0) beat = tl.beats[i]; else { beat = tl.beats[0]; dim = true; }
+  }
+  const artist = $('artist').value.trim(), song = $('song').value.trim(), hasR = !!(artist || song);
+  const bw = S.showBlock ? Math.round(Math.min(260, w * 0.3)) : 0;
+  if (bw) { g.fillStyle = T.accent; g.fillRect(x0, y0, bw, h); }          // בלוק התו
+  const mw = hasR ? Math.round((w - bw) * 0.34) : w - bw, mx = x0 + bw, rx = mx + mw;
+  g.textBaseline = 'middle'; g.textAlign = 'center';
+  if (beat) {
+    g.globalAlpha = dim ? 0.45 : 1;
+    const single = beat.notes.length === 1, n0 = beat.notes[0], cy = y0 + h / 2;
+    g.direction = 'ltr'; g.fillStyle = T.accentFg;
+    if (!bw) {} else if (single && n0.oct != null) {                                      // שם התו עם אוקטבה קטנה למטה (Db₃)
+      const L = n0.name[0], acc = n0.name.slice(1), ns = Math.min(100, h * 0.5), os = ns * 0.5;
+      g.font = `900 ${ns}px Heebo, Arial`; const wL = g.measureText(L).width;
+      g.font = `900 ${os}px Heebo, Arial`; const wO = g.measureText(String(n0.oct)).width;
+      const wA = acc ? accW(acc, ns) : 0, gap = ns * 0.05, tot = wL + (acc ? gap + wA : 0) + gap * 0.6 + wO, sc = Math.min(1, (bw - 28) / tot);
+      let x = x0 + bw / 2 - tot * sc / 2;
+      g.textAlign = 'left';
+      g.font = `900 ${ns * sc}px Heebo, Arial`; g.fillText(L, x, cy); x += (wL + gap) * sc;
+      if (acc) { drawAcc(g, acc, x, cy, ns * sc); x += (wA + gap * 0.6) * sc; } else x -= gap * 0.4 * sc;
+      g.font = `900 ${os * sc}px Heebo, Arial`; g.fillText(String(n0.oct), x, cy + ns * sc * 0.24);
+      g.textAlign = 'center';
+    } else {
+      const nms = beat.notes.map(n => pretty(n.name)).join(' ');
+      fitFont(g, nms, 900, Math.min(80, h * 0.4), bw - 24); g.fillText(nms, x0 + bw / 2, cy);
+    }
+    const sn = i => (tl.tuningNames[i - 1] || '').toUpperCase(), mc = mx + mw / 2;
+    const small = single ? `${STR.string} ${sn(n0.str)}` : `${STR.strs} ` + beat.notes.map(n => sn(n.str)).join(' · ');
+    const big = single ? `${STR.fret} ${n0.dead ? 'x' : n0.fret}` : `${STR.frets} ` + beat.notes.map(n => n.dead ? 'x' : n.fret).join(' · ');
+    g.direction = 'rtl';
+    g.fillStyle = T.muted; fitFont(g, small, 700, Math.max(24, Math.min(32, h * 0.15)), mw - 30); g.fillText(small, mc, y0 + h * 0.3);
+    g.fillStyle = T.fg; fitFont(g, big, 900, Math.max(34, Math.min(58, h * 0.3)), mw - 30); g.fillText(big, mc, y0 + h * 0.64);
+    g.globalAlpha = 1;
+  } else {
+    g.direction = 'rtl'; g.fillStyle = bw ? T.accentFg : T.muted; g.font = `900 ${Math.min(60, h * 0.3)}px Heebo, Arial`; g.fillText(STR.ready, bw ? x0 + bw / 2 : x0 + w / 2, y0 + h / 2);
+  }
+  if (hasR) {                                                              // אמן קטן + שם שיר גדול
+    g.strokeStyle = T.line; g.lineWidth = 3; g.beginPath(); g.moveTo(rx, y0 + h * 0.18); g.lineTo(rx, y0 + h * 0.82); g.stroke();
+    const rc = (rx + x0 + w) / 2, rw = x0 + w - rx - 28;
+    const sMax = Math.max(44, Math.min(92, h * 0.4)), aMax = Math.max(32, Math.min(60, h * 0.22));
+    let sLines = [song], sSize = sMax;                                      // שם שיר ארוך: שתי שורות גדולות במקום שורה אחת קטנה
+    if (song) {
+      g.font = `900 ${sMax}px Heebo, Arial`; const w1 = g.measureText(song).width, one = Math.min(sMax, sMax * rw / w1);
+      if (one < 60) for (let sz = Math.floor(sMax * 0.85); sz > one + 4; sz -= 4) { g.font = `900 ${sz}px Heebo, Arial`; const w2 = wrap(g, song, rw); if (w2.length <= 2) { sLines = w2; sSize = sz; break; } }
+    }
+    const cyS = y0 + h * (artist ? (sLines.length > 1 ? 0.37 : 0.36) : 0.5), cyA = y0 + h * (song ? (sLines.length > 1 ? 0.83 : 0.76) : 0.5);
+    if (song) {
+      g.direction = dirOf(song); g.fillStyle = T.fg;
+      if (sLines.length > 1) { g.font = `900 ${sSize}px Heebo, Arial`; sLines.forEach((ln, i) => g.fillText(ln, rc, cyS + (i - 0.5) * sSize * 1.08)); }
+      else { fitFont(g, song, 900, sMax, rw); g.fillText(song, rc, cyS); }
+    }
+    if (artist) { g.direction = dirOf(artist); g.fillStyle = T.accent; fitFont(g, artist, 700, aMax, rw); g.fillText(artist, rc, cyA); }
+  }
+  g.restore(); shape(); g.lineWidth = 3; g.strokeStyle = T.line; g.stroke();
+}
+/* ---------- חיתוך ועוצמה ---------- */
+const tIn = () => S.tIn || 0, tOut = () => (S.tOut != null ? S.tOut : (vid.duration || 0));
+const fmt1 = s => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0'); };
+let peakCache = null;
+function trimPeak() {                                 // השיא בקטע החתוך, לבדיקת clipping
+  const b = S.audio; if (!b) return 0;
+  const key = tIn() + '|' + tOut(); if (peakCache && peakCache.key === key) return peakCache.p;
+  let p = 0; const a0 = Math.floor(tIn() * b.sampleRate), a1 = Math.min(b.length, Math.ceil(tOut() * b.sampleRate));
+  for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = a0; i < a1; i++) { const v = d[i] < 0 ? -d[i] : d[i]; if (v > p) p = v; } }
+  peakCache = { key, p }; return p;
+}
+function syncEdit() {
+  $('trimInfo').textContent = vid.duration ? STR.trim(fmt1(tIn()), fmt1(tOut()), tOut() - tIn()) : '';
+  const db = S.gainDb || 0; $('gain').value = db; $('gainLbl').textContent = STR.gain(db);
+  const pk = trimPeak(), safe = pk > 0 ? Math.floor(-20 * Math.log10(pk)) : 12, w = $('clipWarn');
+  w.hidden = !(pk > 0 && pk * Math.pow(10, db / 20) > 1.0001); w.textContent = STR.clip(Math.min(12, safe));
+  if (audioGraph) audioGraph.vol.gain.value = Math.pow(10, db / 20);
+}
+$('inBtn').addEventListener('click', () => { const t = vid.currentTime; S.tIn = Math.min(t, tOut() - 0.5); syncEdit(); });
+$('outBtn').addEventListener('click', () => { const t = vid.currentTime; S.tOut = Math.max(t, tIn() + 0.5); syncEdit(); });
+$('trimReset').addEventListener('click', () => { S.tIn = 0; S.tOut = null; syncEdit(); });
+$('gain').addEventListener('input', e => { S.gainDb = +e.target.value; if (S.gainDb && vid.src) ensureGraph(); syncEdit(); });
+// גרף אודיו: נוצר רק כשצריך (הגברה/ייצוא בזמן אמת). שימו לב: באייפון במצב שקט WebAudio מושתק
+function ensureGraph() {
+  if (audioGraph) return audioGraph;
+  const ac = new (window.AudioContext || window.webkitAudioContext)(), src = ac.createMediaElementSource(vid);
+  const vol = ac.createGain(), dest = ac.createMediaStreamDestination(), mon = ac.createGain();
+  src.connect(vol); vol.connect(dest); vol.connect(mon); mon.connect(ac.destination);
+  vol.gain.value = Math.pow(10, (S.gainDb || 0) / 20);
+  return audioGraph = { ac, dest, mon, vol };
+}
+async function looksExported(f) {                     // רילס שיצא מהעורך: שם reel-, או 1080×1920 עם חותמת של mp4-muxer / ffmpeg
+  if (/^reel-/i.test(f.name)) return true;
+  if (vid.videoWidth !== 1080 || vid.videoHeight !== 1920) return false;
+  const txt = async b => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return s; };
+  const head = await txt(f.slice(0, 262144)), tail = await txt(f.slice(Math.max(0, f.size - 262144)));
+  return /mp4-muxer|Lavf/.test(head + tail);
+}
+let pll = { t: 0, at: 0 };
+function vtime() {                         // שעון חלק: מתקדם לפי שעון המסך ומתיישר בעדינות ל-currentTime, בלי קפיצות לאחור
+  if (S.forceT != null) return S.forceT;   // בזמן ייצוא: הזמן המדויק של הפריים
+  const ct = vid.currentTime || 0, now = performance.now();
+  if (vid.paused || vid.ended) { pll.t = ct; pll.at = now; return ct; }
+  const dt = Math.min(0.1, (now - pll.at) / 1000); pll.at = now;
+  let t = pll.t + dt * vid.playbackRate; const err = ct - t;
+  if (Math.abs(err) > 0.2) t = ct; else t += err * 0.08;
+  pll.t = t; return t;
+}
+let lastVH = 0;
+function render() {
+  LY = layout();
+  if (LY.videoH !== lastVH) { lastVH = LY.videoH; $('vidPad').style.height = (LY.videoH / H * 100) + '%'; }
+  const g = ctx, t = vtime();
+  g.fillStyle = th().bg; g.fillRect(0, 0, W, H);
+  drawVideo(g); MODES[S.mode].draw(g, t); drawTitle(g, t - tIn());
+  drawPeek();
+}
+
+/* ---------- נגן תצוגה מקדימה ---------- */
+const fmt = s => { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+function loop() {
+  if (!S.exporting && !vid.paused && S.tOut != null && vid.currentTime >= S.tOut) vid.pause();   // עצירה בסוף הקטע
+  if (S.forceT != null) { looping = false; return; }     // בזמן ייצוא פריים-פריים הלולאה לא מציירת
+  if (!vid.paused || S.exporting) {
+    render();
+    if (!S.exporting) { const nw = performance.now(); if (nw - lastWave > 150) { lastWave = nw; $('seek').value = vid.duration ? vid.currentTime / vid.duration * 1000 : 0; $('tm').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`; drawWaves(); } }
+    requestAnimationFrame(loop);
+  } else { looping = false; render(); drawWaves(); }
+}
+let looping = false, lastWave = 0;
+const kick = () => { if (!looping) { looping = true; requestAnimationFrame(loop); } };
+function resumeAudio() { if (audioGraph && audioGraph.ac.state !== 'running') audioGraph.ac.resume().catch(() => {}); vid.muted = false; if (vid.volume < 1) vid.volume = 1; }
+vid.addEventListener('play', () => { if (S.exporting) return; if (vid.currentTime < tIn() - 0.05 || vid.currentTime >= tOut() - 0.05) vid.currentTime = tIn(); if (S.gainDb) ensureGraph(); resumeAudio(); $('playBtn').textContent = '❚❚'; kick(); });
+vid.addEventListener('pause', () => { $('playBtn').textContent = '▶'; });
+vid.addEventListener('seeked', () => { if (!S.exporting) { render(); drawWaves(); $('tm').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`; } });
+$('playBtn').addEventListener('click', () => { if (!vid.src || S.exporting) return; vid.paused ? vid.play() : vid.pause(); });
+$('seek').addEventListener('input', e => { if (vid.duration) vid.currentTime = e.target.value / 1000 * vid.duration; });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); $('playBtn').click(); } });
+
+/* ---------- ייצוא ---------- */
+const CDN = window.REELS_CDN || 'https://cdn.jsdelivr.net/npm'; // ניתן לעקוף לבדיקות מקומיות
+const FF = CDN + '/@ffmpeg/ffmpeg@0.12.15/dist';
+const FFCORE = CDN + '/@ffmpeg/core@0.12.10/dist/esm';
+// MP4 ישיר רק עם H.264 (אחרת אינסטגרם עלול לדחות) — אחרת WebM ואז המרה
+const MIMES = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4d0028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2',
+  'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+const FORCE_WEBM = /[?&]forceWebm=1/.test(location.search); // לבדיקת מסלול ההמרה
+let audioGraph = null, cancelReq = false;
+
+function pickMime() { return MIMES.find(m => (!FORCE_WEBM || m.includes('webm')) && MediaRecorder.isTypeSupported(m)); }
+function modal(show, title, info, pct) {
+  $('modal').classList.toggle('show', show);
+  if (title != null) $('mTitle').textContent = title;
+  if (info != null) $('mInfo').textContent = info;
+  if (pct != null) $('mBar').style.width = Math.round(pct * 100) + '%';
+}
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+let ffmpeg = null;
+async function toMp4(webmBlob, totalDur) {
+  modal(true, STR.converting, STR.convertLoad, 0);
+  if (!ffmpeg) {
+    if (!window.FFmpegWASM) await loadScript(FF + '/umd/ffmpeg.js');
+    const f = new FFmpegWASM.FFmpeg();
+    const worker = URL.createObjectURL(new Blob([`import "${FF}/esm/worker.js";`], { type: 'text/javascript' }));
+    await Promise.race([
+      f.load({ classWorkerURL: worker, coreURL: FFCORE + '/ffmpeg-core.js', wasmURL: FFCORE + '/ffmpeg-core.wasm' }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error(STR.convertTimeout)), 90000)),
+    ]);
+    ffmpeg = f;
+  }
+  const onProg = ({ message }) => {           // התקדמות לפי time= בלוג (ב-WebM מהדפדפן אין משך ידוע)
+    const m = /time=(\d+):(\d+):([\d.]+)/.exec(message || '');
+    if (m) modal(true, null, STR.converting, Math.min(1, (+m[1] * 3600 + +m[2] * 60 + +m[3]) / totalDur));
+  };
+  ffmpeg.on('log', onProg);
+  modal(true, null, STR.converting, 0);
+  await ffmpeg.writeFile('in.webm', new Uint8Array(await webmBlob.arrayBuffer()));
+  await ffmpeg.exec(['-i', 'in.webm', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-vf', 'scale=out_range=tv,format=yuv420p', '-color_range', 'tv',
+    '-r', String(S.fps), '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', 'out.mp4']);
+  ffmpeg.off('log', onProg);
+  const data = await ffmpeg.readFile('out.mp4');
+  await ffmpeg.deleteFile('in.webm'); await ffmpeg.deleteFile('out.mp4');
+  return new Blob([data.buffer], { type: 'video/mp4' });
+}
+function waitEvent(el, ev) { return new Promise(r => el.addEventListener(ev, r, { once: true })); }
+
+const MUXURL = CDN + '/mp4-muxer@5.1.3/build/mp4-muxer.mjs';
+const TEST_VP9 = /[?&]codec=vp9/.test(location.search), FORCE_RT = /[?&]realtime=1/.test(location.search);
+// מסלול מדויק: כל פריים נצייר בזמן שלו ונקודד ב-WebCodecs (H.264 + AAC) — בלי תלות במהירות המכשיר, ולכן בלי ריצוד. אם הדפדפן לא תומך: ההקלטה בזמן אמת
+async function offlineCfg() {
+  if (FORCE_RT || !window.VideoEncoder || !window.VideoFrame || !window.AudioData) return null;
+  const t = TEST_VP9 ? { vm: 'vp9', am: 'opus', ac: 'opus', vc: 'vp09.00.40.08' } : { vm: 'avc', am: 'aac', ac: 'mp4a.40.2', vc: S.fps > 30 ? 'avc1.640032' : 'avc1.640028' };
+  const vcfg = { codec: t.vc, width: W, height: H, bitrate: 12e6, framerate: S.fps, latencyMode: 'quality', ...(t.vm === 'avc' ? { avc: { format: 'avc' } } : {}) };
+  try { if (!(await VideoEncoder.isConfigSupported(vcfg)).supported) return null; } catch (_) { return null; }
+  let acfg = null;
+  if (S.audio) {
+    if (!window.AudioEncoder) return null;
+    acfg = { codec: t.ac, sampleRate: S.audio.sampleRate, numberOfChannels: Math.min(2, S.audio.numberOfChannels), bitrate: 160e3, ...(t.am === 'aac' ? { aac: { format: 'aac' } } : {}) };
+    try { if (!(await AudioEncoder.isConfigSupported(acfg)).supported) return null; } catch (_) { return null; }
+  }
+  return { t, vcfg, acfg };
+}
+// כותרת AAC-LC שנכתבת לקובץ בעצמנו: בחלק מהטלפונים המקודד לא מחזיר אותה, והקובץ יוצא בלי קול (או "מגמגם" את השנייה הראשונה)
+function aacASC(sr, ch) {
+  const fi = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000].indexOf(sr);
+  return new Uint8Array([(2 << 3) | (fi >> 1), ((fi & 1) << 7) | (ch << 3)]);
+}
+function audioOut(muxer, cfg) {
+  const aac = cfg.t.am === 'aac', meta = aac ? { decoderConfig: { codec: 'mp4a.40.2', sampleRate: cfg.acfg.sampleRate, numberOfChannels: cfg.acfg.numberOfChannels, description: aacASC(cfg.acfg.sampleRate, cfg.acfg.numberOfChannels) } } : null;
+  return (c, m) => {
+    if (!aac) return muxer.addAudioChunk(c, m);
+    const d = new Uint8Array(c.byteLength); c.copyTo(d);
+    let raw = d;
+    if (d.length > 7 && d[0] === 0xFF && (d[1] & 0xF0) === 0xF0) raw = d.subarray((d[1] & 1) ? 7 : 9);   // ADTS → AAC גולמי
+    muxer.addAudioChunkRaw(raw, c.type, c.timestamp, c.duration, meta);
+  };
+}
+function seekTo(t) {
+  return new Promise(res => {
+    if (Math.abs(vid.currentTime - t) < 1e-3) return res();
+    const to = setTimeout(res, 3000);
+    vid.addEventListener('seeked', () => { clearTimeout(to); res(); }, { once: true }); vid.currentTime = t;
+  });
+}
+let shareFile = null;
+function deliver(blob, total) {
+  const name = `reel-${($('song').value.trim() || S.videoName || 'dean').replace(/[\\/:*?"<>|]+/g, '_')}.mp4`;
+  const a = $('mDownload'); a.href = URL.createObjectURL(blob); a.download = name; a.hidden = false;
+  shareFile = new File([blob], name, { type: 'video/mp4' });
+  const phone = matchMedia('(pointer:coarse)').matches, canShare = !!(navigator.canShare && navigator.canShare({ files: [shareFile] }));
+  $('mShare').hidden = !canShare;                                          // בטלפון: כפתור "שמירה בגלריה" (גיליון השיתוף)
+  $('mCancel').textContent = STR.close;
+  modal(true, STR.done, `${name} · ${(blob.size / 1048576).toFixed(1)}MB`, 1);
+  if (!(phone && canShare)) a.click();
+}
+$('mShare').addEventListener('click', async () => {
+  try { await navigator.share({ files: [shareFile] }); } catch (e) { if (e && e.name !== 'AbortError') { $('mInfo').textContent = STR.shareFail + ': ' + e.message; } }
+});
+async function exportOffline(cfg) {
+  S.exporting = true; cancelReq = false; updateUI();
+  $('mDownload').hidden = true; $('mShare').hidden = true; $('mCancel').textContent = STR.cancel;
+  modal(true, STR.rendering, STR.exportKeep, 0);
+  let venc = null, aenc = null;
+  try {
+    await document.fonts.ready;
+    const { Muxer, ArrayBufferTarget } = await import(MUXURL);
+    const target = new ArrayBufferTarget();
+    const muxer = new Muxer({ target, fastStart: 'in-memory', video: { codec: cfg.t.vm, width: W, height: H, frameRate: S.fps },
+      ...(cfg.acfg ? { audio: { codec: cfg.t.am, numberOfChannels: cfg.acfg.numberOfChannels, sampleRate: cfg.acfg.sampleRate } } : {}) });
+    let err = null;
+    venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { err = e; } }); venc.configure(cfg.vcfg);
+    vid.pause(); const t0 = tIn(), t1 = Math.min(tOut(), vid.duration), dur = t1, total = t1 - t0, n = Math.round(total * S.fps);
+    if (cfg.acfg) {                                                        // האודיו מקודד ישירות מהקובץ המפוענח, בלי להשמיע כלום
+      aenc = new AudioEncoder({ output: audioOut(muxer, cfg), error: e => { err = e; } }); aenc.configure(cfg.acfg);
+      const b = S.audio, ch = cfg.acfg.numberOfChannels, sr = b.sampleRate, N = Math.ceil(total * sr), CH = sr, off = Math.round(t0 * sr), gn = Math.pow(10, (S.gainDb || 0) / 20), fade = Math.round(sr * 0.012);
+      for (let st = 0; st < N; st += CH) {
+        const len = Math.min(CH, N - st), data = new Float32Array(len * ch);
+        for (let c = 0; c < ch; c++) {
+          const src = b.getChannelData(Math.min(c, b.numberOfChannels - 1)), s0 = off + st;
+          if (s0 < src.length) data.set(src.subarray(s0, Math.min(src.length, s0 + len)), c * len);
+          for (let k = 0; k < len; k++) {                                   // עוצמה + פייד קצר בקצוות החיתוך (בלי קליקים). בלי קומפרסור/לימיטר
+            const j = st + k; let v = data[c * len + k] * gn;
+            if (j < fade) v *= j / fade; else if (N - j < fade) v *= (N - j) / fade;
+            data[c * len + k] = v > 1 ? 1 : v < -1 ? -1 : v;
+          }
+        }
+        const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: len, numberOfChannels: ch, timestamp: Math.round(st / sr * 1e6), data });
+        aenc.encode(ad); ad.close();
+      }
+    }
+    const us = 1e6 / S.fps; let i = 0;
+    const emit = async tEnd => {                                           // מקודד את כל פריימי הפלט עד tEnd
+      for (; i < n && t0 + i / S.fps < tEnd - 0.003; i++) {         // סובלנות 3ms: זמני פריימים בקבצים מעוגלים למילישניות
+        if (cancelReq || err) return;
+        const t = t0 + i / S.fps; S.forceT = t;
+        render();
+        const fr = new VideoFrame(cv, { timestamp: Math.round(i * us), duration: Math.round(us) });
+        venc.encode(fr, { keyFrame: i % (S.fps * 2) === 0 }); fr.close();
+        while (venc.encodeQueueSize > 4 && !err) await new Promise(r => setTimeout(r, 4));
+        if (i % 4 === 0) modal(true, null, null, i / n * 0.97);
+      }
+    };
+    if (vid.requestVideoFrameCallback) {
+      // הווידאו מתנגן לאט ומושתק; כל פריים שמוצג נלכד פעם אחת עם הזמן האמיתי שלו (mediaTime), כך שהקצב של המקור נשמר בדיוק
+      vid.muted = true; S.forceT = t0; await seekTo(t0);
+      const mk = () => { const c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight; return c; };
+      let prev = mk(), cur = mk(), rate = 0.5, lastPF = -1, lastT = performance.now(), dead = false;
+      prev.getContext('2d').drawImage(vid, 0, 0);
+      vid.playbackRate = rate;
+      await new Promise(res => {
+        const done = () => { dead = true; clearInterval(dog); res(); };
+        const dog = setInterval(() => { if (!dead && performance.now() - lastT > 2500) { vid.pause(); done(); } }, 500);   // בלי פריימים 2.5 שניות: ממשיכים בשיטת הקפיצות
+        const onFrame = async (now, md) => {
+          if (dead) return;
+          try {
+            vid.pause(); lastT = performance.now();
+            if (cancelReq || err) return done();
+            const m = md.mediaTime;
+            if (lastPF >= 0 && md.presentedFrames - lastPF > 1 && rate > 0.15) { rate = Math.max(0.15, rate / 2); vid.playbackRate = rate; }   // דילגנו על פריים: מאטים
+            lastPF = md.presentedFrames;
+            S.vsrc = prev; await emit(m);
+            cur.getContext('2d').drawImage(vid, 0, 0); [prev, cur] = [cur, prev]; S.vsrc = prev;
+            if (vid.ended || m >= dur - 0.001) return done();
+            lastT = performance.now(); vid.requestVideoFrameCallback(onFrame); vid.play().catch(done);
+          } catch (e) { err = e; done(); }
+        };
+        vid.addEventListener('ended', () => { if (!dead) done(); }, { once: true });
+        vid.requestVideoFrameCallback(onFrame); vid.play().catch(done);
+      });
+      vid.pause(); S.vsrc = prev; await emit(Math.min(dur + 0.003, t0 + (i + 1) / S.fps + 0.003)); S.vsrc = null;
+      for (; i < n && t0 + i / S.fps < dur - 0.003;) { await seekTo(t0 + i / S.fps); await emit(t0 + (i + 1) / S.fps); }   // השלמה אם הלכידה נעצרה
+      await emit(dur + 0.003);
+      vid.playbackRate = 1; vid.muted = false;
+    } else {
+      for (; i < n && t0 + i / S.fps < dur;) { await seekTo(t0 + i / S.fps); await emit(t0 + (i + 1) / S.fps); }
+    }
+    await emit(dur + 0.003);
+    if (err) throw err;
+    if (cancelReq) { modal(false); return; }
+    await venc.flush(); if (aenc) await aenc.flush();
+    muxer.finalize();
+    deliver(new Blob([target.buffer], { type: 'video/mp4' }), total);
+  } catch (e) {
+    console.error(e); modal(true, STR.failed, String(e && e.message || e), 0); $('mCancel').textContent = STR.close;
+  } finally {
+    try { venc && venc.state !== 'closed' && venc.close(); aenc && aenc.state !== 'closed' && aenc.close(); } catch (_) {}
+    S.exporting = false; S.forceT = null; S.vsrc = null; vid.playbackRate = 1; vid.muted = false; vid.currentTime = tIn(); updateUI(); render();
+  }
+}
+
+async function exportReel() {
+  if (!vid.src || S.exporting) return;
+  const cfg = await offlineCfg();
+  if (cfg) return exportOffline(cfg);
+  const mime = pickMime();
+  if (!mime) { alert(STR.failed); return; }
+  S.exporting = true; cancelReq = false; updateUI();
+  $('mDownload').hidden = true; $('mShare').hidden = true; $('mCancel').textContent = STR.cancel;
+  modal(true, STR.exporting, STR.exportKeep, 0);
+  try {
+    await document.fonts.ready;
+    vid.pause(); await seekTo(tIn());
+    const stream = cv.captureStream(S.fps);
+    if (S.audio) {
+      ensureGraph();
+      await audioGraph.ac.resume();
+      audioGraph.dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+    }
+    if (audioGraph) audioGraph.mon.gain.value = 0;
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 10e6, audioBitsPerSecond: 192e3 });
+    const chunks = []; rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    const stopped = new Promise(r => rec.onstop = r);
+    const total = tOut() - tIn();
+    vid.muted = false;
+    render(); rec.start(500);
+    await vid.play(); kick();
+    await new Promise(res => {
+      const tick = () => {
+        if (cancelReq) return res();
+        modal(true, null, null, (vid.currentTime - tIn()) / total);
+        if (vid.ended || vid.currentTime >= tOut()) return res();
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    rec.stop(); await stopped; vid.pause();
+    if (cancelReq) { modal(false); return; }
+    let blob = new Blob(chunks, { type: mime.split(';')[0] });
+    if (!mime.startsWith('video/mp4')) blob = await toMp4(blob, total);
+    deliver(blob, total);
+  } catch (e) {
+    console.error(e); modal(true, STR.failed, String(e && e.message || e), 0); $('mCancel').textContent = STR.close;
+  } finally {
+    if (audioGraph) audioGraph.mon.gain.value = 1;
+    S.exporting = false; updateUI(); render();
+  }
+}
+$('exportBtn').addEventListener('click', exportReel);
+$('mCancel').addEventListener('click', () => { if (S.exporting) cancelReq = true; else modal(false); });
+
+/* ---------- UI כללי ---------- */
+function applyTheme() {
+  document.body.dataset.theme = S.theme;
+  document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b.dataset.theme === S.theme));
+  render(); drawWaves();
+}
+document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => { S.theme = b.dataset.theme; save(); applyTheme(); }));
+$('pps').addEventListener('input', e => { S.pps = +e.target.value; save(); render(); });
+$('videoH').addEventListener('input', e => { S.videoH = +e.target.value; save(); render(); });
+function drawZones() {
+  const el = $('zones'); el.innerHTML = ''; el.classList.toggle('on', S.social); syncToggles();
+  const pc = (v, d) => (v / d * 100) + '%';
+  (S.platform === 'both' ? ['ig', 'tt'] : [S.platform]).forEach(p => ZR[p].forEach(r => {
+    const i = document.createElement('i');
+    Object.assign(i.style, { left: pc(r.x, W), top: pc(r.y, H), width: pc(r.w, W), height: pc(r.h, H), borderColor: ZCOL[p], background: ZCOL[p] + '2e' });
+    el.appendChild(i);
+  }));
+  [SAFE_L, W - SAFE_L].forEach(x => { const b = document.createElement('b'); b.style.left = pc(x, W); el.appendChild(b); });
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.plat === S.platform));
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { S.platform = b.dataset.plat; if (!S.social) S.social = true; save(); drawZones(); }));
+document.querySelectorAll('[data-fps]').forEach(b => b.addEventListener('click', () => { S.fps = +b.dataset.fps; save(); syncToggles(); }));
+document.querySelectorAll('[data-mark]').forEach(b => b.addEventListener('click', () => { S.markStyle = b.dataset.mark; save(); syncToggles(); render(); }));
+function syncToggles() {
+  const set = (id, on, label) => { $(id).classList.toggle('on', on); $(id).textContent = `${label}: ${on ? 'פעיל' : 'כבוי'}`; };
+  set('namesBtn', S.showNames, 'שמות תווים מעל הטאב'); set('blockBtn', S.showBlock, 'התו הגדול בכרטיס');
+  set('zonesBtn', S.social, '📱 סושיאל');
+  document.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('on', +b.dataset.fps === S.fps));
+  document.querySelectorAll('[data-mark]').forEach(b => b.classList.toggle('on', b.dataset.mark === S.markStyle));
+  $('syncCard').classList.toggle('manual', S.manual); $('manualBtn').classList.toggle('on', S.manual);
+  $('manualBtn').textContent = S.manual ? '🔓 עריכה ידנית פעילה · לחצו לנעילה' : '🔒 נעול · לחצו לעריכה ידנית';
+  $('wlabel').textContent = S.manual ? 'גררו את הסמן לצליל הראשון' : 'הסנכרון נעול. הכפתורים והזיהוי האוטומטי פועלים';
+}
+$('namesBtn').addEventListener('click', () => { S.showNames = !S.showNames; save(); syncToggles(); render(); });
+$('blockBtn').addEventListener('click', () => { S.showBlock = !S.showBlock; save(); syncToggles(); render(); });
+const mqWide = matchMedia('(min-width: 1180px)');
+function placeTools() {                    // מסך רחב: עמודה שלישית ליד הווידאו. אחרת: מתחת לתצוגה המקדימה
+  const t = $('vidTools');
+  if (mqWide.matches) document.querySelector('main').appendChild(t); else $('previewCol').insertBefore(t, $('exportBtn'));
+}
+mqWide.addEventListener('change', placeTools); placeTools();
+$('zonesBtn').addEventListener('click', () => { S.social = !S.social; save(); drawZones(); });
+$('tuning').addEventListener('input', () => render());
+$('manualBtn').addEventListener('click', () => { S.manual = !S.manual; syncToggles(); drawWaves(); });
+
+/* ---------- תצוגה מקדימה צפה: רואים את הסרטון בזמן שמזיזים מחוון או מתג ---------- */
+const sheetEl = $('sheet'), sheetOpen = () => !sheetEl.hidden;
+const peekEl = $('peek'), pctx = $('peekCv').getContext('2d'); let peekOn = false, peekTimer = 0;
+function stageVisible() { if (sheetOpen() && innerWidth < 900) return false; const r = $('stage').getBoundingClientRect(); return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height > 0.7; }
+function drawPeek() { if (peekOn) pctx.drawImage(cv, 0, 0, 270, 480); if (fsOn) fctx.drawImage(cv, 0, 0, 720, 1280); }
+function peekHide() { clearTimeout(peekTimer); peekOn = false; peekEl.style.display = 'none'; }
+function peekShow(anchor, ms) {
+  clearTimeout(peekTimer); if (stageVisible()) return;
+  peekEl.className = !sheetOpen() && anchor.getBoundingClientRect().top < 330 ? 'bottom' : '';      // לא מכסים את המחוון עצמו
+  peekEl.style.display = 'block'; peekOn = true; drawPeek(); setTimeout(drawPeek, 60);
+  if (ms) peekTimer = setTimeout(peekHide, ms);
+}
+['pps', 'videoH'].forEach(id => { const el = $(id); el.addEventListener('pointerdown', () => peekShow(el)); ['pointerup', 'pointercancel', 'change'].forEach(ev => el.addEventListener(ev, peekHide)); });
+document.querySelectorAll('#settings button, #zonesBtn, #resetCrop').forEach(b => b.addEventListener('click', () => { if (!sheetOpen()) peekShow(b, 2500); }));
+
+function setSheet(on) {
+  sheetEl.hidden = !on; $('gearBtn').classList.toggle('on', on);
+  if (on) peekShow(sheetEl, 0); else peekHide();
+}
+$('gearBtn').addEventListener('click', () => setSheet(!sheetOpen()));
+$('sheetClose').addEventListener('click', () => setSheet(false));
+
+/* ---------- מסך מלא: הרילס כמו בטלפון. עם מצב סושיאל: סימוני טיקטוק ריקים בלבד ---------- */
+const fsEl = $('fs'), fctx = $('fsCv').getContext('2d'); let fsOn = false;
+function openFs() {
+  fsOn = true; fsEl.classList.add('on'); fsEl.classList.toggle('social', !!S.social);
+  try { const r = fsEl.requestFullscreen && fsEl.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+  resumeAudio();
+  if (vid.src && vid.paused) vid.play().catch(() => {});
+  render();
+}
+function closeFs() {
+  if (!fsOn) return; fsOn = false; fsEl.classList.remove('on'); vid.pause();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+$('fsBtn').addEventListener('click', openFs);
+$('fsClose').addEventListener('click', e => { e.stopPropagation(); closeFs(); });
+fsEl.addEventListener('click', () => { resumeAudio(); if (vid.src) vid.paused ? vid.play().catch(() => {}) : vid.pause(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) closeFs(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFs(); });
+
+/* ---------- גרירה וצביטה על הווידאו ---------- */
+const pad = $('vidPad'), ptrs = new Map();
+let pinch = null;
+function canvasPt(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.width * W }; }
+function zoomAt(f, cx, cy) {                 // זום סביב נקודה: הנקודה שמתחת לאצבעות נשארת במקומה
+  const old = S.zoom; S.zoom = Math.max(0.2, Math.min(6, S.zoom * f)); const r = (S.zoom / old);
+  const u = cx - W / 2, v = cy - LY.videoH / 2; S.px = u - (u - S.px) * r; S.py = v - (v - S.py) * r;
+}
+pad.addEventListener('pointerdown', e => { if (!vid.videoWidth) return; try { pad.setPointerCapture(e.pointerId); } catch (_) {} ptrs.set(e.pointerId, canvasPt(e)); pinch = null; });
+pad.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const prev = ptrs.get(e.pointerId), cur = canvasPt(e); ptrs.set(e.pointerId, cur);
+  if (ptrs.size === 1) { S.px += cur.x - prev.x; S.py += cur.y - prev.y; }
+  else if (ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    if (pinch) { zoomAt(d / pinch.d, m.x, m.y); S.px += m.x - pinch.m.x; S.py += m.y - pinch.m.y; }
+    pinch = { d, m };
+  }
+  if (vid.paused) render();
+});
+const padUp = e => { ptrs.delete(e.pointerId); pinch = null; };
+pad.addEventListener('pointerup', padUp); pad.addEventListener('pointercancel', padUp);
+pad.addEventListener('wheel', e => { e.preventDefault(); const c = canvasPt(e); zoomAt(Math.exp(-e.deltaY * 0.0015), c.x, c.y); if (vid.paused) render(); }, { passive: false });
+pad.addEventListener('dblclick', () => resetCrop());
+function resetCrop() { S.zoom = 1; S.px = 0; S.py = 0; render(); }
+$('resetCrop').addEventListener('click', resetCrop);
+['song', 'artist', 'title'].forEach(id => $(id).addEventListener('input', () => render()));
+function updateUI() {
+  $('exportBtn').disabled = !vid.src || S.exporting;
+  document.querySelectorAll('#controls button, #controls input, #controls select, #controls textarea, #vidTools button, #vidTools input, #sheet button, #fsBtn, #editCard button, #editCard input, #gfxCard button, #gfxCard input').forEach(el => el.disabled = S.exporting);
+}
+/* ================= מצב דיבור: אקורדים ופריטה ================= */
+const IND = '#4b49b3', INDL = '#ecebfb', INDF = '#c4c2e6', INK = '#111';
+const ROOTN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const KINDS = { '8': { len: 8, beat: 2, name: 'שמיניות', lab: ['1', '&', '2', '&', '3', '&', '4', '&'] },
+  '16': { len: 16, beat: 4, name: 'שש עשריות', lab: ['1', 'e', '&', 'a', '2', 'e', '&', 'a', '3', 'e', '&', 'a', '4', 'e', '&', 'a'] },
+  '68': { len: 6, beat: 3, name: 'שש שמיניות', lab: ['1', '2', '3', '4', '5', '6'] },
+  'sw': { len: 8, beat: 2, name: 'סווינג', lab: ['1', '&', '2', '&', '3', '&', '4', '&'] } };
+S.chords = []; S.strum = null; S.shapes = {}; S.imgs = {}; S.capo = 0;
+S.chordPos = { x: 850, y: 330, w: 300 }; S.strumPos = { x: 540, y: 1180, w: 900 };
+['shapes', 'capo', 'chordPos', 'strumPos'].forEach(k => PERSIST.push(k));
+
+/* ---- ניתוח אודיו: FFT, התחלות צליל (onsets) וכרומה ---- */
+function fftIP(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const h = len >> 1, ang = -2 * Math.PI / len;
+    for (let k = 0; k < h; k++) {
+      const wr = Math.cos(ang * k), wi = Math.sin(ang * k);
+      for (let i = k; i < n; i += len) {
+        const a = i, b = i + h, vr = re[b] * wr - im[b] * wi, vi = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - vr; im[b] = im[a] - vi; re[a] += vr; im[a] += vi;
+      }
+    }
+  }
+}
+const GP = { fluxMul: 1.35, fluxAbs: 0.035, gap: 0.05, chN: 4096, chHop: 512, fmin: 150, fmax: 2200 };
+async function analyzeAudio(buf, prog) {
+  const ch = buf.numberOfChannels, L = buf.length, D = 2, sr = buf.sampleRate / D, N = 2048, hop = 256;
+  const mono = new Float32Array(Math.floor(L / D));
+  for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = 0; i < mono.length; i++) mono[i] += (d[i * 2] + d[i * 2 + 1]) / (2 * ch); }
+  const frames = Math.max(0, Math.floor((mono.length - N) / hop));
+  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
+  const re = new Float32Array(N), im = new Float32Array(N), flux = new Float32Array(frames), prev = new Float32Array(N / 2);
+  const k0 = Math.ceil(90 * N / sr), k1 = Math.floor(5000 * N / sr);
+  for (let f = 0; f < frames; f++) {
+    const o = f * hop; for (let i = 0; i < N; i++) { re[i] = mono[o + i] * win[i]; im[i] = 0; }
+    fftIP(re, im);
+    let fl = 0;
+    for (let k = k0; k <= k1; k++) { const m = Math.log(1 + 320 * Math.hypot(re[k], im[k]) / N), d = m - prev[k]; if (d > 0) fl += d; prev[k] = m; }
+    flux[f] = fl;
+    if (f % 500 === 0) { if (prog) prog(f / frames * 0.5); await new Promise(r => setTimeout(r, 0)); }
+  }
+  // כרומה: חלון ארוך (רזולוציית תדר טובה), שיאי ספקטרום בלבד, חלוקה רכה בין שני חצאי הטון הקרובים
+  const CN = GP.chN, CH = GP.chHop, cf = Math.max(0, Math.floor((mono.length - CN) / CH));
+  const cre = new Float32Array(CN), cim = new Float32Array(CN), cwin = new Float32Array(CN); for (let i = 0; i < CN; i++) cwin[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (CN - 1));
+  const chroma = new Float32Array(cf * 12), mag = new Float32Array(CN / 2), ck0 = Math.ceil(GP.fmin * CN / sr), ck1 = Math.floor(GP.fmax * CN / sr);
+  const lo = new Int8Array(CN / 2), wh = new Float32Array(CN / 2);
+  for (let k = ck0; k <= ck1; k++) { const m = 69 + 12 * Math.log2(k * sr / CN / 440), fl = Math.floor(m); lo[k] = ((fl % 12) + 12) % 12; wh[k] = m - fl; }
+  for (let f = 0; f < cf; f++) {
+    const o = f * CH; for (let i = 0; i < CN; i++) { cre[i] = mono[o + i] * cwin[i]; cim[i] = 0; }
+    fftIP(cre, cim); for (let k = ck0 - 1; k <= ck1 + 1; k++) mag[k] = Math.hypot(cre[k], cim[k]);
+    for (let k = ck0; k <= ck1; k++) {
+      if (mag[k] < mag[k - 1] || mag[k] <= mag[k + 1]) continue;
+      const v = Math.sqrt(mag[k]); chroma[f * 12 + lo[k]] += v * (1 - wh[k]); chroma[f * 12 + (lo[k] + 1) % 12] += v * wh[k];
+    }
+    if (f % 300 === 0) { if (prog) prog(0.5 + f / cf * 0.5); await new Promise(r => setTimeout(r, 0)); }
+  }
+  const hopS = hop / sr, tOf = f => (f * hop + N * 0.3) / sr;
+  const A = { flux, frames: cf, nf: frames, hop, hopS: CH / sr, chWin: CN / sr, sr, N, chroma, dur: L / buf.sampleRate };
+  pickOnsets(A, 50);
+  return A;
+}
+function pickOnsets(A, sens) {                              // sens 0..100: כמה רגיש לצלילים חלשים
+  const flux = A.flux, frames = A.nf, hopS = A.hop / A.sr, tOf = f => (f * A.hop + A.N * 0.3) / A.sr;
+  const mul = 2.0 - sens * 0.0115, abs = 0.08 - sens * 0.0005;
+  let gmax = 0; for (let f = 0; f < frames; f++) if (flux[f] > gmax) gmax = flux[f];
+  const onsets = [], W = 43, minGap = Math.round(GP.gap / hopS);
+  const pre = new Float64Array(frames + 1); for (let f = 0; f < frames; f++) pre[f + 1] = pre[f] + flux[f];
+  let last = -1e9;
+  for (let f = 2; f < frames - 2; f++) {
+    const v = flux[f]; if (v < flux[f - 1] || v <= flux[f + 1] || v < flux[f - 2] || v < flux[f + 2]) continue;
+    const a = Math.max(0, f - W), b = Math.min(frames, f + W + 1), loc = (pre[b] - pre[a]) / (b - a);
+    if (v < loc * mul + gmax * abs) continue;
+    if (f - last < minGap) { if (v > onsets[onsets.length - 1].s) { onsets[onsets.length - 1] = { t: tOf(f), s: v, f }; last = f; } continue; }
+    onsets.push({ t: tOf(f), s: v, f }); last = f;
+  }
+  A.onsets = onsets; return onsets;
+}
+const TPLS = (() => {
+  const mk = (w) => { const n = Math.hypot(...Object.values(w)); return Object.entries(w).map(([k, v]) => [+k, v / n]); };
+  return { '': mk({ 0: 1, 4: .85, 7: .9 }), m: mk({ 0: 1, 3: .85, 7: .9 }), '7': mk({ 0: 1, 4: .8, 7: .85, 10: .6 }) };
+})();
+const nameOf = (root, q, capo) => ROOTN[((root - capo) % 12 + 12) % 12] + q;
+function chordNow(A, t0, t1) {                              // האקורד שהכי מתאים לכרומה בקטע זמן
+  const f0 = Math.max(0, Math.floor((t0 - A.chWin / 2) / A.hopS)), f1 = Math.min(A.frames - 1, Math.max(f0, Math.floor((t1 - A.chWin / 2) / A.hopS)));
+  const c = new Float64Array(12); for (let f = f0; f <= f1; f++) for (let p = 0; p < 12; p++) c[p] += A.chroma[f * 12 + p];
+  const nrm = Math.hypot(...c); if (nrm < 1e-9) return { score: 0, margin: 0, root: 0, q: '' };
+  let best = { score: -1 }, sum = 0, n = 0;
+  for (const q of ['', 'm']) for (let r = 0; r < 12; r++) {
+    let s = 0; for (const [d, w] of TPLS[q]) s += w * c[(r + d) % 12]; s /= nrm; sum += s; n++;
+    if (s > best.score) best = { score: s, root: r, q };
+  }
+  best.margin = best.score - sum / n; return best;           // margin: כמה האקורד בולט מעל הממוצע (דיבור = שטוח, נגינה = בולט)
+}
+const OPEN = new Set(['C', 'D', 'E', 'G', 'A', 'Am', 'Em', 'Dm', 'F']);
+function guessCapo(segs) {                                  // הקאפו שמוציא הכי הרבה אקורדים "פתוחים" מוכרים
+  let bc = 0, bs = -1; for (let c = 0; c <= 7; c++) { const sc = segs.reduce((a, s) => a + (OPEN.has(nameOf(s.root, s.q, c)) ? s.n : 0), 0); if (sc > bs) { bs = sc; bc = c; } } return bc;
+}
+function suggestChords(A) {
+  const on = A.onsets, labs = [];
+  for (let i = 0; i < on.length; i++) {
+    const t0 = on[i].t + 0.05, t1 = Math.min(on[i + 1] ? on[i + 1].t - 0.02 : 1e9, on[i].t + 0.5), c = chordNow(A, t0, Math.max(t0 + 0.12, t1));
+    labs.push({ t: on[i].t, root: c.root, q: c.q, margin: c.margin });
+  }
+  const ok = labs.filter(l => l.margin >= 0.115), key = l => l.root + l.q;
+  const sm = ok.map((l, i) => { const w = [ok[i - 1], l, ok[i + 1]].filter(Boolean), cnt = {}; w.forEach(x => cnt[key(x)] = (cnt[key(x)] || 0) + 1); const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; return cnt[key(l)] === 1 && cnt[top] > 1 ? w.find(x => key(x) === top) && { ...l, root: w.find(x => key(x) === top).root, q: w.find(x => key(x) === top).q } : l; });
+  const segs = [];
+  for (const l of sm) { const ls = segs[segs.length - 1]; if (ls && ls.root === l.root && ls.q === l.q && l.t - ls.last < 3) { ls.last = l.t; ls.n++; ls.m = Math.max(ls.m, l.margin); } else segs.push({ t0: Math.max(0, l.t - 0.05), root: l.root, q: l.q, last: l.t, n: 1, m: l.margin }); }
+  const keep = segs.filter(s => s.n >= 2 || s.m >= 0.2);
+  if (!S.capoSet) { S.capo = guessCapo(keep); $('capo').value = S.capo; }
+  keep.forEach((s, i) => { s.t1 = keep[i + 1] ? keep[i + 1].t0 : Math.min(A.dur, s.last + 1.5); });
+  return keep.map(s => ({ t0: +s.t0.toFixed(2), t1: +s.t1.toFixed(2), name: nameOf(s.root, s.q, S.capo), root: s.root, q: s.q }));
+}
+/* ---- פריטה: כיוון רשת תאים לפי המכות ---- */
+function fitGrid(hits, kind) {
+  const h0 = hits[0]; let best = null; const sc = [];
+  const lo = kind === 'sw' ? 0.3 : 0.07, hi = kind === 'sw' ? 1.1 : 0.45, step = 0.002;
+  for (let P = lo; P <= hi; P += step) {
+    let s = 0;
+    for (const t of hits) { const x = (t - h0) / P * 2 * Math.PI; s += kind === 'sw' ? Math.max(Math.cos(x), Math.cos(x - 2 * Math.PI * 2 / 3)) : Math.cos(x); }
+    sc.push([P, s]);
+  }
+  const mx = Math.max(...sc.map(x => x[1])); const cand = sc.filter(x => x[1] >= 0.93 * mx);
+  best = cand.length ? cand[cand.length - 1][0] : sc[0][0];
+  return kind === 'sw' ? best / 2 : best;                    // משך תא
+}
+function cellOf(t, st) {
+  const x = t - st.h0, u = st.u;
+  if (st.kind === 'sw') {
+    const B = 2 * u, pos = x / B, fl = Math.floor(pos), f = pos - fl;
+    const off = f > 0.34 && f < 0.84, j = off ? fl : Math.round(pos);
+    return 2 * j + (off ? 1 : 0);
+  }
+  return Math.round(x / u);
+}
+function buildStrum(st) {
+  const K = KINDS[st.kind], cnt = new Array(K.len).fill(0);
+  st.cells = st.hits.map(t => cellOf(t, st) + st.phase);
+  st.cells.forEach(c => cnt[((c % K.len) + K.len) % K.len]++);
+  const mx = Math.max(1, ...cnt);
+  return cnt.map((n, i) => n >= 0.35 * mx ? (i % 2 ? 'U' : 'D') : '-');
+}
+function detectStrum(A, kind) {
+  const st0 = S.strum || {}, a = st0.a != null ? st0.a : (S.chords[0] ? S.chords[0].t0 : 0), b = st0.b != null ? st0.b : (S.chords.length ? S.chords[S.chords.length - 1].t1 : A.dur);
+  const hits = A.onsets.filter(o => o.t >= a && o.t <= b).map(o => o.t);
+  if (hits.length < 6) return null;
+  const st = { on: true, kind, a, b, hits, phase: st0.phase || 0, img: st0.img || null };
+  st.h0 = hits[0]; st.u = fitGrid(hits, kind);
+  // כיוונון עדין: הצמדת כל מכה לתא שלה ורגרסיה לינארית
+  if (kind !== 'sw') { let sxx = 0, sxy = 0; hits.forEach(t => { const n = Math.round((t - st.h0) / st.u); sxx += n * n; sxy += n * (t - st.h0); }); if (sxx) st.u = sxy / sxx; }
+  st.pat = buildStrum(st); return st;
+}
+
+/* ---- ציור: כרטיס אקורד וכרטיס פריטה (בסגנון שלך) ---- */
+function drawChordCard(g, label, shape, pos, alpha) {
+  const w = pos.w, im = shape && shape.img ? S.imgs[shape.img] : null;
+  const h = im ? w * im.height / im.width : w * 1.3, x = pos.x - w / 2, y = pos.y - h / 2;
+  g.save(); g.globalAlpha = alpha;
+  if (im) { g.save(); rr(g, x, y, w, h, w * .1); g.clip(); g.drawImage(im, x, y, w, h); g.restore(); g.restore(); return { x, y, w, h }; }
+  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 18; rr(g, x, y, w, h, w * .11); g.fillStyle = '#fff'; g.fill(); g.shadowBlur = 0;
+  g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
+  g.font = `700 ${w * .2}px Georgia, "Times New Roman", serif`; g.fillText(label, pos.x, y + h * .13);
+  if (shape && shape.f) {
+    const base = shape.base || 1, gx = x + w * .16, gw = w * .68, ds = gw / 5, top = y + h * .33, fh = (h * .6) / 5, R = ds * .36;
+    for (let s = 0; s < 6; s++) {
+      const sx = gx + s * ds, v = shape.f[s];
+      if (v === -1) { g.lineWidth = w * .018; g.strokeStyle = INK; const d = ds * .17, cy = top - ds * .38; g.beginPath(); g.moveTo(sx - d, cy - d); g.lineTo(sx + d, cy + d); g.moveTo(sx + d, cy - d); g.lineTo(sx - d, cy + d); g.stroke(); }
+      else if (v === 0) { g.lineWidth = w * .016; g.strokeStyle = INK; g.beginPath(); g.arc(sx, top - ds * .38, ds * .2, 0, 7); g.stroke(); }
+    }
+    g.strokeStyle = INK; g.lineWidth = w * .012;
+    for (let s = 0; s < 6; s++) { g.beginPath(); g.moveTo(gx + s * ds, top); g.lineTo(gx + s * ds, top + fh * 5); g.stroke(); }
+    for (let r = 0; r <= 5; r++) { g.lineWidth = r === 0 && base === 1 ? w * .045 : w * .012; g.beginPath(); g.moveTo(gx - g.lineWidth / 2, top + r * fh); g.lineTo(gx + gw + g.lineWidth / 2, top + r * fh); g.stroke(); }
+    if (base > 1) { g.fillStyle = INK; g.textAlign = 'right'; g.font = `700 ${w * .085}px Arial`; g.fillText(base + 'fr', gx - w * .03, top + fh * .5); }
+    g.textAlign = 'center';
+    if (shape.barre) { const b = shape.barre, r = b.fret - base; if (r >= 0 && r < 5) { g.fillStyle = INK; rr(g, gx + b.from * ds - R, top + (r + .5) * fh - R, (b.to - b.from) * ds + 2 * R, 2 * R, R); g.fill(); } }
+    for (let s = 0; s < 6; s++) {
+      const v = shape.f[s]; if (v <= 0) continue; const r = v - base; if (r < 0 || r > 4) continue;
+      const cx = gx + s * ds, cy = top + (r + .5) * fh; g.fillStyle = INK; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+      const fg = shape.fing && shape.fing[s]; if (fg) { g.fillStyle = '#fff'; g.font = `700 ${R * 1.25}px Arial`; g.fillText(fg, cx, cy + R * .06); }
+    }
+  }
+  g.restore(); return { x, y, w, h };
+}
+function arrow(g, cx, cy, s, up, col, lw) {
+  g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; const d = up ? -1 : 1;
+  g.beginPath(); g.moveTo(cx, cy - d * s); g.lineTo(cx, cy + d * s); g.moveTo(cx - s * .62, cy + d * s * .38); g.lineTo(cx, cy + d * s); g.lineTo(cx + s * .62, cy + d * s * .38); g.stroke();
+}
+function drawStrumCard(g, st, lit, pos, alpha) {
+  const w = pos.w, im = st.img ? S.imgs[st.img] : null;
+  if (im) { const h = w * im.height / im.width, x = pos.x - w / 2, y = pos.y - h / 2; g.save(); g.globalAlpha = alpha; rr(g, x, y, w, h, w * .04); g.clip(); g.drawImage(im, x, y, w, h); g.restore(); return { x, y, w, h }; }
+  const K = KINDS[st.kind], n = K.len, pad = w * .028, gapB = w * .014, cw = (w - 2 * pad - gapB * (n / K.beat - 1) - (w * .006) * n) / n, ch = cw * 1.85, h = ch + pad * 2 + cw * .22, x = pos.x - w / 2, y = pos.y - h / 2;
+  g.save(); g.globalAlpha = alpha; g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 16; rr(g, x, y, w, h, w * .03); g.fillStyle = '#fff'; g.fill(); g.shadowBlur = 0; g.lineWidth = 4; g.strokeStyle = IND; g.stroke();
+  let cx = x + pad;
+  for (let i = 0; i < n; i++) {
+    if (i && i % K.beat === 0) cx += gapB;
+    const p = st.pat[i] || '-', on = lit === i, r = cw * .22, top = y + pad;
+    rr(g, cx, top, cw, ch, r);
+    if (on) { g.fillStyle = IND; g.fill(); }
+    else if (p !== '-') { g.fillStyle = INDL; g.fill(); }
+    else { g.setLineDash([5, 5]); g.lineWidth = 1.5; g.strokeStyle = INDF; g.stroke(); g.setLineDash([]); }
+    const col = on ? '#fff' : p === '-' ? INDF : IND; arrow(g, cx + cw / 2, top + ch / 2, cw * .27, p === 'U' || (p === '-' && i % 2), col, cw * .1);
+    if (i % K.beat === 0) { g.fillStyle = '#7d7bd0'; rr(g, cx + cw * .05, top + ch - cw * .08, cw * .9, cw * .1, cw * .05); g.fill(); }
+    cx += cw + w * .006;
+  }
+  g.restore(); return { x, y, w, h };
+}
+function curChord(t) { for (let i = S.chords.length - 1; i >= 0; i--) if (t >= S.chords[i].t0 && t < S.chords[i].t1) return S.chords[i]; return null; }
+let gfxBoxes = { chord: null, strum: null };
+function drawGfx(g, t) {
+  const ghost = !S.exporting && vid.paused; gfxBoxes = { chord: null, strum: null };
+  let seg = curChord(t), a = 1;
+  if (!seg && ghost && S.chords.length) { seg = S.chords[0]; a = 0.45; }
+  if (seg) gfxBoxes.chord = drawChordCard(g, seg.name, S.shapes[seg.name], S.chordPos, a);
+  const st = S.strum; if (st && st.on) {
+    const act = t >= st.a - 0.2 && t <= st.b + 0.8; let lit = -1;
+    if (act && st.cells) { let lo = -1; for (let i = 0; i < st.hits.length; i++) { if (st.hits[i] <= t + 0.012) lo = i; else break; } if (lo >= 0) { const K = KINDS[st.kind]; lit = ((st.cells[lo] % K.len) + K.len) % K.len; } }
+    if (act || ghost) gfxBoxes.strum = drawStrumCard(g, st, lit, S.strumPos, act ? 1 : 0.45);
+  }
+}
+MODES.speech = { draw: drawGfx };
+
+/* ---- ממשק ---- */
+let AN = null;
+function gfxInfo(t) { $('gfxInfo').textContent = t; }
+async function runAnalyze() {
+  if (!S.audio) { gfxInfo('אין אודיו בווידאו'); return; }
+  $('gfxAnalyze').disabled = true; gfxInfo('מנתח את האודיו… 0%');
+  try {
+    AN = await analyzeAudio(S.audio, p => gfxInfo(`מנתח את האודיו… ${Math.round(p * 100)}%`)); pickOnsets(AN, +$('stSens').value);
+    S.chords = suggestChords(AN);
+    const st = detectStrum(AN, kindSel); if (st) S.strum = st;
+    renderChords(); renderStrum(); render();
+    gfxInfo(`נמצאו ${AN.onsets.length} מכות, ${S.chords.length} אקורדים${st ? ' וזוהתה פריטה' : ''}. ההצעות לא מושלמות: בדקו ותקנו`);
+  } catch (e) { console.error(e); gfxInfo('הניתוח נכשל: ' + e.message); }
+  $('gfxAnalyze').disabled = false;
+}
+function renderChords() {
+  const box = $('chordList'); box.innerHTML = '';
+  S.chords.sort((a, b) => a.t0 - b.t0); S.chords.forEach(c => { if (c.name !== nameOf(c.root, c.q, S.capo)) { delete c.root; delete c.q; } }); S.chords.forEach((c, i) => c.t1 = S.chords[i + 1] ? S.chords[i + 1].t0 : Math.max(c.t1, c.t0 + 1));
+  S.chords.forEach((c, i) => {
+    const r = document.createElement('div'); r.className = 'crow';
+    r.innerHTML = `<input type="number" step="0.1" min="0" class="ct" value="${c.t0}" dir="ltr"><input type="text" class="cn" value="${c.name}" dir="ltr"><button class="btn sm" data-a="go">▶</button><button class="btn sm${S.shapes[c.name] ? ' on' : ''}" data-a="ed">✏️</button><button class="btn sm" data-a="del">✕</button>`;
+    r.querySelector('.ct').addEventListener('change', e => { c.t0 = Math.max(0, +e.target.value || 0); renderChords(); render(); });
+    r.querySelector('.cn').addEventListener('change', e => { c.name = e.target.value.trim(); delete c.root; delete c.q; renderChords(); render(); });
+    r.querySelector('[data-a=go]').addEventListener('click', () => { vid.currentTime = c.t0 + 0.05; });
+    r.querySelector('[data-a=ed]').addEventListener('click', () => openShape(c.name));
+    r.querySelector('[data-a=del]').addEventListener('click', () => { S.chords.splice(i, 1); renderChords(); render(); });
+    box.appendChild(r);
+  });
+}
+$('chAdd').addEventListener('click', () => { S.chords.push({ t0: +vid.currentTime.toFixed(2), t1: vid.currentTime + 2, name: 'Am' }); renderChords(); render(); });
+$('chClear').addEventListener('click', () => { S.chords = []; renderChords(); render(); });
+$('gfxAnalyze').addEventListener('click', runAnalyze);
+$('capo').addEventListener('input', e => {
+  S.capo = Math.max(0, Math.min(12, +e.target.value || 0)); S.capoSet = true; save();
+  S.chords.forEach(c => { if (c.root != null) c.name = nameOf(c.root, c.q, S.capo); }); renderChords(); render();
+});
+$('stSens').addEventListener('input', e => {
+  if (!AN) return; pickOnsets(AN, +e.target.value);
+  if (S.strum && !S.strum.img) { const st = detectStrum(AN, S.strum.kind); if (st) { S.strum = st; renderStrum(); render(); } }
+  gfxInfo(`${AN.onsets.length} מכות (רגישות ${e.target.value})`);
+});
+$('chSize').addEventListener('input', e => { S.chordPos.w = +e.target.value; save(); render(); });
+$('stSize').addEventListener('input', e => { S.strumPos.w = +e.target.value; save(); render(); });
+
+/* עורך צורת אקורד */
+let shName = null, shCtx = $('shCv').getContext('2d');
+const newShape = () => ({ f: [0, 0, 0, 0, 0, 0], fing: [0, 0, 0, 0, 0, 0], base: 1, barre: null });
+function openShape(name) {
+  shName = name; if (!S.shapes[name] || S.shapes[name].img) S.shapes[name] = newShape();
+  $('shapeEd').hidden = false; $('shName').textContent = `צורת האקורד ${name} (נשמרת לכל ה-${name})`; $('shBase').value = S.shapes[name].base || 1; drawShape();
+}
+function shGeom() { const c = $('shCv'), w = c.width, h = c.height; return { gx: w * .16, ds: w * .68 / 5, top: h * .22, fh: h * .66 / 5, w, h }; }
+function drawShape() {
+  const c = $('shCv'), g = shCtx; g.clearRect(0, 0, c.width, c.height); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  const sh = S.shapes[shName]; if (!sh) return;
+  drawChordCard(g, shName, sh, { x: c.width / 2, y: c.height / 2, w: c.width * .9 }, 1);
+}
+$('shCv').addEventListener('click', e => {
+  const sh = S.shapes[shName]; if (!sh || sh.img) return; const c = $('shCv'), r = c.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * c.width, py = (e.clientY - r.top) / r.height * c.height;
+  const w = c.width * .9, h = w * 1.3, x0 = c.width / 2 - w / 2, y0 = c.height / 2 - h / 2, gx = x0 + w * .16, ds = w * .68 / 5, top = y0 + h * .33, fh = h * .6 / 5;
+  const s = Math.round((px - gx) / ds); if (s < 0 || s > 5) return;
+  if (py < top) { sh.f[s] = sh.f[s] === -1 ? 0 : -1; sh.fing[s] = 0; }
+  else { const r2 = Math.floor((py - top) / fh); if (r2 < 0 || r2 > 4) return; const fr = (sh.base || 1) + r2; if (sh.f[s] === fr) sh.fing[s] = (sh.fing[s] + 1) % 5; else { sh.f[s] = fr; sh.fing[s] = 0; } }
+  save(); drawShape(); render(); renderChords();
+});
+$('shBase').addEventListener('input', e => { const sh = S.shapes[shName]; if (sh && !sh.img) { sh.base = Math.max(1, Math.min(15, +e.target.value || 1)); save(); drawShape(); render(); } });
+$('shClear').addEventListener('click', () => { S.shapes[shName] = newShape(); $('shBase').value = 1; save(); drawShape(); render(); renderChords(); });
+$('shClose').addEventListener('click', () => { $('shapeEd').hidden = true; });
+$('shRm').addEventListener('click', () => { delete S.shapes[shName]; $('shapeEd').hidden = true; save(); render(); renderChords(); });
+
+/* תמונה / PDF */
+let imgTarget = null;
+async function loadImg(file) {
+  if (/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+    const pdfjs = await import(CDN + '/pdfjs-dist@4.7.76/build/pdf.min.mjs');
+    const wurl = URL.createObjectURL(new Blob([`import "${CDN}/pdfjs-dist@4.7.76/build/pdf.worker.min.mjs";`], { type: 'text/javascript' }));
+    pdfjs.GlobalWorkerOptions.workerPort = new Worker(wurl, { type: 'module' });
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    let pg = 1; if (doc.numPages > 1) pg = Math.max(1, Math.min(doc.numPages, +prompt(`איזה עמוד? (1-${doc.numPages})`, '1') || 1));
+    const page = await doc.getPage(pg), vp = page.getViewport({ scale: 2.5 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; return c;
+  }
+  const bmp = await createImageBitmap(file); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); return c;
+}
+$('inImg').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !imgTarget) return;
+  try {
+    const c = await loadImg(f), id = 'i' + Date.now(); S.imgs[id] = c;
+    if (imgTarget === 'strum') { if (!S.strum) S.strum = { on: true, kind: kindSel, a: 0, b: 999, hits: [], pat: [], cells: [], phase: 0, h0: 0, u: .2 }; S.strum.img = id; renderStrum(); }
+    else { S.shapes[imgTarget] = { img: id }; renderChords(); $('shapeEd').hidden = true; }
+    render();
+  } catch (er) { console.error(er); gfxInfo('לא הצלחתי לקרוא את הקובץ: ' + er.message); }
+});
+$('shImg').addEventListener('click', () => { imgTarget = shName; $('inImg').click(); });
+$('stImg').addEventListener('click', () => { imgTarget = 'strum'; $('inImg').click(); });
+
+/* פריטה */
+function renderStrum() {
+  const st = S.strum, box = $('stCells'); box.innerHTML = '';
+  document.querySelectorAll('#strumKinds button').forEach(b => b.classList.toggle('on', b.dataset.k === (st ? st.kind : kindSel)));
+  if (!st) { $('stInfo').textContent = 'עוד לא זוהתה פריטה. בחרו סוג ולחצו "זהה פריטה"'; return; }
+  const K = KINDS[st.kind];
+  $('stInfo').textContent = st.img ? 'כרטיס פריטה מתמונה (בלי הדגשה)' : `${K.name} · קטע ${st.a.toFixed(1)}–${st.b.toFixed(1)} שנ׳ · ${st.hits.length} מכות`;
+  $('stU').value = Math.round(st.u * 1000);
+  st.pat.forEach((p, i) => {
+    const b = document.createElement('button'); b.className = 'cellb ' + (p === '-' ? 'rest' : ''); b.textContent = p === 'D' ? '↓' : p === 'U' ? '↑' : '·';
+    b.addEventListener('click', () => { st.pat[i] = p === 'D' ? 'U' : p === 'U' ? '-' : 'D'; renderStrum(); render(); }); box.appendChild(b);
+  });
+}
+function remap() { const st = S.strum; if (!st || !st.hits.length) return; const old = st.pat; st.pat = buildStrum(st); renderStrum(); render(); }
+let kindSel = '8';
+document.querySelectorAll('#strumKinds button').forEach(b => b.addEventListener('click', () => {
+  kindSel = b.dataset.k;
+  if (S.strum && !S.strum.img) {
+    if (AN && S.strum.hits.length) { const st = detectStrum(AN, kindSel); if (st) S.strum = st; }
+    else { S.strum.kind = kindSel; S.strum.pat = new Array(KINDS[kindSel].len).fill('-'); }
+  }
+  document.querySelectorAll('#strumKinds button').forEach(x => x.classList.toggle('on', x === b)); renderStrum(); render();
+}));
+$('stDetect').addEventListener('click', async () => {
+  if (!AN) await runAnalyze(); if (!AN) return;
+  const st = detectStrum(AN, kindSel);
+  if (st) { S.strum = st; renderStrum(); render(); gfxInfo('זוהתה פריטה. בדקו את התבנית ותקנו אם צריך'); } else gfxInfo('לא נמצאו מספיק מכות בקטע הנבחר');
+});
+$('stIn').addEventListener('click', () => { S.strum = S.strum || { on: true, kind: kindSel, hits: [], pat: new Array(KINDS[kindSel].len).fill('-'), cells: [], phase: 0, h0: 0, u: .2, a: 0, b: 999 }; S.strum.a = vid.currentTime; if (S.strum.b < S.strum.a) S.strum.b = S.strum.a + 5; $('stInfo').textContent = `התחלה ${S.strum.a.toFixed(1)}`; });
+$('stOut').addEventListener('click', () => { S.strum = S.strum || { on: true, kind: kindSel, hits: [], pat: new Array(KINDS[kindSel].len).fill('-'), cells: [], phase: 0, h0: 0, u: .2, a: 0, b: 999 }; S.strum.b = Math.max(vid.currentTime, S.strum.a + 1); $('stInfo').textContent = `סוף ${S.strum.b.toFixed(1)}`; });
+$('stPhM').addEventListener('click', () => { if (S.strum) { S.strum.phase--; remap(); } });
+$('stPhP').addEventListener('click', () => { if (S.strum) { S.strum.phase++; remap(); } });
+$('stU').addEventListener('change', e => { if (S.strum && +e.target.value > 20) { S.strum.u = +e.target.value / 1000; remap(); } });
+$('stOff').addEventListener('click', () => { S.strum = null; renderStrum(); render(); });
+
+/* מעבר מצבים + גרירת כרטיסים על הווידאו */
+function setMode(m) {
+  S.mode = m; document.body.classList.toggle('speech', m === 'speech');
+  document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  render(); renderChords(); renderStrum();
+}
+document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+let gdrag = null;
+function hitGfx(p) { for (const k of ['strum', 'chord']) { const b = gfxBoxes[k]; if (b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return k; } return null; }
+pad.addEventListener('pointerdown', e => { if (S.mode !== 'speech') return; const p = canvasPt(e), k = hitGfx(p); if (!k) return; const pos = k === 'chord' ? S.chordPos : S.strumPos; gdrag = { k, id: e.pointerId, dx: p.x - pos.x, dy: p.y - pos.y }; try { pad.setPointerCapture(e.pointerId); } catch (_) {} e.stopImmediatePropagation(); }, true);
+pad.addEventListener('pointermove', e => { if (!gdrag || e.pointerId !== gdrag.id) return; e.stopImmediatePropagation(); const p = canvasPt(e), pos = gdrag.k === 'chord' ? S.chordPos : S.strumPos; pos.x = Math.max(0, Math.min(W, p.x - gdrag.dx)); pos.y = Math.max(0, Math.min(H, p.y - gdrag.dy)); if (vid.paused) render(); }, true);
+const gUp = e => { if (gdrag && e.pointerId === gdrag.id) { gdrag = null; save(); } };
+pad.addEventListener('pointerup', gUp, true); pad.addEventListener('pointercancel', gUp, true);
+
+Object.keys(S.shapes).forEach(k => { if (S.shapes[k] && S.shapes[k].img) delete S.shapes[k]; });
+
+setupDrop($('dropVideo'), $('inVideo'), onVideo);
+setupDrop($('dropGp'), $('inGp'), onGp);
+
+load();
+$('ver').textContent = VERSION;
+$('pps').value = S.pps; $('videoH').value = S.videoH; drawZones(); syncToggles();
+$('capo').value = S.capo; $('chSize').value = S.chordPos.w; $('stSize').value = S.strumPos.w;
+['song', 'artist', 'tuning'].forEach(id => $(id).closest('label').classList.add('tabonly'));
+$('pps').closest('label').classList.add('tabonly'); $('videoH').closest('label').classList.add('tabonly');
+applyTheme(); updateUI();
+document.fonts.ready.then(render);
+</script>
+</body>
+</html>

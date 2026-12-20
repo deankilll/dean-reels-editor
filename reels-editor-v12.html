@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v11</title>
+<title>עורך הרילס של דין · v12</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -140,6 +140,19 @@ input[type=range]::-moz-range-thumb { width:34px; height:34px; border-radius:50%
 .seg button, .seg2 button, .seg3 button { min-height:44px; border-radius:10px; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-weight:700; cursor:pointer; padding:4px; }
 .tgs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .tg.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+.seg4 { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+.seg4 button { min-height:44px; border-radius:10px; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-weight:700; cursor:pointer; padding:4px; font-size:13px; }
+.seg4 button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+#gfxCard { display:none; } body.speech #gfxCard { display:block; }
+body.speech .tabonly, body.speech #syncCard, body.speech #dropGp, body.speech #scoreInfo, body.speech #trackWrap { display:none !important; }
+.sub { font-weight:800; margin-top:4px; }
+.crow { display:grid; grid-template-columns:64px 1fr 44px 44px 44px; gap:6px; margin-bottom:6px; align-items:center; }
+.crow input { min-width:0; } .btn.sm { min-height:44px; padding:0; }
+.btn.sm.on { border-color:var(--accent); }
+.cells { display:flex; flex-wrap:wrap; gap:4px; direction:ltr; }
+.cellb { width:38px; height:44px; border-radius:8px; border:2px solid var(--accent); background:var(--panel2); color:var(--fg); font-size:20px; font-weight:800; cursor:pointer; padding:0; }
+.cellb.rest { border-style:dashed; border-color:var(--line); opacity:.7; }
+#shCv { width:100%; max-width:300px; background:#fff; border-radius:14px; align-self:center; touch-action:manipulation; }
 .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .warnline { font-size:13px; color:#ff8a00; text-align:center; }
 .vwarn { margin-top:6px; font-size:12px; line-height:1.4; color:#fff; background:#c2410c; border-radius:8px; padding:6px 8px; }
@@ -176,7 +189,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
   <h1>עורך הרילס של דין<span class="dot">.</span></h1>
   <div class="modes">
     <button class="mode on" data-mode="tab">🎸 טאבים</button>
-    <button class="mode" data-mode="speech" disabled>🎙️ דיבור <small>בקרוב</small></button>
+    <button class="mode" data-mode="speech">🎙️ דיבור</button>
   </div>
 </header>
 
@@ -194,6 +207,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           </div>
         </div>
         <input type="file" id="inVideo" accept="video/*" hidden>
+        <input type="file" id="inImg" accept="image/*,.pdf,application/pdf" hidden>
         <input type="file" id="inGp" accept=".gp,.gpx,.gp5,.gp4,.gp3" hidden>
         <div class="info" id="scoreInfo"></div>
         <label class="f" id="trackWrap" hidden>ערוץ<select id="track"></select></label>
@@ -253,6 +267,38 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
         <label class="f">מהירות גלילת הטאב<input type="range" id="pps" min="200" max="800" step="20" value="420"></label>
         <label class="f">איזון מסך: וידאו ↔ טאב<input type="range" id="videoH" min="700" max="1250" step="10" value="1000"><span class="ends"><span>טאב גדול</span><span>וידאו גדול</span></span></label>
         <button class="btn tg" id="zonesBtn"></button>
+      </div>
+    </section>
+
+    <section class="card" id="gfxCard">
+      <h2>🎸 אקורדים ופריטה</h2>
+      <div class="body">
+        <div class="info" id="gfxInfo">לחצו "נתח" כדי לקבל הצעות לפי מה שנשמע</div>
+        <button class="btn primary" id="gfxAnalyze">🔍 נתח אודיו והצע</button>
+        <label class="f">קאפו (שריג)<input type="number" id="capo" min="0" max="12" value="0"></label>
+        <div class="sub">אקורדים</div>
+        <div id="chordList"></div>
+        <div class="row2"><button class="btn" id="chAdd">+ אקורד בזמן הנוכחי</button><button class="btn" id="chClear">🗑 נקה הכל</button></div>
+        <div id="shapeEd" hidden>
+          <div class="info" id="shName"></div>
+          <canvas id="shCv" width="300" height="400"></canvas>
+          <label class="f">פרט ראשון בתצוגה<input type="number" id="shBase" min="1" max="15" value="1"></label>
+          <div class="row2"><button class="btn" id="shClear">ניקוי</button><button class="btn" id="shImg">🖼 תמונה / PDF</button></div>
+          <div class="row2"><button class="btn" id="shRm">הסר צורה</button><button class="btn" id="shClose">סגירה</button></div>
+        </div>
+        <label class="f">גודל כרטיס אקורד<input type="range" id="chSize" min="180" max="520" value="300"></label>
+        <div class="sub">פריטה</div>
+        <div class="seg4" id="strumKinds"><button data-k="8">שמיניות</button><button data-k="16">שש עשריות</button><button data-k="68">שש שמיניות</button><button data-k="sw">סווינג</button></div>
+        <div class="row2"><button class="btn" id="stIn">⇤ התחלה כאן</button><button class="btn" id="stOut">סוף כאן ⇥</button></div>
+        <button class="btn primary" id="stDetect">זהה פריטה מהאודיו</button>
+        <label class="f">רגישות לצלילים חלשים<input type="range" id="stSens" min="0" max="100" value="50"></label>
+        <div class="info" id="stInfo"></div>
+        <div id="stCells" class="cells"></div>
+        <div class="row2"><button class="btn" id="stPhM">◀ הזז תבנית</button><button class="btn" id="stPhP">הזז תבנית ▶</button></div>
+        <label class="f">משך תא (ms)<input type="number" id="stU" min="30" max="800"></label>
+        <div class="row2"><button class="btn" id="stImg">🖼 תמונה במקום</button><button class="btn" id="stOff">הסר פריטה</button></div>
+        <label class="f">גודל כרטיס פריטה<input type="range" id="stSize" min="500" max="1040" value="900"></label>
+        <div class="hint">אפשר לגרור את הכרטיסים על הווידאו</div>
       </div>
     </section>
 
@@ -318,7 +364,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           · וייבפורם/סנכרון · ציור הפריים · נגן · ייצוא (MediaRecorder → ffmpeg.wasm)
    מצבים: MODES.tab (שלב 1) · MODES.speech — שמור לשלב 2 (חיתוך שקטים + כתוביות), לא בנוי.
    ============================================================ */
-const VERSION = 'v11';
+const VERSION = 'v12';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -371,6 +417,7 @@ const ZCOL = { ig: '#ff4d8d', tt: '#25f4ee' };
 function zone() { return { l: 60, r: 1020, t: 54, b: 1690 }; }       // אזור התוכן (כמו ב-v1)
 const STRIP = { l: 0, r: 1080 };                                       // רצועת הטאב לרוחב מלא
 function layout() {                                                    // ברירת מחדל (וידאו 1000) = המידות של v1
+  if (S.mode === 'speech') return { z: zone(), k: 1, videoH: H, nameY: 0, str0: 0, strSpan: 0, cursorX: 330, cardTop: 0, cardBot: 0 };
   const z = zone(), vh = Math.max(600, Math.min(S.videoH, z.b - 330)), R = z.b - vh;
   const k = Math.max(0.6, Math.min(1.25, R / 690)), cardH = Math.round(R * 0.413);
   const str0 = vh + R * (S.showNames ? 0.162 : 0.10), span = R * (S.showNames ? 0.319 : 0.38);
@@ -708,6 +755,7 @@ function drawVideo(g) {
     g.drawImage(S.vsrc || vid, b.x, b.y, b.w, b.h);
     g.restore();
   }
+  if (S.mode !== 'tab') return;
   g.fillStyle = T.accent; g.fillRect(0, LY.videoH - 6, W, 6);
   const tun = $('tuning').value.trim();                                   // תווית כיוון הגיטרה
   if (tun) {
@@ -1360,14 +1408,386 @@ $('resetCrop').addEventListener('click', resetCrop);
 ['song', 'artist', 'title'].forEach(id => $(id).addEventListener('input', () => render()));
 function updateUI() {
   $('exportBtn').disabled = !vid.src || S.exporting;
-  document.querySelectorAll('#controls button, #controls input, #controls select, #controls textarea, #vidTools button, #vidTools input, #sheet button, #fsBtn, #editCard button, #editCard input').forEach(el => el.disabled = S.exporting);
+  document.querySelectorAll('#controls button, #controls input, #controls select, #controls textarea, #vidTools button, #vidTools input, #sheet button, #fsBtn, #editCard button, #editCard input, #gfxCard button, #gfxCard input').forEach(el => el.disabled = S.exporting);
 }
+/* ================= מצב דיבור: אקורדים ופריטה ================= */
+const IND = '#4b49b3', INDL = '#ecebfb', INDF = '#c4c2e6', INK = '#111';
+const ROOTN = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const KINDS = { '8': { len: 8, beat: 2, name: 'שמיניות', lab: ['1', '&', '2', '&', '3', '&', '4', '&'] },
+  '16': { len: 16, beat: 4, name: 'שש עשריות', lab: ['1', 'e', '&', 'a', '2', 'e', '&', 'a', '3', 'e', '&', 'a', '4', 'e', '&', 'a'] },
+  '68': { len: 6, beat: 3, name: 'שש שמיניות', lab: ['1', '2', '3', '4', '5', '6'] },
+  'sw': { len: 8, beat: 2, name: 'סווינג', lab: ['1', '&', '2', '&', '3', '&', '4', '&'] } };
+S.chords = []; S.strum = null; S.shapes = {}; S.imgs = {}; S.capo = 0;
+S.chordPos = { x: 850, y: 330, w: 300 }; S.strumPos = { x: 540, y: 1180, w: 900 };
+['shapes', 'capo', 'chordPos', 'strumPos'].forEach(k => PERSIST.push(k));
+
+/* ---- ניתוח אודיו: FFT, התחלות צליל (onsets) וכרומה ---- */
+function fftIP(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const h = len >> 1, ang = -2 * Math.PI / len;
+    for (let k = 0; k < h; k++) {
+      const wr = Math.cos(ang * k), wi = Math.sin(ang * k);
+      for (let i = k; i < n; i += len) {
+        const a = i, b = i + h, vr = re[b] * wr - im[b] * wi, vi = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - vr; im[b] = im[a] - vi; re[a] += vr; im[a] += vi;
+      }
+    }
+  }
+}
+const GP = { fluxMul: 1.35, fluxAbs: 0.035, gap: 0.05, chN: 4096, chHop: 512, fmin: 150, fmax: 2200 };
+async function analyzeAudio(buf, prog) {
+  const ch = buf.numberOfChannels, L = buf.length, D = 2, sr = buf.sampleRate / D, N = 2048, hop = 256;
+  const mono = new Float32Array(Math.floor(L / D));
+  for (let c = 0; c < ch; c++) { const d = buf.getChannelData(c); for (let i = 0; i < mono.length; i++) mono[i] += (d[i * 2] + d[i * 2 + 1]) / (2 * ch); }
+  const frames = Math.max(0, Math.floor((mono.length - N) / hop));
+  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
+  const re = new Float32Array(N), im = new Float32Array(N), flux = new Float32Array(frames), prev = new Float32Array(N / 2);
+  const k0 = Math.ceil(90 * N / sr), k1 = Math.floor(5000 * N / sr);
+  for (let f = 0; f < frames; f++) {
+    const o = f * hop; for (let i = 0; i < N; i++) { re[i] = mono[o + i] * win[i]; im[i] = 0; }
+    fftIP(re, im);
+    let fl = 0;
+    for (let k = k0; k <= k1; k++) { const m = Math.log(1 + 320 * Math.hypot(re[k], im[k]) / N), d = m - prev[k]; if (d > 0) fl += d; prev[k] = m; }
+    flux[f] = fl;
+    if (f % 500 === 0) { if (prog) prog(f / frames * 0.5); await new Promise(r => setTimeout(r, 0)); }
+  }
+  // כרומה: חלון ארוך (רזולוציית תדר טובה), שיאי ספקטרום בלבד, חלוקה רכה בין שני חצאי הטון הקרובים
+  const CN = GP.chN, CH = GP.chHop, cf = Math.max(0, Math.floor((mono.length - CN) / CH));
+  const cre = new Float32Array(CN), cim = new Float32Array(CN), cwin = new Float32Array(CN); for (let i = 0; i < CN; i++) cwin[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (CN - 1));
+  const chroma = new Float32Array(cf * 12), mag = new Float32Array(CN / 2), ck0 = Math.ceil(GP.fmin * CN / sr), ck1 = Math.floor(GP.fmax * CN / sr);
+  const lo = new Int8Array(CN / 2), wh = new Float32Array(CN / 2);
+  for (let k = ck0; k <= ck1; k++) { const m = 69 + 12 * Math.log2(k * sr / CN / 440), fl = Math.floor(m); lo[k] = ((fl % 12) + 12) % 12; wh[k] = m - fl; }
+  for (let f = 0; f < cf; f++) {
+    const o = f * CH; for (let i = 0; i < CN; i++) { cre[i] = mono[o + i] * cwin[i]; cim[i] = 0; }
+    fftIP(cre, cim); for (let k = ck0 - 1; k <= ck1 + 1; k++) mag[k] = Math.hypot(cre[k], cim[k]);
+    for (let k = ck0; k <= ck1; k++) {
+      if (mag[k] < mag[k - 1] || mag[k] <= mag[k + 1]) continue;
+      const v = Math.sqrt(mag[k]); chroma[f * 12 + lo[k]] += v * (1 - wh[k]); chroma[f * 12 + (lo[k] + 1) % 12] += v * wh[k];
+    }
+    if (f % 300 === 0) { if (prog) prog(0.5 + f / cf * 0.5); await new Promise(r => setTimeout(r, 0)); }
+  }
+  const hopS = hop / sr, tOf = f => (f * hop + N * 0.3) / sr;
+  const A = { flux, frames: cf, nf: frames, hop, hopS: CH / sr, chWin: CN / sr, sr, N, chroma, dur: L / buf.sampleRate };
+  pickOnsets(A, 50);
+  return A;
+}
+function pickOnsets(A, sens) {                              // sens 0..100: כמה רגיש לצלילים חלשים
+  const flux = A.flux, frames = A.nf, hopS = A.hop / A.sr, tOf = f => (f * A.hop + A.N * 0.3) / A.sr;
+  const mul = 2.0 - sens * 0.0115, abs = 0.08 - sens * 0.0005;
+  let gmax = 0; for (let f = 0; f < frames; f++) if (flux[f] > gmax) gmax = flux[f];
+  const onsets = [], W = 43, minGap = Math.round(GP.gap / hopS);
+  const pre = new Float64Array(frames + 1); for (let f = 0; f < frames; f++) pre[f + 1] = pre[f] + flux[f];
+  let last = -1e9;
+  for (let f = 2; f < frames - 2; f++) {
+    const v = flux[f]; if (v < flux[f - 1] || v <= flux[f + 1] || v < flux[f - 2] || v < flux[f + 2]) continue;
+    const a = Math.max(0, f - W), b = Math.min(frames, f + W + 1), loc = (pre[b] - pre[a]) / (b - a);
+    if (v < loc * mul + gmax * abs) continue;
+    if (f - last < minGap) { if (v > onsets[onsets.length - 1].s) { onsets[onsets.length - 1] = { t: tOf(f), s: v, f }; last = f; } continue; }
+    onsets.push({ t: tOf(f), s: v, f }); last = f;
+  }
+  A.onsets = onsets; return onsets;
+}
+const TPLS = (() => {
+  const mk = (w) => { const n = Math.hypot(...Object.values(w)); return Object.entries(w).map(([k, v]) => [+k, v / n]); };
+  return { '': mk({ 0: 1, 4: .85, 7: .9 }), m: mk({ 0: 1, 3: .85, 7: .9 }), '7': mk({ 0: 1, 4: .8, 7: .85, 10: .6 }) };
+})();
+const nameOf = (root, q, capo) => ROOTN[((root - capo) % 12 + 12) % 12] + q;
+function chordNow(A, t0, t1) {                              // האקורד שהכי מתאים לכרומה בקטע זמן
+  const f0 = Math.max(0, Math.floor((t0 - A.chWin / 2) / A.hopS)), f1 = Math.min(A.frames - 1, Math.max(f0, Math.floor((t1 - A.chWin / 2) / A.hopS)));
+  const c = new Float64Array(12); for (let f = f0; f <= f1; f++) for (let p = 0; p < 12; p++) c[p] += A.chroma[f * 12 + p];
+  const nrm = Math.hypot(...c); if (nrm < 1e-9) return { score: 0, margin: 0, root: 0, q: '' };
+  let best = { score: -1 }, sum = 0, n = 0;
+  for (const q of ['', 'm']) for (let r = 0; r < 12; r++) {
+    let s = 0; for (const [d, w] of TPLS[q]) s += w * c[(r + d) % 12]; s /= nrm; sum += s; n++;
+    if (s > best.score) best = { score: s, root: r, q };
+  }
+  best.margin = best.score - sum / n; return best;           // margin: כמה האקורד בולט מעל הממוצע (דיבור = שטוח, נגינה = בולט)
+}
+const OPEN = new Set(['C', 'D', 'E', 'G', 'A', 'Am', 'Em', 'Dm', 'F']);
+function guessCapo(segs) {                                  // הקאפו שמוציא הכי הרבה אקורדים "פתוחים" מוכרים
+  let bc = 0, bs = -1; for (let c = 0; c <= 7; c++) { const sc = segs.reduce((a, s) => a + (OPEN.has(nameOf(s.root, s.q, c)) ? s.n : 0), 0); if (sc > bs) { bs = sc; bc = c; } } return bc;
+}
+function suggestChords(A) {
+  const on = A.onsets, labs = [];
+  for (let i = 0; i < on.length; i++) {
+    const t0 = on[i].t + 0.05, t1 = Math.min(on[i + 1] ? on[i + 1].t - 0.02 : 1e9, on[i].t + 0.5), c = chordNow(A, t0, Math.max(t0 + 0.12, t1));
+    labs.push({ t: on[i].t, root: c.root, q: c.q, margin: c.margin });
+  }
+  const ok = labs.filter(l => l.margin >= 0.115), key = l => l.root + l.q;
+  const sm = ok.map((l, i) => { const w = [ok[i - 1], l, ok[i + 1]].filter(Boolean), cnt = {}; w.forEach(x => cnt[key(x)] = (cnt[key(x)] || 0) + 1); const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; return cnt[key(l)] === 1 && cnt[top] > 1 ? w.find(x => key(x) === top) && { ...l, root: w.find(x => key(x) === top).root, q: w.find(x => key(x) === top).q } : l; });
+  const segs = [];
+  for (const l of sm) { const ls = segs[segs.length - 1]; if (ls && ls.root === l.root && ls.q === l.q && l.t - ls.last < 3) { ls.last = l.t; ls.n++; ls.m = Math.max(ls.m, l.margin); } else segs.push({ t0: Math.max(0, l.t - 0.05), root: l.root, q: l.q, last: l.t, n: 1, m: l.margin }); }
+  const keep = segs.filter(s => s.n >= 2 || s.m >= 0.2);
+  if (!S.capoSet) { S.capo = guessCapo(keep); $('capo').value = S.capo; }
+  keep.forEach((s, i) => { s.t1 = keep[i + 1] ? keep[i + 1].t0 : Math.min(A.dur, s.last + 1.5); });
+  return keep.map(s => ({ t0: +s.t0.toFixed(2), t1: +s.t1.toFixed(2), name: nameOf(s.root, s.q, S.capo), root: s.root, q: s.q }));
+}
+/* ---- פריטה: כיוון רשת תאים לפי המכות ---- */
+function fitGrid(hits, kind) {
+  const h0 = hits[0]; let best = null; const sc = [];
+  const lo = kind === 'sw' ? 0.3 : 0.07, hi = kind === 'sw' ? 1.1 : 0.45, step = 0.002;
+  for (let P = lo; P <= hi; P += step) {
+    let s = 0;
+    for (const t of hits) { const x = (t - h0) / P * 2 * Math.PI; s += kind === 'sw' ? Math.max(Math.cos(x), Math.cos(x - 2 * Math.PI * 2 / 3)) : Math.cos(x); }
+    sc.push([P, s]);
+  }
+  const mx = Math.max(...sc.map(x => x[1])); const cand = sc.filter(x => x[1] >= 0.93 * mx);
+  best = cand.length ? cand[cand.length - 1][0] : sc[0][0];
+  return kind === 'sw' ? best / 2 : best;                    // משך תא
+}
+function cellOf(t, st) {
+  const x = t - st.h0, u = st.u;
+  if (st.kind === 'sw') {
+    const B = 2 * u, pos = x / B, fl = Math.floor(pos), f = pos - fl;
+    const off = f > 0.34 && f < 0.84, j = off ? fl : Math.round(pos);
+    return 2 * j + (off ? 1 : 0);
+  }
+  return Math.round(x / u);
+}
+function buildStrum(st) {
+  const K = KINDS[st.kind], cnt = new Array(K.len).fill(0);
+  st.cells = st.hits.map(t => cellOf(t, st) + st.phase);
+  st.cells.forEach(c => cnt[((c % K.len) + K.len) % K.len]++);
+  const mx = Math.max(1, ...cnt);
+  return cnt.map((n, i) => n >= 0.35 * mx ? (i % 2 ? 'U' : 'D') : '-');
+}
+function detectStrum(A, kind) {
+  const st0 = S.strum || {}, a = st0.a != null ? st0.a : (S.chords[0] ? S.chords[0].t0 : 0), b = st0.b != null ? st0.b : (S.chords.length ? S.chords[S.chords.length - 1].t1 : A.dur);
+  const hits = A.onsets.filter(o => o.t >= a && o.t <= b).map(o => o.t);
+  if (hits.length < 6) return null;
+  const st = { on: true, kind, a, b, hits, phase: st0.phase || 0, img: st0.img || null };
+  st.h0 = hits[0]; st.u = fitGrid(hits, kind);
+  // כיוונון עדין: הצמדת כל מכה לתא שלה ורגרסיה לינארית
+  if (kind !== 'sw') { let sxx = 0, sxy = 0; hits.forEach(t => { const n = Math.round((t - st.h0) / st.u); sxx += n * n; sxy += n * (t - st.h0); }); if (sxx) st.u = sxy / sxx; }
+  st.pat = buildStrum(st); return st;
+}
+
+/* ---- ציור: כרטיס אקורד וכרטיס פריטה (בסגנון שלך) ---- */
+function drawChordCard(g, label, shape, pos, alpha) {
+  const w = pos.w, im = shape && shape.img ? S.imgs[shape.img] : null;
+  const h = im ? w * im.height / im.width : w * 1.3, x = pos.x - w / 2, y = pos.y - h / 2;
+  g.save(); g.globalAlpha = alpha;
+  if (im) { g.save(); rr(g, x, y, w, h, w * .1); g.clip(); g.drawImage(im, x, y, w, h); g.restore(); g.restore(); return { x, y, w, h }; }
+  g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 18; rr(g, x, y, w, h, w * .11); g.fillStyle = '#fff'; g.fill(); g.shadowBlur = 0;
+  g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
+  g.font = `700 ${w * .2}px Georgia, "Times New Roman", serif`; g.fillText(label, pos.x, y + h * .13);
+  if (shape && shape.f) {
+    const base = shape.base || 1, gx = x + w * .16, gw = w * .68, ds = gw / 5, top = y + h * .33, fh = (h * .6) / 5, R = ds * .36;
+    for (let s = 0; s < 6; s++) {
+      const sx = gx + s * ds, v = shape.f[s];
+      if (v === -1) { g.lineWidth = w * .018; g.strokeStyle = INK; const d = ds * .17, cy = top - ds * .38; g.beginPath(); g.moveTo(sx - d, cy - d); g.lineTo(sx + d, cy + d); g.moveTo(sx + d, cy - d); g.lineTo(sx - d, cy + d); g.stroke(); }
+      else if (v === 0) { g.lineWidth = w * .016; g.strokeStyle = INK; g.beginPath(); g.arc(sx, top - ds * .38, ds * .2, 0, 7); g.stroke(); }
+    }
+    g.strokeStyle = INK; g.lineWidth = w * .012;
+    for (let s = 0; s < 6; s++) { g.beginPath(); g.moveTo(gx + s * ds, top); g.lineTo(gx + s * ds, top + fh * 5); g.stroke(); }
+    for (let r = 0; r <= 5; r++) { g.lineWidth = r === 0 && base === 1 ? w * .045 : w * .012; g.beginPath(); g.moveTo(gx - g.lineWidth / 2, top + r * fh); g.lineTo(gx + gw + g.lineWidth / 2, top + r * fh); g.stroke(); }
+    if (base > 1) { g.fillStyle = INK; g.textAlign = 'right'; g.font = `700 ${w * .085}px Arial`; g.fillText(base + 'fr', gx - w * .03, top + fh * .5); }
+    g.textAlign = 'center';
+    if (shape.barre) { const b = shape.barre, r = b.fret - base; if (r >= 0 && r < 5) { g.fillStyle = INK; rr(g, gx + b.from * ds - R, top + (r + .5) * fh - R, (b.to - b.from) * ds + 2 * R, 2 * R, R); g.fill(); } }
+    for (let s = 0; s < 6; s++) {
+      const v = shape.f[s]; if (v <= 0) continue; const r = v - base; if (r < 0 || r > 4) continue;
+      const cx = gx + s * ds, cy = top + (r + .5) * fh; g.fillStyle = INK; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+      const fg = shape.fing && shape.fing[s]; if (fg) { g.fillStyle = '#fff'; g.font = `700 ${R * 1.25}px Arial`; g.fillText(fg, cx, cy + R * .06); }
+    }
+  }
+  g.restore(); return { x, y, w, h };
+}
+function arrow(g, cx, cy, s, up, col, lw) {
+  g.strokeStyle = col; g.lineWidth = lw; g.lineCap = 'round'; g.lineJoin = 'round'; const d = up ? -1 : 1;
+  g.beginPath(); g.moveTo(cx, cy - d * s); g.lineTo(cx, cy + d * s); g.moveTo(cx - s * .62, cy + d * s * .38); g.lineTo(cx, cy + d * s); g.lineTo(cx + s * .62, cy + d * s * .38); g.stroke();
+}
+function drawStrumCard(g, st, lit, pos, alpha) {
+  const w = pos.w, im = st.img ? S.imgs[st.img] : null;
+  if (im) { const h = w * im.height / im.width, x = pos.x - w / 2, y = pos.y - h / 2; g.save(); g.globalAlpha = alpha; rr(g, x, y, w, h, w * .04); g.clip(); g.drawImage(im, x, y, w, h); g.restore(); return { x, y, w, h }; }
+  const K = KINDS[st.kind], n = K.len, pad = w * .028, gapB = w * .014, cw = (w - 2 * pad - gapB * (n / K.beat - 1) - (w * .006) * n) / n, ch = cw * 1.85, h = ch + pad * 2 + cw * .22, x = pos.x - w / 2, y = pos.y - h / 2;
+  g.save(); g.globalAlpha = alpha; g.shadowColor = 'rgba(0,0,0,.3)'; g.shadowBlur = 16; rr(g, x, y, w, h, w * .03); g.fillStyle = '#fff'; g.fill(); g.shadowBlur = 0; g.lineWidth = 4; g.strokeStyle = IND; g.stroke();
+  let cx = x + pad;
+  for (let i = 0; i < n; i++) {
+    if (i && i % K.beat === 0) cx += gapB;
+    const p = st.pat[i] || '-', on = lit === i, r = cw * .22, top = y + pad;
+    rr(g, cx, top, cw, ch, r);
+    if (on) { g.fillStyle = IND; g.fill(); }
+    else if (p !== '-') { g.fillStyle = INDL; g.fill(); }
+    else { g.setLineDash([5, 5]); g.lineWidth = 1.5; g.strokeStyle = INDF; g.stroke(); g.setLineDash([]); }
+    const col = on ? '#fff' : p === '-' ? INDF : IND; arrow(g, cx + cw / 2, top + ch / 2, cw * .27, p === 'U' || (p === '-' && i % 2), col, cw * .1);
+    if (i % K.beat === 0) { g.fillStyle = '#7d7bd0'; rr(g, cx + cw * .05, top + ch - cw * .08, cw * .9, cw * .1, cw * .05); g.fill(); }
+    cx += cw + w * .006;
+  }
+  g.restore(); return { x, y, w, h };
+}
+function curChord(t) { for (let i = S.chords.length - 1; i >= 0; i--) if (t >= S.chords[i].t0 && t < S.chords[i].t1) return S.chords[i]; return null; }
+let gfxBoxes = { chord: null, strum: null };
+function drawGfx(g, t) {
+  const ghost = !S.exporting && vid.paused; gfxBoxes = { chord: null, strum: null };
+  let seg = curChord(t), a = 1;
+  if (!seg && ghost && S.chords.length) { seg = S.chords[0]; a = 0.45; }
+  if (seg) gfxBoxes.chord = drawChordCard(g, seg.name, S.shapes[seg.name], S.chordPos, a);
+  const st = S.strum; if (st && st.on) {
+    const act = t >= st.a - 0.2 && t <= st.b + 0.8; let lit = -1;
+    if (act && st.cells) { let lo = -1; for (let i = 0; i < st.hits.length; i++) { if (st.hits[i] <= t + 0.012) lo = i; else break; } if (lo >= 0) { const K = KINDS[st.kind]; lit = ((st.cells[lo] % K.len) + K.len) % K.len; } }
+    if (act || ghost) gfxBoxes.strum = drawStrumCard(g, st, lit, S.strumPos, act ? 1 : 0.45);
+  }
+}
+MODES.speech = { draw: drawGfx };
+
+/* ---- ממשק ---- */
+let AN = null;
+function gfxInfo(t) { $('gfxInfo').textContent = t; }
+async function runAnalyze() {
+  if (!S.audio) { gfxInfo('אין אודיו בווידאו'); return; }
+  $('gfxAnalyze').disabled = true; gfxInfo('מנתח את האודיו… 0%');
+  try {
+    AN = await analyzeAudio(S.audio, p => gfxInfo(`מנתח את האודיו… ${Math.round(p * 100)}%`)); pickOnsets(AN, +$('stSens').value);
+    S.chords = suggestChords(AN);
+    const st = detectStrum(AN, kindSel); if (st) S.strum = st;
+    renderChords(); renderStrum(); render();
+    gfxInfo(`נמצאו ${AN.onsets.length} מכות, ${S.chords.length} אקורדים${st ? ' וזוהתה פריטה' : ''}. ההצעות לא מושלמות: בדקו ותקנו`);
+  } catch (e) { console.error(e); gfxInfo('הניתוח נכשל: ' + e.message); }
+  $('gfxAnalyze').disabled = false;
+}
+function renderChords() {
+  const box = $('chordList'); box.innerHTML = '';
+  S.chords.sort((a, b) => a.t0 - b.t0); S.chords.forEach(c => { if (c.name !== nameOf(c.root, c.q, S.capo)) { delete c.root; delete c.q; } }); S.chords.forEach((c, i) => c.t1 = S.chords[i + 1] ? S.chords[i + 1].t0 : Math.max(c.t1, c.t0 + 1));
+  S.chords.forEach((c, i) => {
+    const r = document.createElement('div'); r.className = 'crow';
+    r.innerHTML = `<input type="number" step="0.1" min="0" class="ct" value="${c.t0}" dir="ltr"><input type="text" class="cn" value="${c.name}" dir="ltr"><button class="btn sm" data-a="go">▶</button><button class="btn sm${S.shapes[c.name] ? ' on' : ''}" data-a="ed">✏️</button><button class="btn sm" data-a="del">✕</button>`;
+    r.querySelector('.ct').addEventListener('change', e => { c.t0 = Math.max(0, +e.target.value || 0); renderChords(); render(); });
+    r.querySelector('.cn').addEventListener('change', e => { c.name = e.target.value.trim(); delete c.root; delete c.q; renderChords(); render(); });
+    r.querySelector('[data-a=go]').addEventListener('click', () => { vid.currentTime = c.t0 + 0.05; });
+    r.querySelector('[data-a=ed]').addEventListener('click', () => openShape(c.name));
+    r.querySelector('[data-a=del]').addEventListener('click', () => { S.chords.splice(i, 1); renderChords(); render(); });
+    box.appendChild(r);
+  });
+}
+$('chAdd').addEventListener('click', () => { S.chords.push({ t0: +vid.currentTime.toFixed(2), t1: vid.currentTime + 2, name: 'Am' }); renderChords(); render(); });
+$('chClear').addEventListener('click', () => { S.chords = []; renderChords(); render(); });
+$('gfxAnalyze').addEventListener('click', runAnalyze);
+$('capo').addEventListener('input', e => {
+  S.capo = Math.max(0, Math.min(12, +e.target.value || 0)); S.capoSet = true; save();
+  S.chords.forEach(c => { if (c.root != null) c.name = nameOf(c.root, c.q, S.capo); }); renderChords(); render();
+});
+$('stSens').addEventListener('input', e => {
+  if (!AN) return; pickOnsets(AN, +e.target.value);
+  if (S.strum && !S.strum.img) { const st = detectStrum(AN, S.strum.kind); if (st) { S.strum = st; renderStrum(); render(); } }
+  gfxInfo(`${AN.onsets.length} מכות (רגישות ${e.target.value})`);
+});
+$('chSize').addEventListener('input', e => { S.chordPos.w = +e.target.value; save(); render(); });
+$('stSize').addEventListener('input', e => { S.strumPos.w = +e.target.value; save(); render(); });
+
+/* עורך צורת אקורד */
+let shName = null, shCtx = $('shCv').getContext('2d');
+const newShape = () => ({ f: [0, 0, 0, 0, 0, 0], fing: [0, 0, 0, 0, 0, 0], base: 1, barre: null });
+function openShape(name) {
+  shName = name; if (!S.shapes[name] || S.shapes[name].img) S.shapes[name] = newShape();
+  $('shapeEd').hidden = false; $('shName').textContent = `צורת האקורד ${name} (נשמרת לכל ה-${name})`; $('shBase').value = S.shapes[name].base || 1; drawShape();
+}
+function shGeom() { const c = $('shCv'), w = c.width, h = c.height; return { gx: w * .16, ds: w * .68 / 5, top: h * .22, fh: h * .66 / 5, w, h }; }
+function drawShape() {
+  const c = $('shCv'), g = shCtx; g.clearRect(0, 0, c.width, c.height); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  const sh = S.shapes[shName]; if (!sh) return;
+  drawChordCard(g, shName, sh, { x: c.width / 2, y: c.height / 2, w: c.width * .9 }, 1);
+}
+$('shCv').addEventListener('click', e => {
+  const sh = S.shapes[shName]; if (!sh || sh.img) return; const c = $('shCv'), r = c.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * c.width, py = (e.clientY - r.top) / r.height * c.height;
+  const w = c.width * .9, h = w * 1.3, x0 = c.width / 2 - w / 2, y0 = c.height / 2 - h / 2, gx = x0 + w * .16, ds = w * .68 / 5, top = y0 + h * .33, fh = h * .6 / 5;
+  const s = Math.round((px - gx) / ds); if (s < 0 || s > 5) return;
+  if (py < top) { sh.f[s] = sh.f[s] === -1 ? 0 : -1; sh.fing[s] = 0; }
+  else { const r2 = Math.floor((py - top) / fh); if (r2 < 0 || r2 > 4) return; const fr = (sh.base || 1) + r2; if (sh.f[s] === fr) sh.fing[s] = (sh.fing[s] + 1) % 5; else { sh.f[s] = fr; sh.fing[s] = 0; } }
+  save(); drawShape(); render(); renderChords();
+});
+$('shBase').addEventListener('input', e => { const sh = S.shapes[shName]; if (sh && !sh.img) { sh.base = Math.max(1, Math.min(15, +e.target.value || 1)); save(); drawShape(); render(); } });
+$('shClear').addEventListener('click', () => { S.shapes[shName] = newShape(); $('shBase').value = 1; save(); drawShape(); render(); renderChords(); });
+$('shClose').addEventListener('click', () => { $('shapeEd').hidden = true; });
+$('shRm').addEventListener('click', () => { delete S.shapes[shName]; $('shapeEd').hidden = true; save(); render(); renderChords(); });
+
+/* תמונה / PDF */
+let imgTarget = null;
+async function loadImg(file) {
+  if (/pdf$/i.test(file.type) || /\.pdf$/i.test(file.name)) {
+    const pdfjs = await import(CDN + '/pdfjs-dist@4.7.76/build/pdf.min.mjs');
+    const wurl = URL.createObjectURL(new Blob([`import "${CDN}/pdfjs-dist@4.7.76/build/pdf.worker.min.mjs";`], { type: 'text/javascript' }));
+    pdfjs.GlobalWorkerOptions.workerPort = new Worker(wurl, { type: 'module' });
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    let pg = 1; if (doc.numPages > 1) pg = Math.max(1, Math.min(doc.numPages, +prompt(`איזה עמוד? (1-${doc.numPages})`, '1') || 1));
+    const page = await doc.getPage(pg), vp = page.getViewport({ scale: 2.5 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; return c;
+  }
+  const bmp = await createImageBitmap(file); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0); return c;
+}
+$('inImg').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !imgTarget) return;
+  try {
+    const c = await loadImg(f), id = 'i' + Date.now(); S.imgs[id] = c;
+    if (imgTarget === 'strum') { if (!S.strum) S.strum = { on: true, kind: kindSel, a: 0, b: 999, hits: [], pat: [], cells: [], phase: 0, h0: 0, u: .2 }; S.strum.img = id; renderStrum(); }
+    else { S.shapes[imgTarget] = { img: id }; renderChords(); $('shapeEd').hidden = true; }
+    render();
+  } catch (er) { console.error(er); gfxInfo('לא הצלחתי לקרוא את הקובץ: ' + er.message); }
+});
+$('shImg').addEventListener('click', () => { imgTarget = shName; $('inImg').click(); });
+$('stImg').addEventListener('click', () => { imgTarget = 'strum'; $('inImg').click(); });
+
+/* פריטה */
+function renderStrum() {
+  const st = S.strum, box = $('stCells'); box.innerHTML = '';
+  document.querySelectorAll('#strumKinds button').forEach(b => b.classList.toggle('on', b.dataset.k === (st ? st.kind : kindSel)));
+  if (!st) { $('stInfo').textContent = 'עוד לא זוהתה פריטה. בחרו סוג ולחצו "זהה פריטה"'; return; }
+  const K = KINDS[st.kind];
+  $('stInfo').textContent = st.img ? 'כרטיס פריטה מתמונה (בלי הדגשה)' : `${K.name} · קטע ${st.a.toFixed(1)}–${st.b.toFixed(1)} שנ׳ · ${st.hits.length} מכות`;
+  $('stU').value = Math.round(st.u * 1000);
+  st.pat.forEach((p, i) => {
+    const b = document.createElement('button'); b.className = 'cellb ' + (p === '-' ? 'rest' : ''); b.textContent = p === 'D' ? '↓' : p === 'U' ? '↑' : '·';
+    b.addEventListener('click', () => { st.pat[i] = p === 'D' ? 'U' : p === 'U' ? '-' : 'D'; renderStrum(); render(); }); box.appendChild(b);
+  });
+}
+function remap() { const st = S.strum; if (!st || !st.hits.length) return; const old = st.pat; st.pat = buildStrum(st); renderStrum(); render(); }
+let kindSel = '8';
+document.querySelectorAll('#strumKinds button').forEach(b => b.addEventListener('click', () => {
+  kindSel = b.dataset.k;
+  if (S.strum && !S.strum.img) {
+    if (AN && S.strum.hits.length) { const st = detectStrum(AN, kindSel); if (st) S.strum = st; }
+    else { S.strum.kind = kindSel; S.strum.pat = new Array(KINDS[kindSel].len).fill('-'); }
+  }
+  document.querySelectorAll('#strumKinds button').forEach(x => x.classList.toggle('on', x === b)); renderStrum(); render();
+}));
+$('stDetect').addEventListener('click', async () => {
+  if (!AN) await runAnalyze(); if (!AN) return;
+  const st = detectStrum(AN, kindSel);
+  if (st) { S.strum = st; renderStrum(); render(); gfxInfo('זוהתה פריטה. בדקו את התבנית ותקנו אם צריך'); } else gfxInfo('לא נמצאו מספיק מכות בקטע הנבחר');
+});
+$('stIn').addEventListener('click', () => { S.strum = S.strum || { on: true, kind: kindSel, hits: [], pat: new Array(KINDS[kindSel].len).fill('-'), cells: [], phase: 0, h0: 0, u: .2, a: 0, b: 999 }; S.strum.a = vid.currentTime; if (S.strum.b < S.strum.a) S.strum.b = S.strum.a + 5; $('stInfo').textContent = `התחלה ${S.strum.a.toFixed(1)}`; });
+$('stOut').addEventListener('click', () => { S.strum = S.strum || { on: true, kind: kindSel, hits: [], pat: new Array(KINDS[kindSel].len).fill('-'), cells: [], phase: 0, h0: 0, u: .2, a: 0, b: 999 }; S.strum.b = Math.max(vid.currentTime, S.strum.a + 1); $('stInfo').textContent = `סוף ${S.strum.b.toFixed(1)}`; });
+$('stPhM').addEventListener('click', () => { if (S.strum) { S.strum.phase--; remap(); } });
+$('stPhP').addEventListener('click', () => { if (S.strum) { S.strum.phase++; remap(); } });
+$('stU').addEventListener('change', e => { if (S.strum && +e.target.value > 20) { S.strum.u = +e.target.value / 1000; remap(); } });
+$('stOff').addEventListener('click', () => { S.strum = null; renderStrum(); render(); });
+
+/* מעבר מצבים + גרירת כרטיסים על הווידאו */
+function setMode(m) {
+  S.mode = m; document.body.classList.toggle('speech', m === 'speech');
+  document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  render(); renderChords(); renderStrum();
+}
+document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+let gdrag = null;
+function hitGfx(p) { for (const k of ['strum', 'chord']) { const b = gfxBoxes[k]; if (b && p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return k; } return null; }
+pad.addEventListener('pointerdown', e => { if (S.mode !== 'speech') return; const p = canvasPt(e), k = hitGfx(p); if (!k) return; const pos = k === 'chord' ? S.chordPos : S.strumPos; gdrag = { k, id: e.pointerId, dx: p.x - pos.x, dy: p.y - pos.y }; try { pad.setPointerCapture(e.pointerId); } catch (_) {} e.stopImmediatePropagation(); }, true);
+pad.addEventListener('pointermove', e => { if (!gdrag || e.pointerId !== gdrag.id) return; e.stopImmediatePropagation(); const p = canvasPt(e), pos = gdrag.k === 'chord' ? S.chordPos : S.strumPos; pos.x = Math.max(0, Math.min(W, p.x - gdrag.dx)); pos.y = Math.max(0, Math.min(H, p.y - gdrag.dy)); if (vid.paused) render(); }, true);
+const gUp = e => { if (gdrag && e.pointerId === gdrag.id) { gdrag = null; save(); } };
+pad.addEventListener('pointerup', gUp, true); pad.addEventListener('pointercancel', gUp, true);
+
+Object.keys(S.shapes).forEach(k => { if (S.shapes[k] && S.shapes[k].img) delete S.shapes[k]; });
+
 setupDrop($('dropVideo'), $('inVideo'), onVideo);
 setupDrop($('dropGp'), $('inGp'), onGp);
 
 load();
 $('ver').textContent = VERSION;
 $('pps').value = S.pps; $('videoH').value = S.videoH; drawZones(); syncToggles();
+$('capo').value = S.capo; $('chSize').value = S.chordPos.w; $('stSize').value = S.strumPos.w;
+['song', 'artist', 'tuning'].forEach(id => $(id).closest('label').classList.add('tabonly'));
+$('pps').closest('label').classList.add('tabonly'); $('videoH').closest('label').classList.add('tabonly');
 applyTheme(); updateUI();
 document.fonts.ready.then(render);
 </script>
