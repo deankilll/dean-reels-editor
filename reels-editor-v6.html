@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v5</title>
+<title>עורך הרילס של דין · v6</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -102,22 +102,48 @@ input[type=range]::-moz-range-thumb { width:34px; height:34px; border-radius:50%
 #peek { position:fixed; left:8px; top:8px; width:150px; height:267px; border:2px solid var(--accent); border-radius:12px; overflow:hidden; display:none; z-index:30; pointer-events:none; box-shadow:0 6px 24px rgba(0,0,0,.5); background:#000; }
 #peek.bottom { top:auto; bottom:8px; }
 #peek canvas { width:100%; height:100%; display:block; }
-#settings { display:flex; flex-direction:column; gap:12px; border-top:1px solid var(--line); padding-top:12px; }
-#settings[hidden] { display:none; }
-#settingsBtn.on { border-color:var(--accent); }
+#settings { display:flex; flex-direction:column; gap:12px; }
+#gearBtn { position:absolute; left:12px; top:12px; width:42px; height:42px; border-radius:50%; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-size:22px; line-height:1; cursor:pointer; padding:0; }
+#gearBtn.on { border-color:var(--accent); color:var(--accent); }
+#sheet { position:fixed; left:0; right:0; bottom:0; max-height:55vh; overflow-y:auto; background:var(--panel); border-top:3px solid var(--accent); border-radius:18px 18px 0 0; z-index:40; padding:12px 14px 20px; box-shadow:0 -8px 30px rgba(0,0,0,.5); }
+#sheet[hidden] { display:none; }
+.sheet-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; font-size:18px; }
+#sheetClose, #fsClose { width:44px; height:44px; border-radius:50%; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-size:18px; cursor:pointer; padding:0; }
+@media (min-width: 900px) { #sheet { left:12px; right:auto; bottom:12px; width:380px; max-height:75vh; border:3px solid var(--accent); border-radius:18px; } }
+#fsBtn { position:absolute; top:8px; right:8px; z-index:3; width:40px; height:40px; border-radius:50%; border:2px solid rgba(255,255,255,.65); background:rgba(0,0,0,.55); color:#fff; font-size:20px; line-height:1; cursor:pointer; padding:0; }
+#fs { position:fixed; inset:0; background:#000; z-index:60; display:none; align-items:center; justify-content:center; }
+#fs.on { display:flex; }
+#fsBox { position:relative; height:min(100vh, 100vw * 16 / 9); aspect-ratio:9/16; overflow:hidden; --u:calc(min(100vw, 100vh * 9 / 19.5) / 100); }
+#fs.social #fsBox { height:min(100vh, 100vw * 19.5 / 9); aspect-ratio:9/19.5; }
+#fsCv { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+#fs.social #fsCv { object-fit:cover; }
+#fsUI { position:absolute; inset:0; pointer-events:none; display:none; }
+#fs.social #fsUI { display:block; }
+#fsClose { position:absolute; left:10px; top:10px; z-index:2; background:rgba(0,0,0,.55); color:#fff; border-color:rgba(255,255,255,.65); }
+.tt-top { position:absolute; top:calc(var(--u)*8); left:0; right:0; display:flex; justify-content:center; gap:calc(var(--u)*5); }
+.tt-top i { width:calc(var(--u)*17); height:calc(var(--u)*2.6); border-radius:99px; background:rgba(255,255,255,.4); }
+.tt-side { position:absolute; right:calc(var(--u)*2.5); bottom:calc(var(--u)*22); display:flex; flex-direction:column; align-items:center; gap:calc(var(--u)*2.4); }
+.tt-side span { width:calc(var(--u)*11); height:calc(var(--u)*11); border-radius:50%; border:calc(var(--u)*.5) solid rgba(255,255,255,.75); background:rgba(255,255,255,.14); }
+.tt-side span.disc { width:calc(var(--u)*10); height:calc(var(--u)*10); border-style:dashed; }
+.tt-side b { width:calc(var(--u)*6); height:calc(var(--u)*1.5); border-radius:99px; background:rgba(255,255,255,.45); margin-top:calc(var(--u)*-1.2); }
+.tt-cap { position:absolute; left:calc(var(--u)*3.5); bottom:calc(var(--u)*17); display:flex; flex-direction:column; gap:calc(var(--u)*2); }
+.tt-cap i { height:calc(var(--u)*2.2); border-radius:99px; background:rgba(255,255,255,.42); }
+.tt-nav { position:absolute; left:0; right:0; bottom:0; height:calc(var(--u)*13); background:rgba(0,0,0,.6); display:flex; justify-content:space-around; align-items:center; }
+.tt-nav span { width:calc(var(--u)*7); height:calc(var(--u)*7); border-radius:calc(var(--u)*1.6); border:calc(var(--u)*.5) solid rgba(255,255,255,.7); }
+.tt-nav span.plus { width:calc(var(--u)*11); }
 
 #stage { position:relative; width:min(400px, 100%, calc((100vh - 240px) * 9 / 16)); aspect-ratio:9/16; border-radius:18px; overflow:hidden; border:2px solid var(--line); background:#000; }
 #cv { width:100%; height:100%; display:block; }
 .ends { display:flex; justify-content:space-between; direction:ltr; font-size:12px; color:var(--muted); margin-top:-2px; }
-.seg, .seg2 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.seg, .seg2, .seg3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
 .seg2 { grid-template-columns:repeat(2,1fr); }
-.seg button, .seg2 button { min-height:44px; border-radius:10px; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-weight:700; cursor:pointer; padding:4px; }
+.seg button, .seg2 button, .seg3 button { min-height:44px; border-radius:10px; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-weight:700; cursor:pointer; padding:4px; }
 .tgs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .tg.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
 .hint { font-size:12px; color:var(--muted); text-align:center; margin-top:-4px; }
 #vidPad { position:absolute; left:0; right:0; top:0; height:52%; touch-action:none; cursor:grab; }
 #vidPad:active { cursor:grabbing; }
-.seg button.on, .seg2 button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
+.seg button.on, .seg2 button.on, .seg3 button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
 #zones { position:absolute; inset:0; pointer-events:none; display:none; }
 #zones.on { display:block; }
 #zones i { position:absolute; border:2px dashed; box-sizing:border-box; }
@@ -143,6 +169,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
 <body data-theme="dark">
 <header>
   <span class="ver" id="ver"></span>
+  <button id="gearBtn" aria-label="הגדרות">⚙</button>
   <h1>עורך הרילס של דין<span class="dot">.</span></h1>
   <div class="modes">
     <button class="mode on" data-mode="tab">🎸 טאבים</button>
@@ -186,7 +213,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
   </div>
 
   <div id="previewCol">
-    <div id="stage"><canvas id="cv" width="1080" height="1920"></canvas><div id="vidPad"></div><div id="zones"></div></div>
+    <div id="stage"><canvas id="cv" width="1080" height="1920"></canvas><div id="vidPad"></div><button id="fsBtn" aria-label="מסך מלא">⛶</button><div id="zones"></div></div>
     <div class="hint">גררו את הווידאו לשינוי מיקום · צבטו (או גלגלת) להגדלה והקטנה</div>
     <div class="player">
       <button class="btn" id="playBtn" aria-label="נגן">▶</button>
@@ -223,11 +250,15 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
         <button class="btn" id="resetCrop">↺ איפוס מיקום וגודל הווידאו</button>
         <label class="f">מהירות גלילת הטאב<input type="range" id="pps" min="200" max="800" step="20" value="420"></label>
         <label class="f">איזון מסך: וידאו ↔ טאב<input type="range" id="videoH" min="700" max="1250" step="10" value="1000"><span class="ends"><span>טאב גדול</span><span>וידאו גדול</span></span></label>
-        <div class="tgs">
-          <button class="btn" id="settingsBtn">⚙️ הגדרות</button>
-          <button class="btn tg" id="zonesBtn"></button>
-        </div>
-        <div id="settings" hidden>
+        <button class="btn tg" id="zonesBtn"></button>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>נוצר על ידי דין קילשטיין</footer>
+
+<div id="sheet" hidden><div class="sheet-head"><b>⚙️ הגדרות</b><button id="sheetClose" aria-label="סגירה">✕</button></div>
+        <div id="settings">
           <div class="themes">
             <button class="sw dark" data-theme="dark">שחור·צהוב</button>
             <button class="sw light" data-theme="light">לבן·אדום</button>
@@ -237,7 +268,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
             <button class="btn tg" id="blockBtn"></button>
           </div>
           <div class="f">סימון הצליל הנוכחי בטאב
-            <div class="seg2"><button data-mark="line">קו + עמודה</button><button data-mark="column">עמודה בלבד</button></div>
+            <div class="seg3"><button data-mark="both">עמודה + קו</button><button data-mark="column">עמודה בלבד</button><button data-mark="line">קו בלבד</button></div>
           </div>
           <div class="f">קצב פריימים בייצוא
             <div class="seg2"><button data-fps="30">30</button><button data-fps="60">60</button></div>
@@ -246,12 +277,16 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
             <div class="seg"><button data-plat="ig">אינסטגרם</button><button data-plat="tt">טיקטוק</button><button data-plat="both">שניהם</button></div>
           </div>
         </div>
-      </div>
-    </section>
+</div>
+<div id="fs"><div id="fsBox"><canvas id="fsCv" width="720" height="1280"></canvas>
+  <div id="fsUI">
+    <div class="tt-top"><i></i><i></i></div>
+    <div class="tt-side"><span></span><span></span><b></b><span></span><b></b><span></span><b></b><span></span><b></b><span class="disc"></span></div>
+    <div class="tt-cap"><i style="width:calc(var(--u)*26)"></i><i style="width:calc(var(--u)*58)"></i><i style="width:calc(var(--u)*44)"></i><i style="width:calc(var(--u)*34)"></i></div>
+    <div class="tt-nav"><span></span><span></span><span class="plus"></span><span></span><span></span></div>
   </div>
-</main>
-<footer>נוצר על ידי דין קילשטיין</footer>
-
+  <button id="fsClose" aria-label="סגירה">✕</button>
+</div></div>
 <div id="peek"><canvas id="peekCv" width="270" height="480"></canvas></div>
 <div id="modal"><div class="box">
   <h3 id="mTitle">מייצא…</h3>
@@ -270,7 +305,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           · וייבפורם/סנכרון · ציור הפריים · נגן · ייצוא (MediaRecorder → ffmpeg.wasm)
    מצבים: MODES.tab (שלב 1) · MODES.speech — שמור לשלב 2 (חיתוך שקטים + כתוביות), לא בנוי.
    ============================================================ */
-const VERSION = 'v5';
+const VERSION = 'v6';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -292,7 +327,7 @@ const STR = {
 /* ---------- מצב ---------- */
 const S = {
   theme: 'dark', pps: 420, endText: STR.endDefault, videoH: 1000, platform: 'both', social: false, fps: 60, showNames: true, showBlock: true,
-  zoom: 1, px: 0, py: 0, mark: 'line', manual: false,                         // מיקום וזום של הווידאו בחיתוך (נאפס בכל וידאו חדש)
+  zoom: 1, px: 0, py: 0, markStyle: 'both', manual: false,                         // מיקום וזום של הווידאו בחיתוך (נאפס בכל וידאו חדש)
   videoURL: null, videoName: '', audio: null, peaks: null, env: null,
   score: null, trackIdx: 0, timeline: null,      // timeline: {beats, bars, firstSec, lastSec, stringCount, tuningNames}
   offset: 0, offsetSet: false,                   // זמן בווידאו של הצליל הראשון
@@ -303,7 +338,7 @@ const MODES = {
   tab: { draw: (ctx, t) => { drawTab(ctx, t); drawCard(ctx, t); } },
   speech: null, // שלב 2: חיתוך שקטים לפי סף עוצמה + כתוביות עבריות (Whisper — רק אחרי אישור דין)
 };
-const PERSIST = ['theme', 'pps', 'endText', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'mark'];
+const PERSIST = ['theme', 'pps', 'endText', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle'];
 function save() { try { const o = {}; PERSIST.forEach(k => o[k] = S[k]); localStorage.setItem('deanReels', JSON.stringify(o)); } catch (e) {} }
 function load() { try { const o = JSON.parse(localStorage.getItem('deanReels') || '{}'); PERSIST.forEach(k => { if (o[k] != null) S[k] = o[k]; }); } catch (e) {} }
 
@@ -720,10 +755,9 @@ function drawTab(g, t) {
     const st = scoreTime(t), ci = curBeatIdx(st), pps = S.pps;
     const cur = ci >= 0 && st < tl.beats[ci].end + 0.05 ? ci : -1;
     const X = s => LY.cursorX + (s - st) * pps;
-    if (cur >= 0) {                                     // עמודה בהירה דרך הצליל הנוכחי
+    if (cur >= 0 && S.markStyle !== 'line') {           // עמודה בהירה דרך הצליל הנוכחי (לא במצב "קו בלבד")
       const xc = X(tl.beats[cur].start), top = (S.showNames ? LY.nameY - 30 * k : LY.str0 - 34 * k);
-      const col = S.mark === 'column', top2 = top - (col ? 6 * k : 0);
-      if (col) { g.strokeStyle = T.accent; g.lineWidth = 3; for (const nt of tl.beats[cur].notes) { g.beginPath(); g.moveTo(z.l, yOf(nt.str)); g.lineTo(z.r, yOf(nt.str)); g.stroke(); } }   // המיתר הנוכחי בצבע
+      const col = S.markStyle === 'column', top2 = top - (col ? 6 * k : 0);
       g.fillStyle = T.accent; g.globalAlpha = col ? 0.2 : 0.17; g.fillRect(xc - 38 * k, top2, 76 * k, yLast + (col ? 36 : 26) * k - top2); g.globalAlpha = 1;
     }
     g.strokeStyle = T.line; g.lineWidth = 4;
@@ -739,12 +773,12 @@ function drawTab(g, t) {
       g.font = `900 ${(isCur ? 40 : 34) * k}px Heebo, Arial`;
       if (!S.showNames) {} else if (isCur) {
         const tw = g.measureText(nm).width + 30 * k;
-        rr(g, x - tw / 2, LY.nameY - 27 * k, tw, 54 * k, (S.mark === 'column' ? 4 : 12) * k); g.fillStyle = T.accent; g.fill(); g.fillStyle = T.accentFg;
+        rr(g, x - tw / 2, LY.nameY - 27 * k, tw, 54 * k, (S.markStyle === 'column' ? 4 : 12) * k); g.fillStyle = T.accent; g.fill(); g.fillStyle = T.accentFg;
       } else g.fillStyle = T.fg;
       if (S.showNames) g.fillText(nm, x, LY.nameY + 2 * k);
       for (const nt of b.notes) {                       // מספרי שריג ישר על המיתר
         const y = yOf(nt.str), bx = noteBox(g, nt, fs);
-        if (isCur) { rr(g, x - bx.w / 2, y - bx.h / 2, bx.w, bx.h, (S.mark === 'column' ? 4 : 10) * k); g.fillStyle = T.accent; g.fill(); g.fillStyle = T.accentFg; }
+        if (isCur) { rr(g, x - bx.w / 2, y - bx.h / 2, bx.w, bx.h, (S.markStyle === 'column' ? 4 : 10) * k); g.fillStyle = T.accent; g.fill(); g.fillStyle = T.accentFg; }
         else { g.fillStyle = T.bg; g.fillRect(x - bx.w / 2, y - bx.h * 0.45, bx.w, bx.h * 0.9); g.fillStyle = T.fg; }
         g.fillText(bx.lbl, x, y + 2 * k);
       }
@@ -784,8 +818,8 @@ function drawTab(g, t) {
   const names = tl ? tl.tuningNames : ['e', 'B', 'G', 'D', 'A', 'E'];
   g.font = `700 ${30 * k}px Heebo, Arial`; g.fillStyle = T.muted; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
   names.forEach((nm, i) => g.fillText(nm, z.l + 40 * k, yOf(i + 1)));
-  if (S.mark !== 'column') g.fillStyle = T.accent, g.globalAlpha = 0.5;
-  const cy0 = S.showNames ? LY.nameY + 30 * k : LY.str0 - 24 * k; if (S.mark !== 'column') g.fillRect(LY.cursorX - 1.5, cy0, 3, yLast + 8 * k - cy0);   // סמן דק קבוע
+  g.fillStyle = T.accent; g.globalAlpha = 0.5;
+  const cy0 = S.showNames ? LY.nameY + 30 * k : LY.str0 - 24 * k; if (S.markStyle !== 'column') g.fillRect(LY.cursorX - 1.5, cy0, 3, yLast + 8 * k - cy0);   // סמן דק קבוע
   g.globalAlpha = 1; g.restore();
 }
 function drawCard(g, t) {
@@ -1023,13 +1057,13 @@ function drawZones() {
 }
 document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => { S.platform = b.dataset.plat; if (!S.social) S.social = true; save(); drawZones(); }));
 document.querySelectorAll('[data-fps]').forEach(b => b.addEventListener('click', () => { S.fps = +b.dataset.fps; save(); syncToggles(); }));
-document.querySelectorAll('[data-mark]').forEach(b => b.addEventListener('click', () => { S.mark = b.dataset.mark; save(); syncToggles(); render(); }));
+document.querySelectorAll('[data-mark]').forEach(b => b.addEventListener('click', () => { S.markStyle = b.dataset.mark; save(); syncToggles(); render(); }));
 function syncToggles() {
   const set = (id, on, label) => { $(id).classList.toggle('on', on); $(id).textContent = `${label}: ${on ? 'פעיל' : 'כבוי'}`; };
   set('namesBtn', S.showNames, 'שמות תווים מעל הטאב'); set('blockBtn', S.showBlock, 'התו הגדול בכרטיס');
   set('zonesBtn', S.social, '📱 סושיאל');
   document.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('on', +b.dataset.fps === S.fps));
-  document.querySelectorAll('[data-mark]').forEach(b => b.classList.toggle('on', b.dataset.mark === S.mark));
+  document.querySelectorAll('[data-mark]').forEach(b => b.classList.toggle('on', b.dataset.mark === S.markStyle));
   $('syncCard').classList.toggle('manual', S.manual); $('manualBtn').classList.toggle('on', S.manual);
   $('manualBtn').textContent = S.manual ? '🔓 עריכה ידנית פעילה · לחצו לנעילה' : '🔒 נעול · לחצו לעריכה ידנית';
   $('wlabel').textContent = S.manual ? 'גררו את הסמן לצליל הראשון' : 'הסנכרון נעול. הכפתורים והזיהוי האוטומטי פועלים';
@@ -1045,21 +1079,46 @@ mqWide.addEventListener('change', placeTools); placeTools();
 $('zonesBtn').addEventListener('click', () => { S.social = !S.social; save(); drawZones(); });
 $('tuning').addEventListener('input', () => render());
 $('manualBtn').addEventListener('click', () => { S.manual = !S.manual; syncToggles(); drawWaves(); });
-$('settingsBtn').addEventListener('click', () => { const st = $('settings'); st.hidden = !st.hidden; $('settingsBtn').classList.toggle('on', !st.hidden); });
 
 /* ---------- תצוגה מקדימה צפה: רואים את הסרטון בזמן שמזיזים מחוון או מתג ---------- */
+const sheetEl = $('sheet'), sheetOpen = () => !sheetEl.hidden;
 const peekEl = $('peek'), pctx = $('peekCv').getContext('2d'); let peekOn = false, peekTimer = 0;
-function stageVisible() { const r = $('stage').getBoundingClientRect(); return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height > 0.7; }
-function drawPeek() { if (peekOn) pctx.drawImage(cv, 0, 0, 270, 480); }
+function stageVisible() { if (sheetOpen() && innerWidth < 900) return false; const r = $('stage').getBoundingClientRect(); return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height > 0.7; }
+function drawPeek() { if (peekOn) pctx.drawImage(cv, 0, 0, 270, 480); if (fsOn) fctx.drawImage(cv, 0, 0, 720, 1280); }
 function peekHide() { clearTimeout(peekTimer); peekOn = false; peekEl.style.display = 'none'; }
 function peekShow(anchor, ms) {
   clearTimeout(peekTimer); if (stageVisible()) return;
-  peekEl.className = anchor.getBoundingClientRect().top < 330 ? 'bottom' : '';      // לא מכסים את המחוון עצמו
+  peekEl.className = !sheetOpen() && anchor.getBoundingClientRect().top < 330 ? 'bottom' : '';      // לא מכסים את המחוון עצמו
   peekEl.style.display = 'block'; peekOn = true; drawPeek(); setTimeout(drawPeek, 60);
   if (ms) peekTimer = setTimeout(peekHide, ms);
 }
 ['pps', 'videoH'].forEach(id => { const el = $(id); el.addEventListener('pointerdown', () => peekShow(el)); ['pointerup', 'pointercancel', 'change'].forEach(ev => el.addEventListener(ev, peekHide)); });
-document.querySelectorAll('#settings button, #zonesBtn, #resetCrop').forEach(b => b.addEventListener('click', () => peekShow(b, 2500)));
+document.querySelectorAll('#settings button, #zonesBtn, #resetCrop').forEach(b => b.addEventListener('click', () => { if (!sheetOpen()) peekShow(b, 2500); }));
+
+function setSheet(on) {
+  sheetEl.hidden = !on; $('gearBtn').classList.toggle('on', on);
+  if (on) peekShow(sheetEl, 0); else peekHide();
+}
+$('gearBtn').addEventListener('click', () => setSheet(!sheetOpen()));
+$('sheetClose').addEventListener('click', () => setSheet(false));
+
+/* ---------- מסך מלא: הרילס כמו בטלפון. עם מצב סושיאל: סימוני טיקטוק ריקים בלבד ---------- */
+const fsEl = $('fs'), fctx = $('fsCv').getContext('2d'); let fsOn = false;
+function openFs() {
+  fsOn = true; fsEl.classList.add('on'); fsEl.classList.toggle('social', !!S.social);
+  try { const r = fsEl.requestFullscreen && fsEl.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+  if (vid.src && vid.paused) vid.play().catch(() => {});
+  render();
+}
+function closeFs() {
+  if (!fsOn) return; fsOn = false; fsEl.classList.remove('on'); vid.pause();
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+$('fsBtn').addEventListener('click', openFs);
+$('fsClose').addEventListener('click', e => { e.stopPropagation(); closeFs(); });
+fsEl.addEventListener('click', () => { if (vid.src) vid.paused ? vid.play().catch(() => {}) : vid.pause(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) closeFs(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFs(); });
 
 /* ---------- גרירה וצביטה על הווידאו ---------- */
 const pad = $('vidPad'), ptrs = new Map();
@@ -1091,7 +1150,7 @@ $('endText').addEventListener('input', e => { S.endText = e.target.value; save()
 ['song', 'artist', 'title'].forEach(id => $(id).addEventListener('input', () => render()));
 function updateUI() {
   $('exportBtn').disabled = !vid.src || S.exporting;
-  document.querySelectorAll('#controls button, #controls input, #controls select, #controls textarea, #vidTools button, #vidTools input').forEach(el => el.disabled = S.exporting);
+  document.querySelectorAll('#controls button, #controls input, #controls select, #controls textarea, #vidTools button, #vidTools input, #sheet button, #fsBtn').forEach(el => el.disabled = S.exporting);
 }
 setupDrop($('dropVideo'), $('inVideo'), onVideo);
 setupDrop($('dropGp'), $('inGp'), onGp);
