@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v12</title>
+<title>עורך הרילס של דין · v13</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -308,7 +308,9 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
         <div class="info" id="trimInfo"></div>
         <div class="row2"><button class="btn" id="inBtn">⇤ התחלה כאן</button><button class="btn" id="outBtn">סוף כאן ⇥</button></div>
         <button class="btn" id="trimReset">↺ בלי חיתוך</button>
-        <label class="f"><span id="gainLbl"></span><input type="range" id="gain" dir="ltr" min="-12" max="12" step="1" value="0"><span class="ends"><span>-12dB</span><span>0</span><span>+12dB</span></span></label>
+        <label class="f"><span id="gainLbl"></span><input type="range" id="gain" dir="ltr" min="-12" max="12" step="0.1" value="0"><span class="ends"><span>-12dB</span><span>0</span><span>+12dB</span></span></label>
+        <button class="btn" id="normBtn">🎚️ נרמל ל-14- LUFS (רמת אינסטגרם וטיקטוק)</button>
+        <div class="info" id="lufsInfo"></div>
         <div class="warnline" id="clipWarn" hidden></div>
       </div>
     </section>
@@ -364,7 +366,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           · וייבפורם/סנכרון · ציור הפריים · נגן · ייצוא (MediaRecorder → ffmpeg.wasm)
    מצבים: MODES.tab (שלב 1) · MODES.speech — שמור לשלב 2 (חיתוך שקטים + כתוביות), לא בנוי.
    ============================================================ */
-const VERSION = 'v12';
+const VERSION = 'v13';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -377,7 +379,7 @@ const STR = {
   ready: 'מוכנים?',
   exporting: 'מקליט את הרילס…', exportedWarn: '⚠️ נראה שזה רילס שכבר יוצא מהעורך (עם טאבים). בחרו את ההקלטה המקורית מהמצלמה.',
   trim: (a, b, len) => `קטע: ${a} – ${b} · ${len.toFixed(1)} שנ׳`,
-  gain: db => `עוצמת קול: \u2066${db > 0 ? '+' : ''}${db} dB\u2069`, clip: db => `⚠️ חזק מדי: הקול ייחתך (clipping). עד \u2066${db > 0 ? '+' : ''}${db} dB\u2069 זה בטוח.`, rendering: 'מרנדר את הרילס פריים אחרי פריים…', shareFail: 'השיתוף נכשל', exportKeep: 'השאירו את הלשונית פתוחה וגלויה עד הסוף',
+  gain: db => `עוצמת קול: \u2066${db > 0 ? '+' : ''}${Math.round(db * 10) / 10} dB\u2069`, clip: db => `⚠️ חזק מדי: הקול ייחתך (clipping). עד \u2066${db > 0 ? '+' : ''}${db} dB\u2069 זה בטוח.`, rendering: 'מרנדר את הרילס פריים אחרי פריים…', shareFail: 'השיתוף נכשל', exportKeep: 'השאירו את הלשונית פתוחה וגלויה עד הסוף',
   converting: 'ממיר ל-MP4…', convertLoad: 'טוען ממיר (פעם ראשונה לוקח רגע)…',
   done: 'מוכן!', failed: 'הייצוא נכשל', cancel: 'ביטול', close: 'סגירה',
   sec: 'ש׳',
@@ -984,16 +986,48 @@ function trimPeak() {                                 // השיא בקטע הח�
   for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = a0; i < a1; i++) { const v = d[i] < 0 ? -d[i] : d[i]; if (v > p) p = v; } }
   peakCache = { key, p }; return p;
 }
+/* עוצמה נמדדת לפי EBU R128 / BS.1770: סינון K, בלוקים של 400ms, שערים -70 ו-10- LU */
+function kFilters(fs) {
+  const sh = (() => { const f0 = 1681.974450955533, G = 3.999843853973347, Q = 0.7071752369554196, K = Math.tan(Math.PI * f0 / fs), Vh = Math.pow(10, G / 20), Vb = Math.pow(Vh, 0.4996667741545416), a0 = 1 + K / Q + K * K;
+    return { b: [(Vh + Vb * K / Q + K * K) / a0, 2 * (K * K - Vh) / a0, (Vh - Vb * K / Q + K * K) / a0], a: [2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0] }; })();
+  const hp = (() => { const f0 = 38.13547087602444, Q = 0.5003270373238773, K = Math.tan(Math.PI * f0 / fs), a0 = 1 + K / Q + K * K; return { b: [1, -2, 1], a: [2 * (K * K - 1) / a0, (1 - K / Q + K * K) / a0] }; })();
+  return [sh, hp];
+}
+let lufsCache = null;
+function measureLUFS(buf, t0, t1) {
+  const key = t0 + '|' + t1 + '|' + buf.length; if (lufsCache && lufsCache.key === key) return lufsCache.v;
+  const fs = buf.sampleRate, a0 = Math.floor(t0 * fs), a1 = Math.min(buf.length, Math.ceil(t1 * fs)), n = a1 - a0, flt = kFilters(fs), chs = Math.min(2, buf.numberOfChannels);
+  const blk = Math.round(0.4 * fs), step = Math.round(0.1 * fs), nb = n >= blk ? Math.floor((n - blk) / step) + 1 : 0, ms = [];
+  const cum = [];
+  for (let c = 0; c < chs; c++) {
+    const x = buf.getChannelData(c), sq = new Float64Array(n + 1);
+    let z = flt.map(() => [0, 0]);
+    for (let i = 0; i < n; i++) { let v = x[a0 + i]; flt.forEach((f, k) => { const y = f.b[0] * v + z[k][0]; z[k][0] = f.b[1] * v - f.a[0] * y + z[k][1]; z[k][1] = f.b[2] * v - f.a[1] * y; v = y; }); sq[i + 1] = sq[i] + v * v; }
+    cum.push(sq);
+  }
+  for (let j = 0; j < nb; j++) { let m = 0; for (let c = 0; c < chs; c++) m += (cum[c][j * step + blk] - cum[c][j * step]) / blk; ms.push(m); }
+  const L = m => -0.691 + 10 * Math.log10(m), abs = ms.filter(m => L(m) > -70);
+  let v = -Infinity; if (abs.length) { const rel = L(abs.reduce((a, b) => a + b, 0) / abs.length) - 10, g = abs.filter(m => L(m) > rel); if (g.length) v = L(g.reduce((a, b) => a + b, 0) / g.length); }
+  lufsCache = { key, v }; return v;
+}
 function syncEdit() {
   $('trimInfo').textContent = vid.duration ? STR.trim(fmt1(tIn()), fmt1(tOut()), tOut() - tIn()) : '';
   const db = S.gainDb || 0; $('gain').value = db; $('gainLbl').textContent = STR.gain(db);
   const pk = trimPeak(), safe = pk > 0 ? Math.floor(-20 * Math.log10(pk)) : 12, w = $('clipWarn');
   w.hidden = !(pk > 0 && pk * Math.pow(10, db / 20) > 1.0001); w.textContent = STR.clip(Math.min(12, safe));
+  if (S.audio && vid.duration) { const l = measureLUFS(S.audio, tIn(), tOut()); $('lufsInfo').textContent = isFinite(l) ? `עוצמה נמדדת: \u2066${l.toFixed(1)} LUFS\u2069 · אחרי ההגברה: \u2066${(l + db).toFixed(1)} LUFS\u2069` : ''; } else $('lufsInfo').textContent = '';
   if (audioGraph) audioGraph.vol.gain.value = Math.pow(10, db / 20);
 }
 $('inBtn').addEventListener('click', () => { const t = vid.currentTime; S.tIn = Math.min(t, tOut() - 0.5); syncEdit(); });
 $('outBtn').addEventListener('click', () => { const t = vid.currentTime; S.tOut = Math.max(t, tIn() + 0.5); syncEdit(); });
 $('trimReset').addEventListener('click', () => { S.tIn = 0; S.tOut = null; syncEdit(); });
+$('normBtn').addEventListener('click', () => {
+  if (!S.audio) return; const l = measureLUFS(S.audio, tIn(), tOut()); if (!isFinite(l)) { $('lufsInfo').textContent = 'הקטע שקט מדי למדידה'; return; }
+  const pk = trimPeak(), need = -14 - l, cap = pk > 0 ? -1 - 20 * Math.log10(pk) : 12;      // שיא דגימה לא יעבור 1- dBFS
+  let g = Math.max(-12, Math.min(12, need)), note = '';
+  if (g > cap) { g = cap; note = ` · הוגבל כדי שהקול לא ייחתך (יעד 14- LUFS לא הושג)`; } else if (need > 12 || need < -12) note = ' · מעבר לטווח המחוון';
+  S.gainDb = Math.round(g * 10) / 10; if (S.gainDb) ensureGraph(); syncEdit(); $('lufsInfo').textContent += note;
+});
 $('gain').addEventListener('input', e => { S.gainDb = +e.target.value; if (S.gainDb && vid.src) ensureGraph(); syncEdit(); });
 // גרף אודיו: נוצר רק כשצריך (הגברה/ייצוא בזמן אמת). שימו לב: באייפון במצב שקט WebAudio מושתק
 function ensureGraph() {
