@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v15</title>
+<title>עורך הרילס של דין · v16</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -239,6 +239,11 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           <label class="f">אמן / להקה<input type="text" id="artist"></label>
         </div>
         <label class="f">כיוון גיטרה (מופיע על הווידאו, אפשר למחוק)<input type="text" id="tuning" placeholder="למשל: Drop D"></label>
+        <div class="f">תיבת בקשה: צילום מסך של התגובה או ההודעה (לא חובה)
+          <div class="row2"><button class="btn" id="reqBtn">🖼️ העלאת צילום מסך</button><button class="btn" id="reqClear" disabled>הסרה</button></div>
+          <div class="hint" id="reqInfo">בלי קובץ, התיבה לא מופיעה</div>
+        </div>
+        <input type="file" id="inReq" accept="image/*" hidden>
         <label class="f">כותרת פתיחה (לא חובה)<input type="text" id="title" placeholder="למשל: הריף שכולם רוצים לנגן"></label>
       </div>
     </section>
@@ -373,7 +378,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
             <div class="seg2"><button data-fps="30">30</button><button data-fps="60">60</button></div>
           </div>
           <div class="f">עיצוב טאבים
-            <div class="seg2"><button data-style="focus">חדש · ממוקד</button><button data-style="classic">קלאסי · v14</button></div>
+            <div class="seg2"><button data-style="split">חדש · מסך מפוצל</button><button data-style="classic">קלאסי · v14</button></div>
           </div>
           <details id="cfgBox"><summary>🎛️ עיצוב מתקדם (גדלים, מיקומים, כותרת, תיבת תו, אזורי בטיחות)</summary>
             <textarea id="cfgTxt" dir="ltr" rows="12" spellcheck="false"></textarea>
@@ -428,55 +433,71 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
    מידות בפיקסלים של פריים 1080×1920. שמות הצבעים: hex כמו '#CD232D', או null = לפי ערכת הצבע (שחור/לבן).
    ========================================================================================== */
 const REELS_CONFIG = {
-  style: 'focus',                 // 'focus' = העיצוב החדש (וידאו במסך מלא, טאב גדול על רקע כהה) · 'classic' = העיצוב של v14
+  style: 'split',                 // 'split' = מסך מפוצל (נגינה למעלה נקייה, פאנל טאב למטה) · 'classic' = העיצוב של v14
 
-  /* 1. טאב גדול ומרכזי */
-  tab: {
-    height: 520,                  // גובה לוח הטאב (גודל)
-    widthPct: 0.8,                // רוחב הלוח מתוך רוחב הפריים (מוגבל לאזור הבטוח)
-    centerY: 1295,                // מיקום אנכי של מרכז הלוח (0 למעלה, 1920 למטה)
-    centerX: null,                // null = מרכז האזור הבטוח
-    fontScale: 1.3,               // גודל המספרים והסימנים בתוך הטאב
-    cursorPct: 0.33,              // מיקום המחוון לרוחב הלוח (0 שמאל, 1 ימין)
+  /* חלוקת המסך */
+  split: {
+    ratio: 0.667,                 // חלק הנגינה מתוך האזור שמעל כיתוב האפליקציה (0.667 = שני שליש נגינה, שליש פאנל)
+    lineColor: null,              // צבע קו הגבול (null = אדום הערכה)
+    lineWidth: 6,                 // עובי קו הגבול
   },
-  /* המחוון על התו הנוכחי: האלמנט הכי בולט */
+  /* פאנל הטאב */
+  panel: {
+    color: '#0d0d0f',             // צבע הרקע (null = לפי ערכת הצבע)
+    opacity: 1,                   // אטימות הרקע (0 שקוף, 1 אטום)
+    headerH: 104,                 // גובה שורת הכותרת בראש הפאנל (תיבת התו והשריג, תיבת השיר)
+  },
+  tab: {
+    widthPct: 1,                  // רוחב הטאב מתוך האזור הבטוח
+    fontScale: 1.2,               // גודל המספרים והסימנים בתוך הטאב
+    stringsPct: 0.64,             // כמה מגובה הטאב תופסים המיתרים (המרווח בין מיתרים)
+    cursorPct: 0.33,              // מיקום המחוון לרוחב הטאב (0 שמאל, 1 ימין)
+  },
+  /* המחוון האדום על התו הנוכחי: האלמנט הבולט ביותר */
   marker: {
     color: null,                  // null = האדום של ערכת הצבע
     width: 10,                    // עובי הקו האנכי הקבוע
     glow: 26,                     // עוצמת הזוהר (0 = בלי)
-    curScale: 1.25,               // הגדלה של התו הנוכחי לעומת האחרים
+    curScale: 1.15,               // הגדלה של התו הנוכחי לעומת האחרים
     columnAlpha: 0.32,            // שקיפות העמודה מאחורי התו הנוכחי
   },
-  /* 4. רקע הטאב וצבעים */
-  backdrop: { color: null, opacity: 0.82, radius: 30 },      // opacity: 0 שקוף, 1 אטום
-  colors: { text: null, lines: null, muted: null },           // צבע הטקסט, קווי המיתרים, טקסט משני
+  colors: { text: null, lines: null, muted: null },           // null = לבן על הפאנל הכהה
 
-  /* 2. תיבת תו ושריג */
+  /* תיבת תו ושריג (בעברית), קטנה ושקטה */
   chip: {
-    enabled: true,                // מתג נוסף באפליקציה: "תיבת תו ושריג"
+    enabled: true,
     mode: 'always',               // 'always' = קבועה · 'onChange' = רק כשהתו משתנה, ודועכת
-    fadeSec: 0.6,                 // משך הדעיכה (מצב onChange)
-    holdSec: 0.3,                 // כמה זמן היא נשארת מלאה לפני הדעיכה
-    pos: 'top-left',              // 'top-left' · 'top-right' · 'above-tab-left' · 'above-tab-right'
-    scale: 1,                     // גודל התיבה (1 = 380×150)
-    width: 380, height: 150,
-    opacity: 0.7,                 // אטימות הרקע של התיבה (ניגודיות ≈7:1 גם על רקע לבן; השקט בא מהגודל והמיקום)
+    fadeSec: 0.6, holdSec: 0.3,   // דעיכה והשהיה (מצב onChange)
+    slot: 'panel-left',           // 'panel-left' · 'panel-right' · 'video-top-left' · 'video-top-right'
+    scale: 1, width: 420, height: 72,
+    bg: '#1c1c21',
   },
 
-  /* 3. כותרת שיר ואמן */
+  /* שם השיר והאמן */
   title: {
-    bigSec: 1.5,                  // כמה זמן הכותרת הגדולה בתחילת הרילס
-    bigFont: 120,                 // גודל שם השיר בכותרת הגדולה
-    bigY: 690,                    // מרכז הכותרת הגדולה
-    scrim: 0.5,                   // החשכת הפריים מאחוריה (0 = בלי)
-    after: 'shrink',              // אחרי הפתיחה: 'shrink' = מתכווצת לפינה ונשארת · 'hide' = נעלמת · 'small' = מוחלפת בתווית קטנה בפינה
-    transitionSec: 0.45,          // משך המעבר
-    smallPos: 'top-right',        // 'top-right' · 'top-left'
-    smallFont: 58,                // גודל שם השיר בגרסה הקטנה
-    smallMaxW: 420,               // רוחב מקסימלי לגרסה הקטנה
+    animate: true,                // true = גדול בהתחלה ואז נע ומתכווץ לתיבה · false = קטן בתיבה מהפריים הראשון
+    bigFont: 110,                 // גודל התחלתי
+    bigY: 330,                    // מרכז אנכי של הכותרת הגדולה (בחלק העליון, מתחת לאזור הכותרת של האפליקציה)
+    holdSec: 1.0,                 // כמה זמן נשארת גדולה לפני שמתחילה לנוע
+    animSec: 0.6,                 // משך המעבר מגדול לקטן
+    boxSlot: 'panel-right',       // היכן התיבה הסופית: 'panel-right' · 'panel-left' · 'video-top-left' · 'video-top-right'
+    boxWidth: 400, boxHeight: 96, // גודל התיבה הסופית
+    boxFont: 46,                  // גודל שם השיר בתיבה (לא קטן מהמינימום)
+    boxBg: '#1c1c21',
   },
 
-  /* 5. אזורי בטיחות (מלבני הממשק של האפליקציות, בפיקסלים) */
+  /* תיבת בקשה (צילום מסך). מופיעה רק אם הועלה קובץ */
+  request: {
+    enabled: true,
+    slot: 'video-top-left',       // 'video-top-left' · 'video-top-right' · 'panel-left' · 'panel-right'
+    width: 520, maxH: 340,        // התמונה מוקטנת כך שתיכנס בתיבה הזו
+    showMode: 'start',            // 'start' = בתחילת הסרטון, למשך showSec · 'always' = לכל האורך
+    showSec: 5,                   // משך התצוגה (מצב start)
+    startAfterTitle: true,        // מתחילה אחרי שהכותרת הגדולה סיימה לנוע, כדי לא להתנגש בה
+    fadeSec: 0.3, radius: 22,
+  },
+
+  /* אזורי בטיחות (מלבני הממשק של האפליקציות, בפיקסלים) */
   safe: {
     left: 48,                     // שוליים בצד שמאל
     pad: 10,                      // מרווח נוסף מהאזורים המכוסים
@@ -486,10 +507,10 @@ const REELS_CONFIG = {
     },
   },
 
-  /* 6. קריאות בטלפון */
+  /* קריאות בטלפון */
   text: {
-    minFontPct: 0.04,             // גודל הפונט המינימלי באחוז מרוחב הפריים (0.04 = 43px; בטלפון ≈ 15pt)
-    outline: true,                // מסגרת שחורה לטקסט שעל הווידאו (כותרת)
+    minFontPct: 0.04,             // גודל פונט מינימלי באחוז מרוחב הפריים (0.04 = 43px; בטלפון ≈ 15pt)
+    outline: true,                // מסגרת שחורה לכותרת הגדולה שעל הווידאו
   },
 };
 const mergeCfg = (a, b) => { for (const k in b) { if (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object') mergeCfg(a[k], b[k]); else a[k] = b[k]; } return a; };
@@ -505,7 +526,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v15';
+const VERSION = 'v16';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -536,7 +557,7 @@ const S = {
   mode: 'tab',
 };
 const MODES = {
-  tab: { draw: (ctx, t) => { if (LY.focus) { drawTab(ctx, t); drawChip(ctx, t); drawIntro(ctx, t - tIn()); } else { drawTab(ctx, t); drawCard(ctx, t); } } },
+  tab: { draw: (ctx, t) => { if (LY.focus) { drawPanelBg(ctx); drawTab(ctx, t); drawTuningFocus(ctx); drawChip(ctx, t); drawRequest(ctx, t - tIn()); drawIntro(ctx, t - tIn()); } else { drawTab(ctx, t); drawCard(ctx, t); } } },
   speech: null, // שלב 2: חיתוך שקטים לפי סף עוצמה + כתוביות עבריות (Whisper — רק אחרי אישור דין)
 };
 const PERSIST = ['theme', 'pps', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle'];
@@ -561,16 +582,19 @@ function safeBox() {                                                   // האז
   const zs = (S.platform === 'both' ? ['ig', 'tt'] : [S.platform]).map(p => CFG.safe.zones[p] || CFG.safe.zones.ig), pd = CFG.safe.pad;
   return { l: CFG.safe.left, r: W - Math.max(...zs.map(z => z.right)) - 0, t: Math.max(...zs.map(z => z.top)) + pd, b: H - Math.max(...zs.map(z => z.bottom)) - pd };
 }
-function layoutFocus() {                                               // עיצוב חדש: וידאו במסך מלא, לוח טאב גדול בתחתית-אמצע
-  const sb = safeBox(), T = CFG.tab, pw = Math.min(T.widthPct * W, sb.r - sb.l), ph = T.height;
-  const cx = T.centerX != null ? T.centerX : (sb.l + sb.r) / 2;
-  const py = Math.max(sb.t, Math.min(sb.b - ph, T.centerY - ph / 2)), px = Math.max(sb.l, Math.min(sb.r - pw, cx - pw / 2));
-  return { focus: true, z: zone(), k: T.fontScale, videoH: H, nameY: py + ph * 0.085, str0: py + ph * 0.28, strSpan: ph * 0.58,
-    cursorX: px + T.cursorPct * pw, cardTop: py + ph, cardBot: py + ph, panel: { x: px, y: py, w: pw, h: ph }, sb };
+function layoutFocus() {                                               // מסך מפוצל: וידאו למעלה (נקי), פאנל טאב למטה שנגמר מעל כיתוב האפליקציה
+  const sb = safeBox(), SP = CFG.split, PN = CFG.panel, T = CFG.tab, lw = SP.lineWidth;
+  const splitY = Math.round(Math.max(600, Math.min(sb.b - 340, sb.b * SP.ratio)));
+  const hdr = { x: sb.l, y: splitY + lw, w: sb.r - sb.l, h: PN.headerH };
+  const cTop = hdr.y + hdr.h, cBot = sb.b, cH = cBot - cTop;
+  const cw = Math.min(T.widthPct * (sb.r - sb.l), sb.r - sb.l), cx0 = sb.l + (sb.r - sb.l - cw) / 2, span = T.stringsPct * cH;
+  const k = Math.min(T.fontScale, span / 5 / 40);
+  return { focus: true, z: zone(), k, videoH: splitY, splitY, nameY: cTop + cH * 0.085, str0: cTop + cH * 0.27, strSpan: span,
+    cursorX: cx0 + T.cursorPct * cw, cardTop: cBot, cardBot: cBot, panel: { x: cx0, y: cTop, w: cw, h: cH }, hdr, sb };
 }
 function layout() {                                                    // ברירת מחדל (וידאו 1000) = המידות של v1
   if (S.mode === 'speech') return { z: zone(), k: 1, videoH: H, nameY: 0, str0: 0, strSpan: 0, cursorX: 330, cardTop: 0, cardBot: 0 };
-  if (CFG.style === 'focus') return layoutFocus();
+  if (CFG.style !== 'classic') return layoutFocus();
   const z = zone(), vh = Math.max(600, Math.min(S.videoH, z.b - 330)), R = z.b - vh;
   const k = Math.max(0.6, Math.min(1.25, R / 690)), cardH = Math.round(R * 0.413);
   const str0 = vh + R * (S.showNames ? 0.162 : 0.10), span = R * (S.showNames ? 0.319 : 0.38);
@@ -909,7 +933,7 @@ function drawVideo(g) {
     g.restore();
   }
   if (S.mode !== 'tab') return;
-  if (LY.focus) { drawTuningFocus(g); return; }
+  if (LY.focus) return;
   g.fillStyle = T.accent; g.fillRect(0, LY.videoH - 6, W, 6);
   const tun = $('tuning').value.trim();                                   // תווית כיוון הגיטרה
   if (tun) {
@@ -964,29 +988,42 @@ function vibWave(g, x, y, bx, wide, col, k) {           // ויברטו: קו ג
   g.stroke();
 }
 
-/* ================= עיצוב חדש (style:'focus'): צבעים, מחוון, תיבת תו, כותרת פתיחה, אזורי בטיחות ================= */
+/* ================= מסך מפוצל (style:'split'): פאנל, מחוון, תיבת תו, כותרת, בקשה, אזורי בטיחות ================= */
 function focusColors(T) {
-  const c = CFG.colors, fg = c.text || T.fg, bd = CFG.backdrop.color || T.bg;
-  return { fg, mask: rgba(bd, Math.min(1, CFG.backdrop.opacity + 0.12)), line: c.lines || rgba(fg, 0.42), muted: c.muted || rgba(fg, 0.78), mark: CFG.marker.color || T.accent };
+  const c = CFG.colors, pc = CFG.panel.color || T.bg, fg = c.text || (CFG.panel.color ? '#ffffff' : T.fg);
+  return { fg, mask: rgba(pc, 1), line: c.lines || rgba(fg, 0.42), muted: c.muted || rgba(fg, 0.78), mark: CFG.marker.color || T.accent, panel: pc };
+}
+function drawPanelBg(g) {                                              // רקע הפאנל מהגבול ועד תחתית הפריים, וקו גבול נקי
+  const T = th(), P = CFG.panel, SP = CFG.split;
+  g.fillStyle = rgba(P.color || T.bg, P.opacity); g.fillRect(0, LY.splitY, W, H - LY.splitY);
+  g.fillStyle = SP.lineColor || T.accent; g.fillRect(0, LY.splitY, W, SP.lineWidth);
 }
 function drawMarkerLine(g, col, y1, y2) {                              // המחוון: קו אנכי עבה וזוהר על התו הנוכחי, האלמנט הבולט ביותר
   const M = CFG.marker; g.save(); g.fillStyle = col; g.globalAlpha = 1;
   if (M.glow) { g.shadowColor = col; g.shadowBlur = M.glow; }
   rr(g, LY.cursorX - M.width / 2, y1, M.width, y2 - y1, M.width / 2); g.fill(); g.restore();
 }
+function slotRect(slot, w, h) {                                        // מיקומים קבועים: שורת הכותרת של הפאנל, או פינות החלק העליון (מתחת לאזור הכותרת של האפליקציה)
+  const sb = LY.sb, H0 = LY.hdr, top = Math.min(sb.t, LY.splitY - h - 12);
+  switch (slot) {
+    case 'panel-right': return { x: H0.x + H0.w - w, y: H0.y + (H0.h - h) / 2, w, h };
+    case 'video-top-left': return { x: sb.l, y: top, w, h };
+    case 'video-top-right': return { x: sb.r - w, y: top, w, h };
+    default: return { x: H0.x, y: H0.y + (H0.h - h) / 2, w, h };
+  }
+}
+function tuningRect(g) {
+  const tun = $('tuning').value.trim(); if (!tun) return null; const mf = minFont(), txt = 'כיוון: ' + tun;
+  g.save(); g.font = `900 ${mf}px Heebo, Arial`; const w = g.measureText(txt).width + 40; g.restore(); const h = mf + 12;
+  return { txt, x: LY.panel.x, y: LY.nameY - h / 2, w, h };   // בפינת שורת שמות התווים (שם התווים דועכים בקצה)
+}
 function drawTuningFocus(g) {
-  const tun = $('tuning').value.trim(); if (!tun) return;
-  const T = th(), P = LY.panel, txt = 'כיוון: ' + tun; g.save(); g.direction = dirOf(txt); g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `900 ${Math.max(34, minFont())}px Heebo, Arial`; const w = g.measureText(txt).width + 44, h = Math.max(56, minFont() + 14);
-  rr(g, P.x, P.y - h - 14, w, h, h / 2); g.fillStyle = rgba(CFG.backdrop.color || T.bg, 0.85); g.fill();
-  g.fillStyle = CFG.colors.text || T.fg; g.fillText(txt, P.x + w / 2, P.y - h / 2 - 14 + 2); g.restore();
+  const R = tuningRect(g); if (!R) return; const T = th(), C = focusColors(T);
+  g.save(); g.direction = dirOf(R.txt); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${minFont()}px Heebo, Arial`;
+  rr(g, R.x, R.y, R.w, R.h, R.h / 2); g.fillStyle = CFG.chip.bg; g.fill(); g.fillStyle = C.fg; g.fillText(R.txt, R.x + R.w / 2, R.y + R.h / 2 + 2); g.restore();
 }
-function chipRect() {
-  const c = CFG.chip, w = c.width * c.scale, h = c.height * c.scale, sb = LY.sb, P = LY.panel;
-  const pos = { 'top-left': [sb.l, sb.t], 'top-right': [sb.r - w, sb.t], 'above-tab-left': [P.x, P.y - h - 20], 'above-tab-right': [P.x + P.w - w, P.y - h - 20] }[c.pos] || [sb.l, sb.t];
-  return { x: pos[0], y: pos[1], w, h };
-}
-function drawChip(g, t) {                                              // תיבה קטנה ושקטה: שם התו + מיתר ושריג בעברית
+const chipRect = () => { const c = CFG.chip; return slotRect(c.slot, c.width * c.scale, c.height * c.scale); };
+function drawChip(g, t) {                                              // תיבה קטנה בשורה אחת: שם התו | מיתר ושריג בעברית
   const c = CFG.chip, tl = S.timeline; if (!c.enabled || !S.showBlock || !tl || !tl.beats.length) return;
   const st = scoreTime(t), i = curBeatIdx(st); let beat, a = 1;
   if (i < 0) { if (c.mode === 'onChange') return; beat = tl.beats[0]; a = 0.45; }
@@ -994,80 +1031,101 @@ function drawChip(g, t) {                                              // תיב
     beat = tl.beats[i];
     if (c.mode === 'onChange') { const dt = st - beat.start; a = dt <= c.holdSec ? 1 : Math.max(0, 1 - (dt - c.holdSec) / Math.max(0.05, c.fadeSec)); if (a < 0.01) return; }
   }
-  const T = th(), R = chipRect(), sc = c.scale, mf = minFont(), n0 = beat.notes[0], single = beat.notes.length === 1;
-  const sn = n => (tl.tuningNames[n - 1] || '').toUpperCase(), fg = CFG.colors.text || T.fg;
+  const T = th(), C = focusColors(T), R = chipRect(), sc = c.scale, mf = minFont(), n0 = beat.notes[0], single = beat.notes.length === 1;
+  const sn = n => (tl.tuningNames[n - 1] || '').toUpperCase();
   const name = beat.notes.map(n => pretty(n.name)).join(' ');
   const sub = single ? `${STR.string} ${sn(n0.str)} · ${STR.fret} ${n0.dead ? 'x' : n0.fret}` : `${STR.frets} ` + beat.notes.map(n => n.dead ? 'x' : n.fret).join(' · ');
-  g.save(); g.globalAlpha = a;
-  rr(g, R.x, R.y, R.w, R.h, 26 * sc); g.fillStyle = rgba(CFG.backdrop.color || T.bg, c.opacity); g.fill();
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = fg;
-  g.direction = 'ltr'; fitFont(g, name, 900, Math.max(mf * 1.35, 60 * sc), R.w - 40 * sc); g.fillText(name, R.x + R.w / 2, R.y + R.h * 0.36);
-  g.direction = 'rtl'; g.globalAlpha = a * 0.9; fitFont(g, sub, 700, Math.max(mf, 44 * sc), R.w - 30 * sc, mf); g.fillText(sub, R.x + R.w / 2, R.y + R.h * 0.73);
+  g.save(); g.globalAlpha = a; rr(g, R.x, R.y, R.w, R.h, R.h / 2); g.fillStyle = c.bg; g.fill(); g.clip();
+  const nw = R.w * 0.3; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = C.fg;
+  g.direction = 'ltr'; fitFont(g, name, 900, Math.max(mf * 1.2, 52 * sc), nw - 16, mf); g.fillText(name, R.x + nw / 2 + 6, R.y + R.h / 2 + 2);
+  g.fillStyle = C.muted; g.fillRect(R.x + nw + 6, R.y + R.h * 0.22, 3, R.h * 0.56);
+  g.fillStyle = C.fg; g.direction = 'rtl'; fitFont(g, sub, 700, Math.max(mf, 44 * sc), R.w - nw - 36, mf); g.fillText(sub, R.x + nw + 14 + (R.w - nw - 14) / 2, R.y + R.h / 2 + 2);
   g.restore();
 }
 const easeIO = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-function titleBlock(g, small) {                                        // שורות הכותרת וגודלן (בגרסה גדולה או קטנה), ביחס למרכז הבלוק
+function titleBlock(g, box) {                                          // בלוק הכותרת: גדול (פתיחה) או קטן שמתאים לתיבה. הכול שורות ישרות
   const J = CFG.title, mf = minFont(), song = $('song').value.trim(), artist = $('artist').value.trim(); if (!song && !artist) return null;
-  const maxW = small ? J.smallMaxW : Math.min(LY.sb.r - LY.sb.l - 20, 2 * Math.min(W / 2 - LY.sb.l, LY.sb.r - W / 2) - 20); let sz = small ? J.smallFont : J.bigFont, lines = [];
-  for (; ; sz -= 4) { g.font = `900 ${sz}px Heebo, Arial`; lines = song ? wrap(g, song, maxW).slice(0, 2) : []; if ((lines.length <= (small ? 2 : 2) && lines.every(l => g.measureText(l).width <= maxW)) || sz <= Math.max(mf * 1.3, small ? 46 : 72)) break; }
-  const asz = Math.max(mf, Math.round(sz * 0.5)), lh = sz * 1.12, gap = artist ? sz * 0.25 : 0;
+  if (box) {
+    const w = J.boxWidth - 28; let sz = Math.max(J.boxFont, mf), lines = [song]; g.font = `900 ${sz}px Heebo, Arial`;
+    while (sz > mf && g.measureText(song).width > w) { sz -= 2; g.font = `900 ${sz}px Heebo, Arial`; }
+    let long = false; if (song && g.measureText(song).width > w) { long = true; let t = song; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); lines = [t.trimEnd() + '…']; }
+    const asz = mf; g.font = `700 ${asz}px Heebo, Arial`; let at = artist; while (at.length > 1 && g.measureText(at).width > w) at = at.slice(0, -1);
+    const lh = sz * 1.1, gap = 2, h = (song ? lh : 0) + (artist ? asz * 1.15 + gap : 0);
+    return { song, artist: at, lines: song ? lines : [], sz, asz, lh, gap, w: J.boxWidth, h, dir: dirOf(song || artist), long };
+  }
+  const maxW = Math.min(LY.sb.r - LY.sb.l - 20, 2 * Math.min(W / 2 - LY.sb.l, LY.sb.r - W / 2) - 20); let sz = J.bigFont, lines = [];
+  for (; ; sz -= 4) { g.font = `900 ${sz}px Heebo, Arial`; lines = song ? wrap(g, song, maxW).slice(0, 2) : []; if ((lines.length <= 2 && lines.every(l => g.measureText(l).width <= maxW)) || sz <= Math.max(mf * 1.6, 70)) break; }
+  const asz = Math.max(mf, Math.round(sz * 0.5)), lh = sz * 1.12, gap = artist ? sz * 0.2 : 0;
   g.font = `900 ${sz}px Heebo, Arial`; let w = Math.max(0, ...lines.map(l => g.measureText(l).width));
   if (artist) { g.font = `700 ${asz}px Heebo, Arial`; w = Math.max(w, g.measureText(artist).width); }
-  const h = lines.length * lh + gap + (artist ? asz * 1.1 : 0);
-  return { song, artist, lines, sz, asz, lh, gap, w, h, dir: dirOf(song || artist) };
+  return { song, artist, lines, sz, asz, lh, gap, w, h: lines.length * lh + gap + (artist ? asz * 1.1 : 0), dir: dirOf(song || artist) };
 }
-function smallTitleRect(B) { const sb = LY.sb, J = CFG.title; return { x: J.smallPos === 'top-left' ? sb.l : sb.r - B.w, y: sb.t, w: B.w, h: B.h }; }
+const titleBoxRect = () => { const J = CFG.title; return slotRect(J.boxSlot, J.boxWidth, J.boxHeight); };
 function bigTitleRect(B) { return { x: W / 2 - B.w / 2, y: CFG.title.bigY - B.h / 2, w: B.w, h: B.h }; }
-function paintTitle(g, B, cx, cy, sc, alpha, align) {                  // align: 'center' | 'right' | 'left' (לפי הפינה)
-  if (alpha <= 0.01) return; const mf = minFont(), outline = CFG.text.outline;
-  g.save(); g.globalAlpha = alpha; g.translate(cx, cy); g.scale(sc, sc); g.direction = B.dir; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.miterLimit = 2;
-  g.textAlign = align; const ax = align === 'center' ? 0 : align === 'right' ? B.w / 2 : -B.w / 2;
-  let y = -B.h / 2 + B.lh / 2; const T = th();
-  const put = (txt, size, wt, col) => { g.font = `${wt} ${size}px Heebo, Arial`; if (outline) { g.lineWidth = size * 0.2; g.strokeStyle = '#000'; g.strokeText(txt, ax, y); } g.fillStyle = col; g.fillText(txt, ax, y); };
-  B.lines.forEach(l => { put(l, B.sz, 900, '#fff'); y += B.lh; });
-  if (B.artist) { y += B.gap - B.lh / 2 + B.asz * 0.55; put(B.artist, B.asz, 700, '#fff'); }
+function paintTitle(g, B, cx, cy, sc, alpha, outline) {                // כותרת ממורכזת סביב (cx,cy), בקנה מידה sc
+  if (alpha <= 0.01) return; g.save(); g.globalAlpha = alpha; g.translate(cx, cy); g.scale(sc, sc); g.direction = B.dir; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round'; g.miterLimit = 2;
+  const put = (txt, size, wt, y) => { g.font = `${wt} ${size}px Heebo, Arial`; if (outline) { g.lineWidth = size * 0.2; g.strokeStyle = '#000'; g.strokeText(txt, 0, y); } g.fillStyle = '#fff'; g.fillText(txt, 0, y); };
+  B.lines.forEach((l, i) => put(l, B.sz, 900, -B.h / 2 + B.lh / 2 + i * B.lh));
+  if (B.artist) put(B.artist, B.asz, 700, -B.h / 2 + B.lines.length * B.lh + (B.lines.length ? B.gap : 0) + B.asz * 0.55);
   g.restore();
 }
-function drawIntro(g, tt) {                                            // כותרת פתיחה גדולה ואז מתכווצת/נעלמת. תלוי רק בזמן, לכן זהה בייצוא
-  const J = CFG.title, big = titleBlock(g, false); if (!big) return; const sm = titleBlock(g, true);
-  tt = Math.max(0, tt); const p = tt <= J.bigSec ? 0 : Math.min(1, (tt - J.bigSec) / Math.max(0.05, J.transitionSec)), e = easeIO(p);
-  if (J.scrim && p < 1) { g.save(); g.globalAlpha = J.scrim * (1 - e); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.restore(); }
-  const B = bigTitleRect(big), S2 = smallTitleRect(sm), bc = [B.x + B.w / 2, B.y + B.h / 2], sc2 = [S2.x + S2.w / 2, S2.y + S2.h / 2];
-  const al = J.smallPos === 'top-left' ? 'left' : 'right';
-  const sscale = Math.max(sm.sz / big.sz, 0.1);
-  if (J.after === 'hide') { paintTitle(g, big, bc[0], bc[1], 1, 1 - e, 'center'); return; }
-  if (J.after === 'small') { paintTitle(g, big, bc[0], bc[1], 1, 1 - e, 'center'); paintTitle(g, sm, sc2[0], sc2[1], 1, 0.9 * e, al); return; }
-  if (p === 0) { paintTitle(g, big, bc[0], bc[1], 1, 1, 'center'); return; }
-  // shrink: אותו בלוק עובר לפינה; בסוף מוחלף בבלוק הקטן
-  const sc = 1 + (sscale - 1) * e, cx = bc[0] + (sc2[0] - bc[0]) * e, cy = bc[1] + (sc2[1] - bc[1]) * e;
-  if (p < 1) paintTitle(g, big, cx, cy, sc, 1, 'center'); else paintTitle(g, sm, sc2[0], sc2[1], 1, 0.92, al);
+function titleTimes() { const J = CFG.title; return J.animate ? [J.holdSec, J.holdSec + J.animSec] : [0, 0]; }
+function drawIntro(g, tt) {                                            // כותרת גדולה → נעה ומתכווצת לתיבה. בלי החשכה, תלוי רק בזמן (זהה בייצוא)
+  const J = CFG.title, small = titleBlock(g, true); if (!small) return; const R = titleBoxRect(), cx = R.x + R.w / 2, cy = R.y + R.h / 2;
+  const [t0, t1] = titleTimes(); tt = Math.max(0, tt);
+  const p = !J.animate ? 1 : tt <= t0 ? 0 : Math.min(1, (tt - t0) / Math.max(0.05, t1 - t0)), e = easeIO(p), T = th();
+  g.save(); g.globalAlpha = Math.max(0, Math.min(1, e * 1.2)); rr(g, R.x, R.y, R.w, R.h, 22); g.fillStyle = J.boxBg; g.fill(); g.restore();   // התיבה נבנית בזמן שהכותרת מגיעה
+  if (p >= 1) { paintTitle(g, small, cx, cy, 1, 1, false); return; }
+  const big = titleBlock(g, false), bx = W / 2, by = J.bigY, sc = 1 + (small.sz / big.sz - 1) * e;
+  const fade = Math.max(0, Math.min(1, (p - 0.7) / 0.3));                // בסוף התנועה מוחלפת הגרסה הגדולה בקטנה (אותו מקום)
+  paintTitle(g, big, bx + (cx - bx) * e, by + (cy - by) * e, sc, 1 - fade, CFG.text.outline);
+  paintTitle(g, small, cx, cy, 1, fade, false);
 }
-function focusBoxes(g) {                                               // כל האלמנטים החשובים בכל מצבי הכותרת, לבדיקת האזור הבטוח
-  if (!LY || !LY.focus) return null; const out = []; const P = LY.panel;
-  out.push({ name: 'טאב', ...P });
+let reqImg = null;                                                     // תמונת הבקשה (נטענת מקובץ; לא נשמרת בדפדפן)
+function reqRect() {
+  const c = CFG.request; if (!reqImg) return null; const sc = Math.min(c.width / reqImg.naturalWidth, c.maxH / reqImg.naturalHeight), w = Math.round(reqImg.naturalWidth * sc), h = Math.round(reqImg.naturalHeight * sc);
+  return slotRect(c.slot, w, h);
+}
+function drawRequest(g, tt) {
+  const c = CFG.request; if (!c.enabled || !reqImg) return; const R = reqRect(); if (!R) return;
+  const hasT = !!(CFG.title.animate && ($('song').value.trim() || $('artist').value.trim())), d = c.startAfterTitle && hasT ? titleTimes()[1] : 0;
+  const end = c.showMode === 'always' ? Infinity : d + c.showSec; if (tt < d || tt > end) return;
+  const a = Math.min(1, (tt - d) / Math.max(0.05, c.fadeSec), end === Infinity ? 1 : (end - tt) / Math.max(0.05, c.fadeSec));
+  g.save(); g.globalAlpha = Math.max(0, a); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24;
+  rr(g, R.x, R.y, R.w, R.h, c.radius); g.fillStyle = '#fff'; g.fill(); g.shadowBlur = 0;
+  g.save(); rr(g, R.x, R.y, R.w, R.h, c.radius); g.clip(); g.drawImage(reqImg, R.x, R.y, R.w, R.h); g.restore();
+  g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.9)'; rr(g, R.x, R.y, R.w, R.h, c.radius); g.stroke(); g.restore();
+}
+function focusBoxes(g) {                                               // כל האלמנטים החשובים, לבדיקת האזור הבטוח וההתנגשויות
+  if (!LY || !LY.focus) return null; const out = [{ name: 'טאב', ...LY.panel }];
   if (CFG.chip.enabled && S.showBlock) out.push({ name: 'תיבת תו', ...chipRect() });
-  const big = titleBlock(g, false), sm = titleBlock(g, true);
-  if (big) { out.push({ name: 'כותרת גדולה', ...bigTitleRect(big) }); if (CFG.title.after !== 'hide') out.push({ name: 'כותרת קטנה', ...smallTitleRect(sm) }); }
-  const tun = $('tuning').value.trim(); if (tun) { const h = Math.max(56, minFont() + 14); g.font = `900 ${Math.max(34, minFont())}px Heebo, Arial`; out.push({ name: 'כיוון', x: P.x, y: P.y - h - 14, w: g.measureText('כיוון: ' + tun).width + 44, h }); }
+  const sm = titleBlock(g, true), big = sm && CFG.title.animate ? titleBlock(g, false) : null;
+  if (sm) out.push({ name: 'תיבת השיר', ...titleBoxRect(), long: sm.long });
+  if (big) out.push({ name: 'כותרת גדולה', ...bigTitleRect(big), transient: true });
+  const rq = CFG.request.enabled && reqRect(); if (rq) out.push({ name: 'תיבת בקשה', ...rq });
+  const tr = tuningRect(g); if (tr) out.push({ name: 'כיוון', x: tr.x, y: tr.y, w: tr.w, h: tr.h });
   return out;
 }
-function safeReport() {                                                // בודק מול אינסטגרם וטיקטוק, בלי קשר לבחירה בהגדרות
-  const bx = focusBoxes(ctx); if (!bx) return null; const bad = [];
-  for (const p of ['ig', 'tt']) for (const b of bx) for (const z of ZR[p]) {
-    if (b.x < z.x + z.w && b.x + b.w > z.x && b.y < z.y + z.h && b.y + b.h > z.y) bad.push({ plat: p, box: b.name });
-  }
-  return { boxes: bx, bad };
+function safeReport() {                                                // בודק מול אינסטגרם וטיקטוק (תמיד שניהם) וגם התנגשויות בין אלמנטים
+  const bx = focusBoxes(ctx); if (!bx) return null; const bad = [], overlap = [], X = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  for (const p of ['ig', 'tt']) for (const b of bx) for (const z of ZR[p]) if (X(b, z)) bad.push({ plat: p, box: b.name });
+  bx.forEach((a, i) => bx.slice(i + 1).forEach(b => {
+    if ((a.transient && b.name === 'תיבת בקשה' || b.transient && a.name === 'תיבת בקשה') && CFG.request.startAfterTitle) return;
+    if (a.transient || b.transient) { if (!(a.name === 'כותרת גדולה' && b.name === 'תיבת בקשה' || b.name === 'כותרת גדולה' && a.name === 'תיבת בקשה')) return; }
+    if ((a.name === 'כיוון' && b.name === 'טאב') || (b.name === 'כיוון' && a.name === 'טאב')) return;   // תווית הכיוון יושבת בפינת הטאב בכוונה
+    if (X(a, b)) overlap.push([a.name, b.name]);
+  }));
+  return { boxes: bx, bad, overlap, long: bx.filter(b => b.long).map(b => b.name) };
 }
 function drawTab(g, t) {
   const T = th(), tl = S.timeline, k = LY.k, F = !!LY.focus, P = LY.panel;
   const z = F ? { l: P.x, r: P.x + P.w } : STRIP, y0 = F ? P.y : LY.videoH, bandH = F ? P.h : LY.cardTop - LY.videoH;
   const C = F ? focusColors(T) : { mask: T.bg, fg: T.fg, line: T.line, mark: T.accent, muted: T.muted }, MF = F ? minFont() : 0, fz = px => Math.max(px, MF);
   const edge = F ? (x => Math.max(0, Math.min(1, (x - z.l - 24) / (110 * k), (z.r - 24 - x) / (90 * k)))) : (() => 1);
-  if (F) { rr(g, P.x, P.y, P.w, P.h, CFG.backdrop.radius); g.fillStyle = rgba(CFG.backdrop.color || T.bg, CFG.backdrop.opacity); g.fill(); }
-  else { g.fillStyle = T.bg; g.fillRect(0, LY.videoH, W, bandH); }
+  if (!F) { g.fillStyle = T.bg; g.fillRect(0, LY.videoH, W, bandH); }
   const n = tl ? tl.stringCount : 6, gap = LY.strSpan / (n - 1);
   const yOf = s => LY.str0 + (s - 1) * gap, yLast = yOf(n);
-  g.save(); g.beginPath(); if (F) g.roundRect(P.x, P.y, P.w, P.h, CFG.backdrop.radius); else g.rect(z.l, LY.videoH, z.r - z.l, bandH); g.clip();
+  g.save(); g.beginPath(); if (F) g.rect(P.x, P.y, P.w, P.h); else g.rect(z.l, LY.videoH, z.r - z.l, bandH); g.clip();
   g.strokeStyle = C.line; g.lineWidth = F ? 3.5 : 3;
   for (let s = 1; s <= n; s++) { g.beginPath(); g.moveTo(z.l, yOf(s)); g.lineTo(z.r, yOf(s)); g.stroke(); }
   if (tl) {
@@ -1656,7 +1714,7 @@ document.querySelectorAll('[data-fps]').forEach(b => b.addEventListener('click',
 document.querySelectorAll('[data-mark]').forEach(b => b.addEventListener('click', () => { S.markStyle = b.dataset.mark; save(); syncToggles(); render(); }));
 function syncToggles() {
   const set = (id, on, label) => { $(id).classList.toggle('on', on); $(id).textContent = `${label}: ${on ? 'פעיל' : 'כבוי'}`; };
-  set('namesBtn', S.showNames, 'שמות תווים מעל הטאב'); set('blockBtn', S.showBlock, CFG.style === 'focus' ? 'תיבת תו ושריג' : 'התו הגדול בכרטיס');
+  set('namesBtn', S.showNames, 'שמות תווים מעל הטאב'); set('blockBtn', S.showBlock, CFG.style !== 'classic' ? 'תיבת תו ושריג' : 'התו הגדול בכרטיס');
   set('zonesBtn', S.social, '📱 סושיאל');
   document.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('on', +b.dataset.fps === S.fps));
   document.querySelectorAll('[data-mark]').forEach(b => b.classList.toggle('on', b.dataset.mark === S.markStyle));
@@ -2268,8 +2326,8 @@ Object.keys(S.shapes).forEach(k => { if (S.shapes[k] && S.shapes[k].img) delete 
 
 /* ---------- עיצוב: החלפת סגנון, עריכת קונפיגורציה, תצוגת פריים ---------- */
 function syncStyle() {
-  document.body.classList.toggle('focus', CFG.style === 'focus');
-  document.querySelectorAll('[data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === CFG.style));
+  document.body.classList.toggle('focus', CFG.style !== 'classic');
+  document.querySelectorAll('[data-style]').forEach(b => b.classList.toggle('on', b.dataset.style === (CFG.style === 'classic' ? 'classic' : 'split')));
   $('cfgTxt').value = JSON.stringify(CFG, null, 1); syncToggles();
 }
 function setCfgOverride(o) { try { Object.keys(o).length ? localStorage.setItem(CFG_KEY, JSON.stringify(o)) : localStorage.removeItem(CFG_KEY); } catch (e) {} loadCfg(); syncStyle(); drawZones(); render(); }
@@ -2292,11 +2350,13 @@ async function showFrame(rel) {
   fbmp = await createImageBitmap(cv); frameOverlay();
   const rp = safeReport(), el = $('frameSafe');
   if (!rp) el.textContent = 'בדיקת אזורי בטיחות זמינה בעיצוב החדש';
-  else if (!rp.bad.length) el.textContent = '✅ כל האלמנטים החשובים מחוץ לאזורים שהממשק מכסה, באינסטגרם ובטיקטוק';
-  else el.textContent = '⚠️ ' + [...new Set(rp.bad.map(b => `${b.box} נכנס לאזור של ${b.plat === 'ig' ? 'אינסטגרם' : 'טיקטוק'}`))].join(' · ');
+  else {
+    const w = [...new Set(rp.bad.map(b => `${b.box} נכנס לאזור של ${b.plat === 'ig' ? 'אינסטגרם' : 'טיקטוק'}`)), ...rp.overlap.map(o => `${o[0]} ו${o[1]} חופפים`), ...rp.long.map(n => `${n}: הטקסט ארוך ונחתך`)];
+    el.textContent = w.length ? '⚠️ ' + w.join(' · ') : '✅ כל האלמנטים מחוץ לאזורים שהממשק מכסה (אינסטגרם וטיקטוק), בלי חפיפות';
+  }
   fbusy = false; if (fpend != null) { const n = fpend; fpend = null; showFrame(n); }
 }
-const frameAt = k => k === 'open' ? 0.6 : k === 'after' ? CFG.title.bigSec + CFG.title.transitionSec + 0.4 : (tOut() - tIn()) / 2;
+const frameAt = k => k === 'open' ? 0 : k === 'after' ? titleTimes()[1] + 0.5 : (tOut() - tIn()) / 2;
 $('frameBtn').addEventListener('click', () => { frameM.classList.add('show'); showFrame(frameAt('open')); });
 $('frameClose').addEventListener('click', () => { frameM.classList.remove('show'); render(); });
 document.querySelectorAll('[data-ft]').forEach(b => b.addEventListener('click', () => showFrame(frameAt(b.dataset.ft))));
@@ -2307,6 +2367,9 @@ $('frameSave').addEventListener('click', () => {
   c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `frame-${(S.videoName || 'reel')}.png`; a.click(); }, 'image/png');
 });
 
+$('reqBtn').addEventListener('click', () => $('inReq').click());
+$('inReq').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { reqImg = im; $('reqClear').disabled = false; $('reqInfo').textContent = `${f.name} · ${im.naturalWidth}×${im.naturalHeight}`; render(); }; im.onerror = () => { $('reqInfo').textContent = 'לא ניתן לקרוא את התמונה'; }; im.src = URL.createObjectURL(f); e.target.value = ''; });
+$('reqClear').addEventListener('click', () => { reqImg = null; $('reqClear').disabled = true; $('reqInfo').textContent = 'בלי קובץ, התיבה לא מופיעה'; render(); });
 setupDrop($('dropVideo'), $('inVideo'), onVideo);
 setupDrop($('dropGp'), $('inGp'), onGp);
 
