@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v9</title>
+<title>עורך הרילס של דין · v10</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -12,7 +12,7 @@
 /* ===== ערכות צבע ===== */
 :root, [data-theme="dark"] {
   --bg:#0b0b0b; --panel:#171717; --panel2:#222; --fg:#fff; --muted:#a9a9a9;
-  --accent:#FFD400; --accent-fg:#0b0b0b; --line:#3a3a3a;
+  --accent:#CD232D; --accent-fg:#ffffff; --line:#3a3a3a;
 }
 [data-theme="light"] {
   --bg:#ffffff; --panel:#f5f5f5; --panel2:#ebebeb; --fg:#141414; --muted:#5a5a5a;
@@ -92,7 +92,7 @@ textarea { resize:vertical; min-height:84px; line-height:1.4; }
 .themes { display:flex; gap:12px; justify-content:center; }
 .sw { width:110px; min-height:56px; border-radius:12px; border:3px solid var(--line); cursor:pointer; font-weight:900; font-size:15px; }
 .sw.on { border-color:var(--accent); box-shadow:0 0 0 3px var(--bg), 0 0 0 5px var(--accent); }
-.sw.dark { background:#0b0b0b; color:#FFD400; }
+.sw.dark { background:#0b0b0b; color:#CD232D; }
 .sw.light { background:#fff; color:#CD232D; }
 input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:52px; background:transparent; margin:0; cursor:pointer; }
 input[type=range]::-webkit-slider-runnable-track { height:14px; border-radius:999px; background:var(--panel2); border:1px solid var(--line); }
@@ -260,7 +260,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
 <div id="sheet" hidden><div class="sheet-head"><b>⚙️ הגדרות</b><button id="sheetClose" aria-label="סגירה">✕</button></div>
         <div id="settings">
           <div class="themes">
-            <button class="sw dark" data-theme="dark">שחור·צהוב</button>
+            <button class="sw dark" data-theme="dark">שחור·אדום</button>
             <button class="sw light" data-theme="light">לבן·אדום</button>
           </div>
           <div class="tgs">
@@ -305,7 +305,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           · וייבפורם/סנכרון · ציור הפריים · נגן · ייצוא (MediaRecorder → ffmpeg.wasm)
    מצבים: MODES.tab (שלב 1) · MODES.speech — שמור לשלב 2 (חיתוך שקטים + כתוביות), לא בנוי.
    ============================================================ */
-const VERSION = 'v9';
+const VERSION = 'v10';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -366,7 +366,7 @@ let LY = null;
 
 /* ---------- ערכות לקנבס ---------- */
 const THEMES = {
-  dark:  { bg:'#0b0b0b', panel:'#171717', fg:'#ffffff', muted:'#9a9a9a', accent:'#FFD400', accentFg:'#0b0b0b', line:'#4a4a4a' },
+  dark:  { bg:'#0b0b0b', panel:'#171717', fg:'#ffffff', muted:'#9a9a9a', accent:'#CD232D', accentFg:'#ffffff', line:'#4a4a4a' },
   light: { bg:'#ffffff', panel:'#f4f4f4', fg:'#141414', muted:'#666666', accent:'#CD232D', accentFg:'#ffffff', line:'#b8b8b8' },
 };
 const th = () => THEMES[S.theme];
