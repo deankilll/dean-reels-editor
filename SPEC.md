@@ -153,3 +153,6 @@
 ## v19: אקורד במקום תו
 - `buildTimeline`: לכל תיבה נאספים האקורדים (`beat.chord.name`, גם על מנוחות). `beat.chord` = האחרון עד הפעמה בתיבה, ואם אין לפניה אז הראשון בתיבה, ואם אין בתיבה `null`. `tl.hasChords`.
 - `chordOf(beat)` (תלוי ב-`S.chordOn`) ו-`drawChordName` מציירים את האקורד בבלוק האדום של `drawCard` במקום התו והאוקטבה. השם לא עובר טרנספוזיציה לפי הקאפו.
+
+## v20: צבע וגודל האמן
+- `title.artistColor` (`'same'` ברירת מחדל = `T.fg` כמו שם השיר, `'accent'` = אדום) ו-`title.artistScale` (1.2). חל על `drawIntroClassic` ועל `drawCard`. מתאר שחור/לבן מנוגד נשאר רק בזמן שהכותרת על הווידאו.

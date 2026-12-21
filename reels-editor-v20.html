@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v19</title>
+<title>עורך הרילס של דין · v20</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -483,6 +483,8 @@ const REELS_CONFIG = {
     bigY: null,                   // מרכז אנכי של הכותרת הגדולה (null = מרכז אזור הווידאו)
     holdSec: 1.0,                 // כמה זמן נשארת גדולה במרכז לפני שמתחילה לנוע
     animSec: 0.5,                 // משך התנועה למקום (מהירה, עם "נחיתה" קלה)
+    artistColor: 'same',          // צבע האמן: 'same' = כמו שם השיר (לבן בערכה כהה, עם מתאר שחור בזמן שהכותרת על הווידאו) · 'accent' = צבע ההדגשה (אדום)
+    artistScale: 1.2,             // הגדלת שם האמן (1 = הגודל הקודם), גם בכותרת הגדולה וגם בכרטיס
     boxSlot: 'panel-right',       // (מסך מפוצל בלבד) היכן התיבה הסופית: 'panel-right' · 'panel-left' · 'video-top-left' · 'video-top-right'
     boxWidth: 400, boxHeight: 96, // (מסך מפוצל בלבד) גודל התיבה
     boxFont: 46,                  // (מסך מפוצל בלבד) גודל שם השיר בתיבה
@@ -529,7 +531,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v19';
+const VERSION = 'v20';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -1097,7 +1099,7 @@ function titleBlock(g, box) {                                          // בלו
   }
   const sbx = SB(), maxW = Math.min(sbx.r - sbx.l - 20, 2 * Math.min(W / 2 - sbx.l, sbx.r - W / 2) - 20); let sz = J.bigFont, lines = [];
   for (; ; sz -= 4) { g.font = `900 ${sz}px Heebo, Arial`; lines = song ? wrap(g, song, maxW).slice(0, 2) : []; if ((lines.length <= 2 && lines.every(l => g.measureText(l).width <= maxW)) || sz <= Math.max(mf * 1.6, 70)) break; }
-  const asz = Math.max(mf, Math.round(sz * 0.5)), lh = sz * 1.12, gap = artist ? sz * 0.2 : 0;
+  const asz = Math.max(mf, Math.round(sz * 0.5 * J.artistScale)), lh = sz * 1.12, gap = artist ? sz * 0.2 : 0;
   g.font = `900 ${sz}px Heebo, Arial`; let w = Math.max(0, ...lines.map(l => g.measureText(l).width));
   if (artist) { g.font = `700 ${asz}px Heebo, Arial`; w = Math.max(w, g.measureText(artist).width); }
   return { song, artist, lines, sz, asz, lh, gap, w, h: lines.length * lh + gap + (artist ? asz * 1.1 : 0), dir: dirOf(song || artist) };
@@ -1139,7 +1141,7 @@ function drawIntroClassic(g, tt) {                                     // קלא
   const maxW = Math.min(sbx.r - sbx.l - 20, 2 * Math.min(W / 2 - sbx.l, sbx.r - W / 2) - 20), L = (a, b) => a + (b - a) * e;
   const lines = G.sLines.length ? G.sLines : [''], n = lines.length;
   g.save(); g.font = '900 100px Heebo, Arial'; const wide = Math.max(1, ...lines.map(l => g.measureText(l).width)), bigS = Math.max(mf * 1.4, Math.min(J.bigFont, 100 * maxW / wide));
-  const bigA = Math.max(mf, Math.round(bigS * 0.5)), blockH = n * bigS * 1.08 + (G.artist ? bigA * 1.3 : 0), cy0 = bigCy();
+  const bigA = Math.max(mf, Math.round(bigS * 0.5 * J.artistScale)), blockH = n * bigS * 1.08 + (G.artist ? bigA * 1.3 : 0), cy0 = bigCy();
   const songCy = cy0 - blockH / 2 + n * bigS * 1.08 / 2, artCy = cy0 - blockH / 2 + n * bigS * 1.08 + bigA * 0.65;
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.miterLimit = 2;
   const lumOf = c => { const [r, q, bl] = hexRgb(c); return (0.299 * r + 0.587 * q + 0.114 * bl) / 255; };
@@ -1151,7 +1153,7 @@ function drawIntroClassic(g, tt) {                                     // קלא
   const toHex = c => /^#/.test(c) ? c : '#ffffff';
   if (G.song) { const sz = L(bigS, G.sSize || bigS * 0.6), cy = L(songCy, G.cyS), x = L(W / 2, G.rc);
     lines.forEach((ln, i) => draw(ln, sz, 900, x, cy + (i - (n - 1) / 2) * sz * 1.08, toHex(T.fg))); }
-  if (G.artist) draw(G.artist, L(bigA, G.aSize || bigA * 0.6), 700, L(W / 2, G.rc), L(artCy, G.cyA), toHex(T.accent));
+  if (G.artist) draw(G.artist, L(bigA, G.aSize || bigA * 0.6), 700, L(W / 2, G.rc), L(artCy, G.cyA), toHex(J.artistColor === 'accent' ? T.accent : T.fg));
   g.restore();
 }
 function drawRequest(g, tt) {
@@ -1363,7 +1365,7 @@ function drawCard(g, t) {
   if (hasR) {                                                              // אמן קטן + שם שיר גדול
     g.strokeStyle = T.line; g.lineWidth = 3; g.beginPath(); g.moveTo(rx, y0 + h * 0.18); g.lineTo(rx, y0 + h * 0.82); g.stroke();
     const rc = (rx + x0 + w) / 2, rw = x0 + w - rx - 28;
-    const sMax = Math.max(44, Math.min(92, h * 0.4)), aMax = Math.max(32, Math.min(60, h * 0.22));
+    const sMax = Math.max(44, Math.min(92, h * 0.4)), aMax = Math.max(32, Math.min(60, h * 0.22)) * CFG.title.artistScale;
     let sLines = [song], sSize = sMax;                                      // שם שיר ארוך: שתי שורות גדולות במקום שורה אחת קטנה
     if (song) {
       g.font = `900 ${sMax}px Heebo, Arial`; const w1 = g.measureText(song).width, one = Math.min(sMax, sMax * rw / w1);
@@ -1377,7 +1379,7 @@ function drawCard(g, t) {
       if (sLines.length > 1) { g.font = `900 ${sSize}px Heebo, Arial`; if (!flying) sLines.forEach((ln, i) => g.fillText(ln, rc, cyS + (i - 0.5) * sSize * 1.08)); }
       else { G.sSize = fitFont(g, song, 900, sMax, rw); if (!flying) g.fillText(song, rc, cyS); }
     }
-    if (artist) { g.direction = dirOf(artist); g.fillStyle = T.accent; G.aSize = fitFont(g, artist, 700, aMax, rw); if (!flying) g.fillText(artist, rc, cyA); }
+    if (artist) { g.direction = dirOf(artist); g.fillStyle = CFG.title.artistColor === 'accent' ? T.accent : T.fg; G.aSize = fitFont(g, artist, 700, aMax, rw); if (!flying) g.fillText(artist, rc, cyA); }
   }
   g.restore(); shape(); g.lineWidth = 3; g.strokeStyle = T.line; g.stroke();
 }
