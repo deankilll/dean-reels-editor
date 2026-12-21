@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v22</title>
+<title>עורך הרילס של דין · v23</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -531,7 +531,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v22';
+const VERSION = 'v23';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -1040,10 +1040,11 @@ function drawPanelBg(g) {                                              // רקע
   g.fillStyle = rgba(P.color || T.bg, P.opacity); g.fillRect(0, LY.splitY, W, H - LY.splitY);
   g.fillStyle = SP.lineColor || T.accent; g.fillRect(0, LY.splitY, W, SP.lineWidth);
 }
+let tabShift = 0;                                                       // אחרי הצליל האחרון: הטאב והמחוון נעים בעדינות למרכז
 function drawMarkerLine(g, col, y1, y2) {                              // המחוון: קו אנכי עבה וזוהר על התו הנוכחי, האלמנט הבולט ביותר
   const M = CFG.marker; g.save(); g.fillStyle = col; g.globalAlpha = 1;
   if (M.glow) { g.shadowColor = col; g.shadowBlur = M.glow; }
-  rr(g, LY.cursorX - M.width / 2, y1, M.width, y2 - y1, M.width / 2); g.fill(); g.restore();
+  rr(g, LY.cursorX + tabShift - M.width / 2, y1, M.width, y2 - y1, M.width / 2); g.fill(); g.restore();
 }
 const SB = () => LY.sb || safeBox();
 function slotRect(slot, w, h) {                                        // מיקומים קבועים: שורת הכותרת של הפאנל, או פינות החלק העליון (מתחת לאזור הכותרת של האפליקציה)
@@ -1078,7 +1079,7 @@ function drawChip(g, t) {                                              // תיב
   const T = th(), C = focusColors(T), R = chipRect(), sc = c.scale, mf = minFont(), n0 = beat.notes[0], single = beat.notes.length === 1;
   const sn = n => (tl.tuningNames[n - 1] || '').toUpperCase();
   const name = chordOf(beat) ? pretty(chordOf(beat)) : beat.notes.map(n => pretty(n.name)).join(' ');
-  const sub = single ? `${STR.string} ${sn(n0.str)} · ${STR.fret} ${n0.dead ? 'x' : n0.fret}` : `${STR.frets} ` + ltrList(beat.notes.map(n => n.dead ? 'x' : n.fret));
+  const sub = single ? `${STR.string} ${sn(n0.str)} · ${STR.fret} ${n0.dead ? 'x' : n0.fret}` : `${STR.frets} ` + ltrList(beat.notes.slice().reverse().map(n => n.dead ? 'x' : n.fret));
   g.save(); g.globalAlpha = a; rr(g, R.x, R.y, R.w, R.h, R.h / 2); g.fillStyle = c.bg; g.fill(); g.clip();
   const nw = R.w * 0.3; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = C.fg;
   g.direction = 'ltr'; fitFont(g, name, 900, Math.max(mf * 1.2, 52 * sc), nw - 16, mf); g.fillText(name, R.x + nw / 2 + 6, R.y + R.h / 2 + 2);
@@ -1205,10 +1206,12 @@ function drawTab(g, t) {
   g.save(); g.beginPath(); if (F) g.rect(P.x, P.y, P.w, P.h); else g.rect(z.l, LY.videoH, z.r - z.l, bandH); g.clip();
   g.strokeStyle = C.line; g.lineWidth = F ? 3.5 : 3;
   for (let s = 1; s <= n; s++) { g.beginPath(); g.moveTo(z.l, yOf(s)); g.lineTo(z.r, yOf(s)); g.stroke(); }
+  tabShift = 0;
   if (tl) {
     const st = tl.beats.length ? Math.min(scoreTime(t), tl.beats[tl.beats.length - 1].start) : scoreTime(t), ci = curBeatIdx(st), pps = S.pps;   // אחרי הצליל האחרון הטאב נעצר עליו (בלי מסך טאבים ריק)
     const cur = ci >= 0 && st < tl.beats[ci].end + 0.05 ? ci : -1;
-    const X = s => LY.cursorX + (s - st) * pps;
+    if (tl.beats.length) { const e = Math.max(0, Math.min(1, (scoreTime(t) - tl.beats[tl.beats.length - 1].start) / 0.6)); tabShift = ((F ? P.x + P.w / 2 : (z.l + z.r) / 2) - LY.cursorX) * (1 - Math.pow(1 - e, 3)); }
+    const X = s => LY.cursorX + tabShift + (s - st) * pps;
     if (F && S.markStyle !== 'column') drawMarkerLine(g, C.mark, y0 + 8, y0 + bandH - 8);
     if (cur >= 0 && S.markStyle !== 'line') {           // עמודה בהירה דרך הצליל הנוכחי (לא במצב "קו בלבד")
       const xc = X(tl.beats[cur].start), top = (S.showNames ? LY.nameY - 30 * k : LY.str0 - 34 * k);
@@ -1277,7 +1280,7 @@ function drawTab(g, t) {
   g.font = `700 ${fz(30 * k)}px Heebo, Arial`; g.fillStyle = C.muted; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
   names.forEach((nm, i) => g.fillText(nm, z.l + (F ? 34 : 40) * k, yOf(i + 1)));
   g.fillStyle = T.accent; g.globalAlpha = 0.5;
-  const cy0 = S.showNames ? LY.nameY + 30 * k : LY.str0 - 24 * k; if (!F && S.markStyle !== 'column') g.fillRect(LY.cursorX - 1.5, cy0, 3, yLast + 8 * k - cy0);   // סמן דק קבוע
+  const cy0 = S.showNames ? LY.nameY + 30 * k : LY.str0 - 24 * k; if (!F && S.markStyle !== 'column') g.fillRect(LY.cursorX + tabShift - 1.5, cy0, 3, yLast + 8 * k - cy0);   // סמן דק קבוע
   g.globalAlpha = 1; g.restore();
 }
 // ♭ / ♯ מצוירים כצורה (בכל טלפון הגופן החלופי של הסימנים שונה, ובאייפון הוא רחב מאוד)
@@ -1359,7 +1362,7 @@ function drawCard(g, t) {
       g.direction = 'rtl';
       g.fillStyle = T.muted; fitFont(g, small, 700, Math.max(24, Math.min(32, h * 0.15)), mw - 30); g.fillText(small, mc, y0 + h * 0.3);
       g.fillStyle = T.fg; fitFont(g, big, 900, Math.max(34, Math.min(58, h * 0.3)), mw - 30); g.fillText(big, mc, y0 + h * 0.64);
-    } else midLines = { mc, a: dim ? 0.45 : 1, lines: beat.notes.map(n => `${STR.string} \u2066${sn(n.str)}\u2069 ${STR.fret} \u2066${n.dead ? 'x' : n.fret}\u2069`) };   // כמה צלילים יחד: שורה לכל מיתר, מיושרת לשורות שם השיר והאמן
+    } else midLines = { mc, a: dim ? 0.45 : 1, lines: beat.notes.slice().reverse().map(n => `${STR.string} \u2066${sn(n.str)}\u2069 ${STR.fret} \u2066${n.dead ? 'x' : n.fret}\u2069`) };   // כמה צלילים יחד: שורה לכל מיתר, מיושרת לשורות שם השיר והאמן
     g.globalAlpha = 1;
   } else {
     g.direction = 'rtl'; g.fillStyle = bw ? T.accentFg : T.muted; g.font = `900 ${Math.min(60, h * 0.3)}px Heebo, Arial`; g.fillText(STR.ready, bw ? x0 + bw / 2 : x0 + w / 2, y0 + h / 2);
