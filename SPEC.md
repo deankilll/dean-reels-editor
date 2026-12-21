@@ -149,3 +149,7 @@
 - `drawIntroClassic`: הצבע הסופי מההתחלה (`T.fg` / `T.accent`), מתאר לפי בהירות הצבע (`lumOf` > 0.5 → שחור, אחרת לבן).
 - `looksExported`: שם `reel-`, או 1080×1920 עם `mp4-muxer-hdlr` / `dean-reels-editor` בקצוות הקובץ. בלי `Lavf`.
 - `onVideo`: `decodeAudioData` ואם נכשל `extractAudioWav` (ffmpeg.wasm, בתור, `-vn -ac 2 -ar 44100 pcm_s16le`). הודעות: `STR.audioFallback`, `STR.audioFail`.
+
+## v19: אקורד במקום תו
+- `buildTimeline`: לכל תיבה נאספים האקורדים (`beat.chord.name`, גם על מנוחות). `beat.chord` = האחרון עד הפעמה בתיבה, ואם אין לפניה אז הראשון בתיבה, ואם אין בתיבה `null`. `tl.hasChords`.
+- `chordOf(beat)` (תלוי ב-`S.chordOn`) ו-`drawChordName` מציירים את האקורד בבלוק האדום של `drawCard` במקום התו והאוקטבה. השם לא עובר טרנספוזיציה לפי הקאפו.

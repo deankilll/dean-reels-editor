@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v18</title>
+<title>עורך הרילס של דין · v19</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -240,6 +240,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           <label class="f">אמן / להקה<input type="text" id="artist"></label>
         </div>
         <label class="f">כיוון גיטרה (מופיע על הווידאו, אפשר למחוק)<input type="text" id="tuning" placeholder="למשל: Drop D"></label>
+        <label class="chk" id="chordWrap" hidden><input type="checkbox" id="chordOn" checked> <span>בקובץ רשומים אקורדים: להציג את האקורד בתיבה האדומה במקום התו (לא מושפע מהקאפו)</span></label>
         <label class="chk" id="capoWrap" hidden><input type="checkbox" id="capoOn" checked> <span id="capoTxt"></span></label>
         <div class="f">תיבת בקשה: צילום מסך של התגובה או ההודעה (לא חובה)
           <div class="row2"><button class="btn" id="reqBtn">🖼️ העלאת צילום מסך</button><button class="btn" id="reqClear" disabled>הסרה</button></div>
@@ -528,7 +529,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v18';
+const VERSION = 'v19';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -554,7 +555,7 @@ const S = {
   theme: 'dark', pps: 420, videoH: 1000, platform: 'both', social: false, fps: 60, showNames: true, showBlock: true,
   zoom: 1, px: 0, py: 0, markStyle: 'both', manual: false,                         // מיקום וזום של הווידאו בחיתוך (נאפס בכל וידאו חדש)
   videoURL: null, videoName: '', audio: null, peaks: null, env: null,
-  capoOn: true, score: null, trackIdx: 0, timeline: null,      // timeline: {beats, bars, firstSec, lastSec, stringCount, tuningNames}
+  capoOn: true, chordOn: true, score: null, trackIdx: 0, timeline: null,      // timeline: {beats, bars, firstSec, lastSec, stringCount, tuningNames}
   offset: 0, offsetSet: false,                   // זמן בווידאו של הצליל הראשון
   exporting: false, tIn: 0, tOut: null, gainDb: 0,   // חיתוך (שניות במקור) ועוצמה (dB), לכל וידאו מחדש
   mode: 'tab',
@@ -690,6 +691,10 @@ function buildTimeline(score, trackIdx, useCapo = true) {
   for (const m of gen.tickLookup.masterBars) {               // כולל חזרות
     const mb = m.masterBar; bars.push(tickToSec(m.start));
     const bar = staff.bars[mb.index]; if (!bar) continue;
+    const chs = [];                                             // אקורדים רשומים בתיבה (גם על מנוחות), לפי מקום בתיבה
+    for (const voice of bar.voices) for (const beat of voice.beats) { const nm = beat.chord && String(beat.chord.name || '').trim(); if (nm) chs.push({ ps: beat.playbackStart, nm }); }
+    chs.sort((a, b) => a.ps - b.ps);
+    const chordAt = ps => { let c = null; for (const x of chs) if (x.ps <= ps) c = x; return (c || chs[0] || {}).nm || null; };   // האחרון עד הפעמה, ואם אין לפניה: הראשון בתיבה
     for (const voice of bar.voices) for (const beat of voice.beats) {
       if (beat.isRest || !beat.notes.length) continue;
       const tick = m.start + beat.playbackStart;
@@ -703,7 +708,8 @@ function buildTimeline(score, trackIdx, useCapo = true) {
       }));
       if (!notes.length) continue;
       let b = byTick.get(tick);
-      if (!b) byTick.set(tick, b = { tick, start: tickToSec(tick), end: tickToSec(tick + Math.max(beat.playbackDuration, 1)), notes: [] });
+      if (!b) byTick.set(tick, b = { tick, start: tickToSec(tick), end: tickToSec(tick + Math.max(beat.playbackDuration, 1)), notes: [], chord: null });
+      if (!b.chord) b.chord = chordAt(beat.playbackStart);
       b.notes.push(...notes);
     }
   }
@@ -720,7 +726,7 @@ function buildTimeline(score, trackIdx, useCapo = true) {
   const tuningNames = staff.tuning.map((p, i) => { const nm = NATKEY[p % 12]; return i === 0 && nm === NATKEY[staff.tuning[n - 1] % 12] ? nm.toLowerCase() : nm; });
   const mb0 = score.masterBars[0];
   return {
-    beats, bars, stringCount: n, tuningNames, tuning: staff.tuning.slice(), capo, useCapo,
+    beats, bars, stringCount: n, tuningNames, tuning: staff.tuning.slice(), capo, useCapo, hasChords: [...byTick.values()].some(b => b.chord),
     firstSec: beats.length ? beats[0].start : 0,
     lastSec: beats.length ? beats[beats.length - 1].end : 0,
     key: keyLabel(mb0.keySignature, mb0.keySignatureType === 1),
@@ -815,7 +821,7 @@ async function onGp(f) {
 }
 function showScoreInfo() {
   const tl = S.timeline;
-  $('capoWrap').hidden = !tl.capo; if (tl.capo) $('capoTxt').textContent = `בקובץ רשום קאפו על שריג ${tl.capo}: לחשב את שמות הצלילים לפיו ולסמן על הווידאו`;
+  $('chordWrap').hidden = !tl.hasChords; $('capoWrap').hidden = !tl.capo; if (tl.capo) $('capoTxt').textContent = `בקובץ רשום קאפו על שריג ${tl.capo}: לחשב את שמות הצלילים לפיו ולסמן על הווידאו`;
   $('scoreInfo').textContent = `${STR.key} ${tl.key} · ${Math.round(tl.bpm)} ${STR.bpm}` +
     (tl.tempoChanges ? ` · ${tl.tempoChanges} ${STR.tempoChanges}` : '') + ` · ${tl.beats.length} ${STR.notes}` + (tl.capo ? ` · ${STR.capoWord} ${tl.capo}${S.capoOn ? '' : ' (כבוי)'}` : '');
 }
@@ -1069,7 +1075,7 @@ function drawChip(g, t) {                                              // תיב
   }
   const T = th(), C = focusColors(T), R = chipRect(), sc = c.scale, mf = minFont(), n0 = beat.notes[0], single = beat.notes.length === 1;
   const sn = n => (tl.tuningNames[n - 1] || '').toUpperCase();
-  const name = beat.notes.map(n => pretty(n.name)).join(' ');
+  const name = chordOf(beat) ? pretty(chordOf(beat)) : beat.notes.map(n => pretty(n.name)).join(' ');
   const sub = single ? `${STR.string} ${sn(n0.str)} · ${STR.fret} ${n0.dead ? 'x' : n0.fret}` : `${STR.frets} ` + beat.notes.map(n => n.dead ? 'x' : n.fret).join(' · ');
   g.save(); g.globalAlpha = a; rr(g, R.x, R.y, R.w, R.h, R.h / 2); g.fillStyle = c.bg; g.fill(); g.clip();
   const nw = R.w * 0.3; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = C.fg;
@@ -1294,6 +1300,20 @@ function drawAcc(g, acc, x, cy, sz) {
   }
   g.restore();
 }
+const chordOf = beat => (S.chordOn && beat && beat.chord) || null;      // שם האקורד כפי שרשום בקובץ (בלי קשר לקאפו)
+function drawChordName(g, name, cx, cy, size, maxW) {                  // שורש גדול (♭/♯ כצורה), סיומת ובס קטנים
+  const nm = String(name).replace(/♭/g, 'b').replace(/♯/g, '#'), segs = [];
+  const root = (str, f) => { const m = /^([A-G])([b#]?)(.*)$/.exec(str); if (!m) { segs.push({ k: 't', s: str, f }); return; }
+    segs.push({ k: 't', s: m[1], f }); if (m[2]) segs.push({ k: 'a', s: m[2], f }); if (m[3]) segs.push({ k: 't', s: m[3], f: f * 0.62 }); };
+  const i = nm.indexOf('/'); const head = i < 0 ? nm : nm.slice(0, i), bass = i < 0 ? '' : nm.slice(i + 1);
+  root(head, 1); if (bass) { segs.push({ k: 't', s: '/', f: 0.62 }); const m = /^([A-G])([b#]?)(.*)$/.exec(bass); if (m) { segs.push({ k: 't', s: m[1], f: 0.62 }); if (m[2]) segs.push({ k: 'a', s: m[2], f: 0.62 }); if (m[3]) segs.push({ k: 't', s: m[3], f: 0.62 }); } else segs.push({ k: 't', s: bass, f: 0.62 }); }
+  const gap = size * 0.05; let tot = 0;
+  segs.forEach(sg => { if (sg.k === 'a') sg.w = accW(sg.s, size * sg.f); else { g.font = `900 ${size * sg.f}px Heebo, Arial`; sg.w = g.measureText(sg.s).width; } tot += sg.w + (sg.k === 'a' ? gap : 0); });
+  const sc = Math.min(1, maxW / tot); let x = cx - tot * sc / 2; g.save(); g.textAlign = 'left'; g.direction = 'ltr';
+  segs.forEach(sg => { const sz = size * sg.f * sc;
+    if (sg.k === 'a') { drawAcc(g, sg.s, x, cy, sz); x += (sg.w + gap) * sc; } else { g.font = `900 ${sz}px Heebo, Arial`; g.fillText(sg.s, x, cy + (sg.f < 1 ? size * sc * 0.06 : 0)); x += sg.w * sc; } });
+  g.restore();
+}
 function drawCard(g, t) {
   const T = th(), tl = S.timeline, z = LY.z;
   const x0 = z.l, w = z.r - z.l, y0 = LY.cardTop, h = LY.cardBot - LY.cardTop;
@@ -1313,7 +1333,9 @@ function drawCard(g, t) {
     g.globalAlpha = dim ? 0.45 : 1;
     const single = beat.notes.length === 1, n0 = beat.notes[0], cy = y0 + h / 2;
     g.direction = 'ltr'; g.fillStyle = T.accentFg;
-    if (!bw) {} else if (single && n0.oct != null) {                                      // שם התו עם אוקטבה קטנה למטה (Db₃)
+    if (!bw) {} else if (chordOf(beat)) {                                                  // אקורד רשום בתיבה: מוצג במקום התו
+      drawChordName(g, chordOf(beat), x0 + bw / 2, cy, Math.min(100, h * 0.5), bw - 28);
+    } else if (single && n0.oct != null) {                                      // שם התו עם אוקטבה קטנה למטה (Db₃)
       const L = n0.name[0], acc = n0.name.slice(1), ns = Math.min(100, h * 0.5), os = ns * 0.5;
       g.font = `900 ${ns}px Heebo, Arial`; const wL = g.measureText(L).width;
       g.font = `900 ${os}px Heebo, Arial`; const wO = g.measureText(String(n0.oct)).width;
@@ -1807,6 +1829,7 @@ function placeTools() {                    // מסך רחב: עמודה שליש
 mqWide.addEventListener('change', placeTools); placeTools();
 $('zonesBtn').addEventListener('click', () => { S.social = !S.social; save(); drawZones(); });
 $('tuning').addEventListener('input', () => render());
+$('chordOn').addEventListener('change', e => { S.chordOn = e.target.checked; render(); });
 $('capoOn').addEventListener('change', e => {
   S.capoOn = e.target.checked;
   if (S.score) { S.timeline = buildTimeline(S.score, S.trackIdx, S.capoOn); showScoreInfo(); }
