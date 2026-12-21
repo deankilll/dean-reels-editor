@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v21</title>
+<title>עורך הרילס של דין · v22</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -531,7 +531,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v21';
+const VERSION = 'v22';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -1206,7 +1206,7 @@ function drawTab(g, t) {
   g.strokeStyle = C.line; g.lineWidth = F ? 3.5 : 3;
   for (let s = 1; s <= n; s++) { g.beginPath(); g.moveTo(z.l, yOf(s)); g.lineTo(z.r, yOf(s)); g.stroke(); }
   if (tl) {
-    const st = scoreTime(t), ci = curBeatIdx(st), pps = S.pps;
+    const st = tl.beats.length ? Math.min(scoreTime(t), tl.beats[tl.beats.length - 1].start) : scoreTime(t), ci = curBeatIdx(st), pps = S.pps;   // אחרי הצליל האחרון הטאב נעצר עליו (בלי מסך טאבים ריק)
     const cur = ci >= 0 && st < tl.beats[ci].end + 0.05 ? ci : -1;
     const X = s => LY.cursorX + (s - st) * pps;
     if (F && S.markStyle !== 'column') drawMarkerLine(g, C.mark, y0 + 8, y0 + bandH - 8);
@@ -1322,7 +1322,7 @@ function drawCard(g, t) {
   const x0 = z.l, w = z.r - z.l, y0 = LY.cardTop, h = LY.cardBot - LY.cardTop;
   const shape = () => rr(g, x0, y0, w, h, 26);
   g.save(); shape(); g.fillStyle = T.panel; g.fill(); g.clip();
-  let beat = null, dim = false;
+  let beat = null, dim = false, midLines = null;
   if (tl && tl.beats.length) {
     const i = curBeatIdx(scoreTime(t));
     if (i >= 0) beat = tl.beats[i]; else { beat = tl.beats[0]; dim = true; }
@@ -1354,11 +1354,12 @@ function drawCard(g, t) {
       fitFont(g, nms, 900, Math.min(80, h * 0.4), bw - 24); g.fillText(nms, x0 + bw / 2, cy);
     }
     const sn = i => (tl.tuningNames[i - 1] || '').toUpperCase(), mc = mx + mw / 2;
-    const small = single ? `${STR.string} ${sn(n0.str)}` : `${STR.strs} ` + ltrList(beat.notes.map(n => sn(n.str)));
-    const big = single ? `${STR.fret} ${n0.dead ? 'x' : n0.fret}` : `${STR.frets} ` + ltrList(beat.notes.map(n => n.dead ? 'x' : n.fret));
-    g.direction = 'rtl';
-    g.fillStyle = T.muted; fitFont(g, small, 700, Math.max(24, Math.min(32, h * 0.15)), mw - 30); g.fillText(small, mc, y0 + h * 0.3);
-    g.fillStyle = T.fg; fitFont(g, big, 900, Math.max(34, Math.min(58, h * 0.3)), mw - 30); g.fillText(big, mc, y0 + h * 0.64);
+    if (single) {
+      const small = `${STR.string} ${sn(n0.str)}`, big = `${STR.fret} ${n0.dead ? 'x' : n0.fret}`;
+      g.direction = 'rtl';
+      g.fillStyle = T.muted; fitFont(g, small, 700, Math.max(24, Math.min(32, h * 0.15)), mw - 30); g.fillText(small, mc, y0 + h * 0.3);
+      g.fillStyle = T.fg; fitFont(g, big, 900, Math.max(34, Math.min(58, h * 0.3)), mw - 30); g.fillText(big, mc, y0 + h * 0.64);
+    } else midLines = { mc, a: dim ? 0.45 : 1, lines: beat.notes.map(n => `${STR.string} \u2066${sn(n.str)}\u2069 ${STR.fret} \u2066${n.dead ? 'x' : n.fret}\u2069`) };   // כמה צלילים יחד: שורה לכל מיתר, מיושרת לשורות שם השיר והאמן
     g.globalAlpha = 1;
   } else {
     g.direction = 'rtl'; g.fillStyle = bw ? T.accentFg : T.muted; g.font = `900 ${Math.min(60, h * 0.3)}px Heebo, Arial`; g.fillText(STR.ready, bw ? x0 + bw / 2 : x0 + w / 2, y0 + h / 2);
@@ -1381,6 +1382,14 @@ function drawCard(g, t) {
       else { G.sSize = fitFont(g, song, 900, sMax, rw); if (!flying) g.fillText(song, rc, cyS); }
     }
     if (artist) { g.direction = dirOf(artist); g.fillStyle = CFG.title.artistColor === 'accent' ? T.accent : T.fg; G.aSize = fitFont(g, artist, 700, aMax, rw); if (!flying) g.fillText(artist, rc, cyA); }
+  }
+  if (midLines) {
+    const ls = midLines.lines, n = ls.length, G = LY.titleGeom;
+    const ys = n === 2 ? (artist && song && G ? [G.cyS, G.cyA] : [y0 + h * 0.36, y0 + h * 0.74]) : ls.map((_, i) => y0 + h * (0.2 + i * 0.6 / (n - 1)));
+    let sz = Math.max(30, Math.min(44, h * 0.2)) * (n > 2 ? Math.min(1, 2.6 / n) : 1); const maxW = mw - 14;
+    ls.forEach(l => { sz = Math.min(sz, fitFont(g, l, 800, sz, maxW, 20)); });
+    g.globalAlpha = midLines.a; g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = T.fg; g.font = `800 ${sz}px Heebo, Arial`;
+    ls.forEach((l, i) => g.fillText(l, midLines.mc, ys[i])); g.globalAlpha = 1;
   }
   g.restore(); shape(); g.lineWidth = 3; g.strokeStyle = T.line; g.stroke();
 }
