@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v17</title>
+<title>עורך הרילס של דין · v18</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -150,6 +150,7 @@ body.focus .classicOnly { display:none !important; }
 #frameM .fh { display:flex; justify-content:space-between; align-items:center; }
 #frameCv { display:block; margin:0 auto; width:auto; height:auto; max-width:100%; max-height:66vh; border-radius:12px; background:#000; }
 .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+.chk[hidden] { display:none; }
 .chk { display:flex; align-items:center; gap:8px; min-height:44px; font-size:15px; } .chk input { width:22px; height:22px; accent-color:var(--accent); }
 #cfgTxt { font-family:ui-monospace,Consolas,monospace; font-size:13px; min-height:200px; direction:ltr; }
 #gfxCard, #capCard { display:none; } body.speech #gfxCard, body.speech #capCard { display:block; }
@@ -239,6 +240,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           <label class="f">אמן / להקה<input type="text" id="artist"></label>
         </div>
         <label class="f">כיוון גיטרה (מופיע על הווידאו, אפשר למחוק)<input type="text" id="tuning" placeholder="למשל: Drop D"></label>
+        <label class="chk" id="capoWrap" hidden><input type="checkbox" id="capoOn" checked> <span id="capoTxt"></span></label>
         <div class="f">תיבת בקשה: צילום מסך של התגובה או ההודעה (לא חובה)
           <div class="row2"><button class="btn" id="reqBtn">🖼️ העלאת צילום מסך</button><button class="btn" id="reqClear" disabled>הסרה</button></div>
           <div class="hint" id="reqInfo">בלי קובץ, התיבה לא מופיעה</div>
@@ -526,7 +528,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v17';
+const VERSION = 'v18';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -534,6 +536,7 @@ const STR = {
   string: 'מיתר', fret: 'שריג', strs: 'מיתרים', frets: 'שריגים',
   key: 'סולם', notes: 'צלילים', tempoChanges: 'שינויי טמפו', bpm: 'BPM',
   noAudio: 'לא נמצא אודיו בווידאו',
+  audioFallback: 'הדפדפן לא מצליח לפענח את האודיו, מחלץ אותו בדרך אחרת…', audioFail: 'לא הצלחתי לקרוא את האודיו של הקובץ (אין וייבפורם וסנכרון אוטומטי). אפשר לסנכרן ידנית.', capoWord: 'קאפו על שריג',
   gpError: 'לא הצלחתי לקרוא את קובץ ה-Guitar Pro',
   videoError: 'הדפדפן לא מצליח לפתוח את הווידאו הזה',
   ready: 'מוכנים?',
@@ -551,7 +554,7 @@ const S = {
   theme: 'dark', pps: 420, videoH: 1000, platform: 'both', social: false, fps: 60, showNames: true, showBlock: true,
   zoom: 1, px: 0, py: 0, markStyle: 'both', manual: false,                         // מיקום וזום של הווידאו בחיתוך (נאפס בכל וידאו חדש)
   videoURL: null, videoName: '', audio: null, peaks: null, env: null,
-  score: null, trackIdx: 0, timeline: null,      // timeline: {beats, bars, firstSec, lastSec, stringCount, tuningNames}
+  capoOn: true, score: null, trackIdx: 0, timeline: null,      // timeline: {beats, bars, firstSec, lastSec, stringCount, tuningNames}
   offset: 0, offsetSet: false,                   // זמן בווידאו של הצליל הראשון
   exporting: false, tIn: 0, tOut: null, gainDb: 0,   // חיתוך (שניות במקור) ועוצמה (dB), לכל וידאו מחדש
   mode: 'tab',
@@ -637,6 +640,11 @@ function bendInfo(nt) {      // נקודות הבנד ביחידות של רבע
   const v = p.map(q => q.value), max = Math.max(...v); if (!max) return null;
   return { max, pre: v[0] > 0, rel: v[v.length - 1] < max };
 }
+function capoLabel(tl) { return tl && tl.capo > 0 && S.capoOn ? `${STR.capoWord} ${tl.capo}` : ''; }
+function pillText() {                                   // התווית על הווידאו: כיוון · קאפו
+  const tun = $('tuning').value.trim(), cp = capoLabel(S.timeline);
+  return [tun ? 'כיוון: ' + tun : '', cp].filter(Boolean).join(' · ');
+}
 function tuningLabel(tuning, names) {          // תווית כיוון: ריקה כשהכיוון סטנדרטי
   const STD = { 6: [64, 59, 55, 50, 45, 40], 4: [43, 38, 33, 28] }[tuning.length];
   if (STD) {
@@ -658,7 +666,7 @@ function loadScore(bytes) {
 function guitarTracks(score) {
   return score.tracks.map((t, i) => ({ t, i })).filter(o => o.t.staves.some(s => s.tuning && s.tuning.length));
 }
-function buildTimeline(score, trackIdx) {
+function buildTimeline(score, trackIdx, useCapo = true) {
   const settings = new alphaTab.Settings();
   const midi = new alphaTab.midi.MidiFile();
   const gen = new alphaTab.midi.MidiFileGenerator(score, settings, new alphaTab.midi.AlphaSynthMidiFileHandler(midi));
@@ -677,7 +685,7 @@ function buildTimeline(score, trackIdx) {
   };
   const track = score.tracks[trackIdx];
   const staff = track.staves.find(s => s.tuning && s.tuning.length) || track.staves[0];
-  const n = staff.tuning.length;
+  const n = staff.tuning.length, capo = staff.capo || 0;
   const byTick = new Map(), bars = [];
   for (const m of gen.tickLookup.masterBars) {               // כולל חזרות
     const mb = m.masterBar; bars.push(tickToSec(m.start));
@@ -688,8 +696,8 @@ function buildTimeline(score, trackIdx) {
       const notes = beat.notes.filter(nt => !nt.isTieDestination).map(nt => ({
         str: n - nt.string + 1,                                // 1 = המיתר הדק
         fret: nt.fret, dead: !!nt.isDead,
-        name: nt.isDead ? '×' : noteName(nt.realValue, mb.keySignature),
-        oct: nt.isDead ? null : Math.floor(nt.realValue / 12) - 1,
+        name: nt.isDead ? '×' : noteName(nt.realValue - (useCapo ? 0 : capo), mb.keySignature),      // realValue של alphaTab כולל את הקאפו
+        oct: nt.isDead ? null : Math.floor((nt.realValue - (useCapo ? 0 : capo)) / 12) - 1,
         bend: bendInfo(nt), vib: nt.vibrato || beat.vibrato,
         src: nt, slOut: nt.slideOutType, slIn: nt.slideInType,   // טכניקות: האמר/פול (קשת), סלייד (/)
       }));
@@ -712,7 +720,7 @@ function buildTimeline(score, trackIdx) {
   const tuningNames = staff.tuning.map((p, i) => { const nm = NATKEY[p % 12]; return i === 0 && nm === NATKEY[staff.tuning[n - 1] % 12] ? nm.toLowerCase() : nm; });
   const mb0 = score.masterBars[0];
   return {
-    beats, bars, stringCount: n, tuningNames, tuning: staff.tuning.slice(),
+    beats, bars, stringCount: n, tuningNames, tuning: staff.tuning.slice(), capo, useCapo,
     firstSec: beats.length ? beats[0].start : 0,
     lastSec: beats.length ? beats[beats.length - 1].end : 0,
     key: keyLabel(mb0.keySignature, mb0.keySignatureType === 1),
@@ -750,14 +758,39 @@ async function onVideo(f) {
   const tok = ++vidTok; looksExported(f).then(x => { if (x && tok === vidTok) $('dropVideo').insertAdjacentHTML('beforeend', `<div class="vwarn">${STR.exportedWarn}</div>`); }).catch(() => {});
   render(); updateUI(); syncEdit();
   try {
-    const ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
-    const buf = await ac.decodeAudioData(await f.arrayBuffer());
+    const ac = () => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
+    let buf;
+    try { buf = await ac().decodeAudioData(await f.arrayBuffer()); }
+    catch (e0) {                                         // הדפדפן לא מפענח את קודק האודיו של הקובץ (למשל קובץ שנערך בכלי אחר): מחלצים ב-ffmpeg.wasm
+      console.warn('native decode failed, ffmpeg fallback', e0);
+      $('offsetTxt').innerHTML = `<small>${STR.audioFallback}</small>`;
+      buf = await ac().decodeAudioData(await extractAudioWav(f));
+    }
+    if (tok !== vidTok) return;
     S.audio = buf; computeEnvelope(buf);
     autoDetect(); detailCenter = S.offset;
-  } catch (e) { S.audio = null; S.peaks = null; $('offsetTxt').innerHTML = `<small>${STR.noAudio}</small>`; }
+  } catch (e) {
+    console.error('audio decode failed', e);
+    if (tok !== vidTok) return;
+    S.audio = null; S.peaks = null; S.env = null;
+    $('offsetTxt').innerHTML = `<small>${/no audio/.test(String(e && e.message)) ? STR.noAudio : STR.audioFail}</small>`;
+  }
   drawWaves(); updateUI(); syncEdit();
 }
 
+let ffQueue = Promise.resolve();
+const extractAudioWav = f => (ffQueue = ffQueue.catch(() => {}).then(() => extractAudioWav1(f)));   // בתור: ffmpeg אחד, קבצים בשם קבוע
+async function extractAudioWav1(f) {                        // אודיו → WAV סטריאו 44.1k דרך ffmpeg.wasm (אותו קצב כמו הייצוא)
+  const ff = await getFFmpeg(), ext = (/\.[A-Za-z0-9]{1,5}$/.exec(f.name) || ['.mp4'])[0];
+  const inName = 'ain' + ext;
+  await ff.writeFile(inName, new Uint8Array(await f.arrayBuffer()));
+  let code = -1;
+  try { code = await ff.exec(['-i', inName, '-vn', '-ac', '2', '-ar', '44100', '-c:a', 'pcm_s16le', 'aout.wav']); }
+  finally { await ff.deleteFile(inName).catch(() => {}); }
+  if (code !== 0) throw new Error('no audio (ffmpeg ' + code + ')');
+  const data = await ff.readFile('aout.wav'); await ff.deleteFile('aout.wav').catch(() => {});
+  return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
+}
 async function onGp(f) {
   try {
     S.score = loadScore(await f.arrayBuffer());
@@ -767,7 +800,7 @@ async function onGp(f) {
     tracks.forEach(o => sel.add(new Option(o.t.name || ('Track ' + (o.i + 1)), o.i)));
     $('trackWrap').hidden = tracks.length < 2;
     S.trackIdx = tracks[0].i;
-    S.timeline = buildTimeline(S.score, S.trackIdx);
+    S.timeline = buildTimeline(S.score, S.trackIdx, S.capoOn);
     $('fnGp').textContent = f.name; $('dropGp').classList.add('ok');
     if (S.score.title) $('song').value = S.score.title;
     if (S.score.artist) $('artist').value = S.score.artist;
@@ -782,10 +815,11 @@ async function onGp(f) {
 }
 function showScoreInfo() {
   const tl = S.timeline;
+  $('capoWrap').hidden = !tl.capo; if (tl.capo) $('capoTxt').textContent = `בקובץ רשום קאפו על שריג ${tl.capo}: לחשב את שמות הצלילים לפיו ולסמן על הווידאו`;
   $('scoreInfo').textContent = `${STR.key} ${tl.key} · ${Math.round(tl.bpm)} ${STR.bpm}` +
-    (tl.tempoChanges ? ` · ${tl.tempoChanges} ${STR.tempoChanges}` : '') + ` · ${tl.beats.length} ${STR.notes}`;
+    (tl.tempoChanges ? ` · ${tl.tempoChanges} ${STR.tempoChanges}` : '') + ` · ${tl.beats.length} ${STR.notes}` + (tl.capo ? ` · ${STR.capoWord} ${tl.capo}${S.capoOn ? '' : ' (כבוי)'}` : '');
 }
-$('track').addEventListener('change', e => { S.trackIdx = +e.target.value; S.timeline = buildTimeline(S.score, S.trackIdx); $('tuning').value = tuningLabel(S.timeline.tuning, S.timeline.tuningNames); showScoreInfo(); render(); drawWaves(); });
+$('track').addEventListener('change', e => { S.trackIdx = +e.target.value; S.timeline = buildTimeline(S.score, S.trackIdx, S.capoOn); $('tuning').value = tuningLabel(S.timeline.tuning, S.timeline.tuningNames); showScoreInfo(); render(); drawWaves(); });
 
 /* ---------- וייבפורם וזיהוי פעמה ראשונה ---------- */
 const HOP = 0.01; // 10ms
@@ -935,9 +969,9 @@ function drawVideo(g) {
   if (S.mode !== 'tab') return;
   if (LY.focus) return;
   g.fillStyle = T.accent; g.fillRect(0, LY.videoH - 6, W, 6);
-  const tun = $('tuning').value.trim();                                   // תווית כיוון הגיטרה
-  if (tun) {
-    const txt = 'כיוון: ' + tun; g.save(); g.direction = dirOf(txt); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const txt = pillText();                                                 // תווית כיוון הגיטרה והקאפו
+  if (txt) {
+    g.save(); g.direction = dirOf(txt); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '900 34px Heebo, Arial'; const w = g.measureText(txt).width + 44;
     rr(g, 36, LY.videoH - 36 - 56, w, 56, 28); g.fillStyle = T.accent; g.fill();
     g.fillStyle = T.accentFg; g.fillText(txt, 36 + w / 2, LY.videoH - 36 - 28 + 2); g.restore();
@@ -1015,7 +1049,7 @@ function slotRect(slot, w, h) {                                        // מיק
   }
 }
 function tuningRect(g) {
-  const tun = $('tuning').value.trim(); if (!tun) return null; const mf = minFont(), txt = 'כיוון: ' + tun;
+  const txt = pillText(); if (!txt) return null; const mf = minFont();
   g.save(); g.font = `900 ${mf}px Heebo, Arial`; const w = g.measureText(txt).width + 40; g.restore(); const h = mf + 12;
   return { txt, x: LY.panel.x, y: LY.nameY - h / 2, w, h };   // בפינת שורת שמות התווים (שם התווים דועכים בקצה)
 }
@@ -1102,15 +1136,16 @@ function drawIntroClassic(g, tt) {                                     // קלא
   const bigA = Math.max(mf, Math.round(bigS * 0.5)), blockH = n * bigS * 1.08 + (G.artist ? bigA * 1.3 : 0), cy0 = bigCy();
   const songCy = cy0 - blockH / 2 + n * bigS * 1.08 / 2, artCy = cy0 - blockH / 2 + n * bigS * 1.08 + bigA * 0.65;
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.miterLimit = 2;
-  const draw = (txt, size, wt, x, y, from, to) => {
+  const lumOf = c => { const [r, q, bl] = hexRgb(c); return (0.299 * r + 0.587 * q + 0.114 * bl) / 255; };
+  const draw = (txt, size, wt, x, y, fill) => {                 // הצבע זהה לצבע בכרטיס מההתחלה; המתאר מנוגד לו ודועך בנחיתה
     g.font = `${wt} ${size}px Heebo, Arial`; g.direction = dirOf(txt);
-    if (CFG.text.outline && e < 1) { g.globalAlpha = Math.max(0, 1 - e * 1.4); g.lineWidth = size * 0.2; g.strokeStyle = '#000'; g.strokeText(txt, x, y); g.globalAlpha = 1; }
-    g.fillStyle = mixHex(from, to, Math.max(0, Math.min(1, e))); g.fillText(txt, x, y);
+    if (CFG.text.outline && e < 1) { g.globalAlpha = Math.max(0, 1 - e * 1.4); g.lineWidth = size * 0.2; g.strokeStyle = lumOf(fill) > 0.5 ? '#000000' : '#ffffff'; g.strokeText(txt, x, y); g.globalAlpha = 1; }
+    g.fillStyle = fill; g.fillText(txt, x, y);
   };
   const toHex = c => /^#/.test(c) ? c : '#ffffff';
   if (G.song) { const sz = L(bigS, G.sSize || bigS * 0.6), cy = L(songCy, G.cyS), x = L(W / 2, G.rc);
-    lines.forEach((ln, i) => draw(ln, sz, 900, x, cy + (i - (n - 1) / 2) * sz * 1.08, '#ffffff', toHex(T.fg))); }
-  if (G.artist) draw(G.artist, L(bigA, G.aSize || bigA * 0.6), 700, L(W / 2, G.rc), L(artCy, G.cyA), '#ffffff', toHex(T.accent));
+    lines.forEach((ln, i) => draw(ln, sz, 900, x, cy + (i - (n - 1) / 2) * sz * 1.08, toHex(T.fg))); }
+  if (G.artist) draw(G.artist, L(bigA, G.aSize || bigA * 0.6), 700, L(W / 2, G.rc), L(artCy, G.cyA), toHex(T.accent));
   g.restore();
 }
 function drawRequest(g, tt) {
@@ -1436,12 +1471,12 @@ function ensureGraph() {
   vol.gain.value = Math.pow(10, (S.gainDb || 0) / 20);
   return audioGraph = { ac, dest, mon, vol };
 }
-async function looksExported(f) {                     // רילס שיצא מהעורך: שם reel-, או 1080×1920 עם חותמת של mp4-muxer / ffmpeg
+async function looksExported(f) {                     // רילס שיצא מהעורך: שם reel-, או 1080×1920 עם חותמת של העורך
   if (/^reel-/i.test(f.name)) return true;
   if (vid.videoWidth !== 1080 || vid.videoHeight !== 1920) return false;
   const txt = async b => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return s; };
   const head = await txt(f.slice(0, 262144)), tail = await txt(f.slice(Math.max(0, f.size - 262144)));
-  return /mp4-muxer|Lavf/.test(head + tail);
+  return /mp4-muxer-hdlr|dean-reels-editor/.test(head + tail);      // רק חותמות של העורך עצמו (בלי Lavf: גם ffmpeg רגיל כותב אותו)
 }
 let pll = { t: 0, at: 0 };
 function vtime() {                         // שעון חלק: מתקדם לפי שעון המסך ומתיישר בעדינות ל-currentTime, בלי קפיצות לאחור
@@ -1503,8 +1538,7 @@ function modal(show, title, info, pct) {
 }
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
 let ffmpeg = null;
-async function toMp4(webmBlob, totalDur) {
-  modal(true, STR.converting, STR.convertLoad, 0);
+async function getFFmpeg() {
   if (!ffmpeg) {
     if (!window.FFmpegWASM) await loadScript(FF + '/umd/ffmpeg.js');
     const f = new FFmpegWASM.FFmpeg();
@@ -1515,6 +1549,11 @@ async function toMp4(webmBlob, totalDur) {
     ]);
     ffmpeg = f;
   }
+  return ffmpeg;
+}
+async function toMp4(webmBlob, totalDur) {
+  modal(true, STR.converting, STR.convertLoad, 0);
+  await getFFmpeg();
   const onProg = ({ message }) => {           // התקדמות לפי time= בלוג (ב-WebM מהדפדפן אין משך ידוע)
     const m = /time=(\d+):(\d+):([\d.]+)/.exec(message || '');
     if (m) modal(true, null, STR.converting, Math.min(1, (+m[1] * 3600 + +m[2] * 60 + +m[3]) / totalDur));
@@ -1523,7 +1562,7 @@ async function toMp4(webmBlob, totalDur) {
   modal(true, null, STR.converting, 0);
   await ffmpeg.writeFile('in.webm', new Uint8Array(await webmBlob.arrayBuffer()));
   await ffmpeg.exec(['-i', 'in.webm', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-vf', 'scale=out_range=tv,format=yuv420p', '-color_range', 'tv',
-    '-r', String(S.fps), '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', 'out.mp4']);
+    '-r', String(S.fps), '-c:a', 'aac', '-b:a', '160k', '-metadata', 'comment=dean-reels-editor', '-movflags', '+faststart', 'out.mp4']);
   ffmpeg.off('log', onProg);
   const data = await ffmpeg.readFile('out.mp4');
   await ffmpeg.deleteFile('in.webm'); await ffmpeg.deleteFile('out.mp4');
@@ -1768,6 +1807,11 @@ function placeTools() {                    // מסך רחב: עמודה שליש
 mqWide.addEventListener('change', placeTools); placeTools();
 $('zonesBtn').addEventListener('click', () => { S.social = !S.social; save(); drawZones(); });
 $('tuning').addEventListener('input', () => render());
+$('capoOn').addEventListener('change', e => {
+  S.capoOn = e.target.checked;
+  if (S.score) { S.timeline = buildTimeline(S.score, S.trackIdx, S.capoOn); showScoreInfo(); }
+  render();
+});
 $('manualBtn').addEventListener('click', () => { S.manual = !S.manual; syncToggles(); drawWaves(); });
 
 /* ---------- תצוגה מקדימה צפה: רואים את הסרטון בזמן שמזיזים מחוון או מתג ---------- */

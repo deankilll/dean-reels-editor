@@ -144,3 +144,8 @@
 - בקשה (`request`): `enabled`, `slot` (`video-top-left|video-top-right`), `width` (520), `maxH` (340), `showMode` (`start|always`), `showSec` (5), `startAfterTitle` (true), `fadeSec` (0.3), `radius` (22). בקלאסי התיבה מתחילה ב-y=200 לפחות.
 - הכרטיס התחתון של v11 מגיע עד 1680px ולכן נכנס לאזור הכיתוב של שתי האפליקציות. זה נשאר כמו שהיה, והדו"ח בתצוגת הפריים מציין את זה.
 
+## v18: קאפו, צבעי הכותרת, זיהוי יצוא, חילוץ אודיו
+- קאפו: `buildTimeline(score, track, useCapo)` מחזיר `capo` (מ-`staff.capo`). `Note.realValue` של alphaTab כבר כולל את הקאפו, ולכן שמות ואוקטבות נכונים; כשהמתג `S.capoOn` כבוי מוחסר הקאפו. השריגים והמיתרים לא משתנים (אלה השריגים לפי הקאפו). תווית: `pillText()` = "כיוון: …" · "קאפו על שריג N".
+- `drawIntroClassic`: הצבע הסופי מההתחלה (`T.fg` / `T.accent`), מתאר לפי בהירות הצבע (`lumOf` > 0.5 → שחור, אחרת לבן).
+- `looksExported`: שם `reel-`, או 1080×1920 עם `mp4-muxer-hdlr` / `dean-reels-editor` בקצוות הקובץ. בלי `Lavf`.
+- `onVideo`: `decodeAudioData` ואם נכשל `extractAudioWav` (ffmpeg.wasm, בתור, `-vn -ac 2 -ar 44100 pcm_s16le`). הודעות: `STR.audioFallback`, `STR.audioFail`.
