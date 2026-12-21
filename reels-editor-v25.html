@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v24</title>
+<title>עורך הרילס של דין · v25</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -531,7 +531,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v24';
+const VERSION = 'v25';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -756,7 +756,7 @@ let vidTok = 0;
 async function onVideo(f) {
   vidTok++; document.querySelectorAll('.vwarn').forEach(e => e.remove());
   if (S.videoURL) URL.revokeObjectURL(S.videoURL);
-  S.videoURL = URL.createObjectURL(f); S.videoName = f.name.replace(/\.[^.]+$/, '');
+  S.videoFile = f; S.videoURL = URL.createObjectURL(f); S.videoName = f.name.replace(/\.[^.]+$/, '');
   $('fnVideo').textContent = f.name; $('dropVideo').classList.add('ok');
   vid.src = S.videoURL;
   vid.onerror = () => { $('fnVideo').innerHTML = `<span class="err">${STR.videoError}</span>`; };
@@ -1610,7 +1610,50 @@ async function toMp4(webmBlob, totalDur) {
 }
 function waitEvent(el, ev) { return new Promise(r => el.addEventListener(ev, r, { once: true })); }
 
-const MUXURL = CDN + '/mp4-muxer@5.1.3/build/mp4-muxer.mjs';
+const MUXURL = CDN + '/mp4-muxer@5.1.3/build/mp4-muxer.mjs', MP4BOXURL = CDN + '/mp4box@0.5.3/dist/mp4box.all.min.js';
+const PLAYCAP = /[?&]play=1/.test(location.search);                    // ?play=1: מכריח את השיטה הישנה (ניגון איטי ולכידה)
+// פענוח ישיר של הווידאו ב-WebCodecs: פריים אחרי פריים, בלי ניגון ובלי תלות בקצב המכשיר (באייפון הניגון האיטי דילג על פריימים והשאיר כפולים). קבצי mp4/mov עם H.264/HEVC; אחרת מחזיר null והייצוא ממשיך בשיטה הישנה
+async function openFrameDecoder(file, t0, cw, ch) {
+  if (!file || !window.VideoDecoder || !window.EncodedVideoChunk || !/\.(mp4|mov|m4v)$/i.test(file.name)) return null;
+  if (!window.MP4Box) await loadScript(MP4BOXURL);
+  const mp4 = MP4Box.createFile(), ab = await file.arrayBuffer(); ab.fileStart = 0;
+  const info = await new Promise((res, rej) => { mp4.onReady = res; mp4.onError = rej; mp4.appendBuffer(ab); mp4.flush(); });
+  const tr = info.videoTracks && info.videoTracks[0]; if (!tr || !/^(avc1|avc3|hvc1|hev1)/.test(tr.codec)) return null;
+  const trak = mp4.getTrackById(tr.id), ent = trak.mdia.minf.stbl.stsd.entries[0], box = ent.avcC || ent.hvcC; if (!box) return null;
+  const ds = new DataStream(undefined, 0, DataStream.BIG_ENDIAN); box.write(ds); const description = new Uint8Array(ds.buffer, 8);
+  const cfg = { codec: tr.codec, codedWidth: tr.video.width, codedHeight: tr.video.height, description };
+  if (!(await VideoDecoder.isConfigSupported(cfg)).supported) return null;
+  const mtx = trak.tkhd && trak.tkhd.matrix, rot = mtx ? ((Math.round(Math.atan2(mtx[1], mtx[0]) * 180 / Math.PI) % 360) + 360) % 360 : 0;   // סיבוב מהמטריצה של הקובץ (סרטוני אייפון אנכיים נשמרים מסובבים)
+  const swap = rot === 90 || rot === 270; if (![0, 90, 180, 270].includes(rot) || (swap ? tr.video.height : tr.video.width) !== cw || (swap ? tr.video.width : tr.video.height) !== ch) return null;
+  const el = trak.edts && trak.edts.elst && trak.edts.elst.entries.find(e => e.media_time >= 0), off = el ? el.media_time : 0;     // רשימת עריכה: תזוזת ההתחלה
+  const samples = []; mp4.onSamples = (id, u, ss) => { for (const x of ss) samples.push(x); };
+  mp4.setExtractionOptions(tr.id, null, { nbSamples: 1e9 }); mp4.start();
+  if (!samples.length) return null;
+  const us = x => Math.round((x.cts - off) / x.timescale * 1e6);
+  let k0 = 0; samples.forEach((x, j) => { if (x.is_sync && us(x) / 1e6 <= t0 + 1e-3) k0 = j; });   // המפתח האחרון שלפני תחילת הקטע
+  const queue = []; let derr = null, ended = false, closed = false, wake = null;
+  const ping = () => { if (wake) { const w = wake; wake = null; w(); } }, wait = () => new Promise(r => { wake = r; setTimeout(r, 30); });
+  const dec = new VideoDecoder({ output: f => { queue.push(f); ping(); }, error: e => { derr = e; ping(); } }); dec.configure(cfg);
+  (async () => {
+    try {
+      for (let j = k0; j < samples.length && !closed; j++) {
+        while ((dec.decodeQueueSize > 8 || queue.length > 6) && !closed) await wait();
+        const x = samples[j]; dec.decode(new EncodedVideoChunk({ type: x.is_sync ? 'key' : 'delta', timestamp: us(x), duration: Math.round(x.duration / x.timescale * 1e6), data: x.data }));
+      }
+      if (!closed) await dec.flush();
+    } catch (e) { derr = e; }
+    ended = true; ping();
+  })();
+  return {
+    async next() { for (;;) { if (queue.length) return queue.shift(); if (derr) throw derr; if (ended) return null; await wait(); } },
+    draw(cv2, f) {
+      const c = cv2.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0);
+      if (rot === 90) { c.translate(cv2.width, 0); c.rotate(Math.PI / 2); } else if (rot === 270) { c.translate(0, cv2.height); c.rotate(-Math.PI / 2); } else if (rot === 180) { c.translate(cv2.width, cv2.height); c.rotate(Math.PI); }
+      c.drawImage(f, 0, 0); c.setTransform(1, 0, 0, 1, 0, 0);
+    },
+    close() { closed = true; try { dec.close(); } catch (_) {} queue.splice(0).forEach(f => f.close()); },
+  };
+}
 const TEST_VP9 = /[?&]codec=vp9/.test(location.search), FORCE_RT = /[?&]realtime=1/.test(location.search);
 // מסלול מדויק: כל פריים נצייר בזמן שלו ונקודד ב-WebCodecs (H.264 + AAC) — בלי תלות במהירות המכשיר, ולכן בלי ריצוד. אם הדפדפן לא תומך: ההקלטה בזמן אמת
 async function offlineCfg() {
@@ -1706,7 +1749,31 @@ async function exportOffline(cfg) {
         if (i % 4 === 0) modal(true, null, null, i / n * 0.97);
       }
     };
-    if (vid.requestVideoFrameCallback) {
+    let decoded = false;
+    if (!PLAYCAP && S.videoFile) {
+      let D = null;
+      try {
+        D = await openFrameDecoder(S.videoFile, t0, vid.videoWidth, vid.videoHeight);
+        if (D) {
+          const mk = () => { const c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight; return c; };
+          let prev = mk(), cur = mk(), have = false;
+          for (;;) {
+            const fr = await D.next(); if (!fr) break;
+            if (cancelReq || err) { fr.close(); break; }
+            const m = fr.timestamp / 1e6;
+            if (have) { S.vsrc = prev; await emit(m); }
+            D.draw(cur, fr); fr.close(); [prev, cur] = [cur, prev]; have = true; S.vsrc = prev;
+            if (m >= dur - 0.001) break;
+          }
+          S.vsrc = prev; await emit(dur + 0.003); S.vsrc = null; decoded = have;
+          S.captureMode = 'decode'; console.info('export: frame decoder used');
+        }
+      } catch (e) { console.warn('frame decode failed, falling back', e); decoded = i > 0; S.vsrc = null; }
+      finally { if (D) D.close(); }
+      if (decoded) { for (; i < n && t0 + i / S.fps < dur - 0.003;) { await seekTo(t0 + i / S.fps); await emit(t0 + (i + 1) / S.fps); } }   // השלמה אם הפענוח נעצר באמצע
+    }
+    if (decoded) {
+    } else if (vid.requestVideoFrameCallback) {
       // הווידאו מתנגן לאט ומושתק; כל פריים שמוצג נלכד פעם אחת עם הזמן האמיתי שלו (mediaTime), כך שהקצב של המקור נשמר בדיוק
       vid.muted = true; S.forceT = t0; await seekTo(t0);
       const mk = () => { const c = document.createElement('canvas'); c.width = vid.videoWidth; c.height = vid.videoHeight; return c; };
