@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v26</title>
+<title>עורך הרילס של דין · v27</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -301,7 +301,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
       <div class="body">
         <div class="info" id="gfxInfo">לחצו "נתח" כדי לקבל הצעות לפי מה שנשמע</div>
         <button class="btn primary" id="gfxAnalyze">🔍 נתח אודיו והצע</button>
-        <label class="f">קאפו (שריג)<input type="number" id="capo" min="0" max="12" value="0"></label>
+        <label class="f">קאפו (סריג)<input type="number" id="capo" min="0" max="12" value="0"></label>
         <div class="sub">אקורדים</div>
         <div id="chordList"></div>
         <div class="row2"><button class="btn" id="chAdd">+ אקורד בזמן הנוכחי</button><button class="btn" id="chClear">🗑 נקה הכל</button></div>
@@ -448,13 +448,13 @@ const REELS_CONFIG = {
   tight: {
     enabled: true,
     tabCardGap: 24,               // הרווח הרצוי בין שורת המיתר התחתונה לכרטיס (קודם כ-63)
-    bottomSpace: 141,             // הרווח הריק מתחת לכרטיס עד קצה המסך (קודם 240). קטן יותר = הכרטיס נמוך יותר, קרוב לאזור הכיתוב של האפליקציות
+    bottomSpace: 240,             // הרווח הריק מתחת לכרטיס עד קצה המסך (קודם 240). קטן יותר = הכרטיס נמוך יותר, קרוב לאזור הכיתוב של האפליקציות
   },
   /* פאנל הטאב */
   panel: {
     color: '#0d0d0f',             // צבע הרקע (null = לפי ערכת הצבע)
     opacity: 1,                   // אטימות הרקע (0 שקוף, 1 אטום)
-    headerH: 104,                 // גובה שורת הכותרת בראש הפאנל (תיבת התו והשריג, תיבת השיר)
+    headerH: 104,                 // גובה שורת הכותרת בראש הפאנל (תיבת התו והסריג, תיבת השיר)
   },
   tab: {
     widthPct: 1,                  // רוחב הטאב מתוך האזור הבטוח
@@ -472,7 +472,7 @@ const REELS_CONFIG = {
   },
   colors: { text: null, lines: null, muted: null },           // null = לבן על הפאנל הכהה
 
-  /* תיבת תו ושריג (בעברית), קטנה ושקטה */
+  /* תיבת תו וסריג (בעברית), קטנה ושקטה */
   chip: {
     enabled: true,
     mode: 'always',               // 'always' = קבועה · 'onChange' = רק כשהתו משתנה, ודועכת
@@ -537,15 +537,15 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v26';
+const VERSION = 'v27';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
   pickVideo: 'גררו או לחצו',
-  string: 'מיתר', fret: 'שריג', strs: 'מיתרים', frets: 'שריגים',
+  string: 'מיתר', fret: 'סריג', strs: 'מיתרים', frets: 'סריגים',
   key: 'סולם', notes: 'צלילים', tempoChanges: 'שינויי טמפו', bpm: 'BPM',
   noAudio: 'לא נמצא אודיו בווידאו',
-  audioFallback: 'הדפדפן לא מצליח לפענח את האודיו, מחלץ אותו בדרך אחרת…', audioFail: 'לא הצלחתי לקרוא את האודיו של הקובץ (אין וייבפורם וסנכרון אוטומטי). אפשר לסנכרן ידנית.', capoWord: 'קאפו על שריג',
+  audioFallback: 'הדפדפן לא מצליח לפענח את האודיו, מחלץ אותו בדרך אחרת…', audioFail: 'לא הצלחתי לקרוא את האודיו של הקובץ (אין וייבפורם וסנכרון אוטומטי). אפשר לסנכרן ידנית.', capoWord: 'קאפו על סריג',
   gpError: 'לא הצלחתי לקרוא את קובץ ה-Guitar Pro',
   videoError: 'הדפדפן לא מצליח לפתוח את הווידאו הזה',
   ready: 'מוכנים?',
@@ -832,7 +832,7 @@ async function onGp(f) {
 }
 function showScoreInfo() {
   const tl = S.timeline;
-  $('chordWrap').hidden = !tl.hasChords; $('capoWrap').hidden = !tl.capo; if (tl.capo) $('capoTxt').textContent = `בקובץ רשום קאפו על שריג ${tl.capo}: לחשב את שמות הצלילים לפיו ולסמן על הווידאו`;
+  $('chordWrap').hidden = !tl.hasChords; $('capoWrap').hidden = !tl.capo; if (tl.capo) $('capoTxt').textContent = `בקובץ רשום קאפו על סריג ${tl.capo}: לחשב את שמות הצלילים לפיו ולסמן על הווידאו`;
   $('scoreInfo').textContent = `${STR.key} ${tl.key} · ${Math.round(tl.bpm)} ${STR.bpm}` +
     (tl.tempoChanges ? ` · ${tl.tempoChanges} ${STR.tempoChanges}` : '') + ` · ${tl.beats.length} ${STR.notes}` + (tl.capo ? ` · ${STR.capoWord} ${tl.capo}${S.capoOn ? '' : ' (כבוי)'}` : '');
 }
@@ -990,8 +990,8 @@ function drawVideo(g) {
   if (txt) {
     g.save(); g.direction = dirOf(txt); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '900 34px Heebo, Arial'; const w = g.measureText(txt).width + 44;
-    rr(g, 36, LY.videoH - 36 - 56, w, 56, 28); g.fillStyle = T.accent; g.fill();
-    g.fillStyle = T.accentFg; g.fillText(txt, 36 + w / 2, LY.videoH - 36 - 28 + 2); g.restore();
+    rr(g, 64, LY.videoH - 36 - 56, w, 56, 28); g.fillStyle = T.accent; g.fill();
+    g.fillStyle = T.accentFg; g.fillText(txt, 64 + w / 2, LY.videoH - 36 - 28 + 2); g.restore();
   }
 }
 function drawTitle(g, t) {
@@ -1077,7 +1077,7 @@ function drawTuningFocus(g) {
   rr(g, R.x, R.y, R.w, R.h, R.h / 2); g.fillStyle = CFG.chip.bg; g.fill(); g.fillStyle = C.fg; g.fillText(R.txt, R.x + R.w / 2, R.y + R.h / 2 + 2); g.restore();
 }
 const chipRect = () => { const c = CFG.chip; return slotRect(c.slot, c.width * c.scale, c.height * c.scale); };
-function drawChip(g, t) {                                              // תיבה קטנה בשורה אחת: שם התו | מיתר ושריג בעברית
+function drawChip(g, t) {                                              // תיבה קטנה בשורה אחת: שם התו | מיתר וסריג בעברית
   const c = CFG.chip, tl = S.timeline; if (!c.enabled || !S.showBlock || !tl || !tl.beats.length) return;
   const st = scoreTime(t), i = curBeatIdx(st); let beat, a = 1;
   if (i < 0) { if (c.mode === 'onChange') return; beat = tl.beats[0]; a = 0.45; }
@@ -1247,7 +1247,7 @@ function drawTab(g, t) {
         rr(g, x - tw / 2, LY.nameY - 27 * k, tw, 54 * k, (S.markStyle === 'column' ? 4 : 12) * k); g.fillStyle = C.mark; g.fill(); g.fillStyle = T.accentFg;
       } else g.fillStyle = C.fg;
       if (S.showNames) g.fillText(nm, x, LY.nameY + 2 * k);
-      for (const nt of b.notes) {                       // מספרי שריג ישר על המיתר
+      for (const nt of b.notes) {                       // מספרי סריג ישר על המיתר
         const y = yOf(nt.str), bx = noteBox(g, nt, fs);
         if (isCur) { rr(g, x - bx.w / 2, y - bx.h / 2, bx.w, bx.h, (S.markStyle === 'column' ? 4 : 10) * k); g.fillStyle = C.mark; g.fill(); g.fillStyle = T.accentFg; }
         else { g.fillStyle = C.mask; g.fillRect(x - bx.w / 2, y - bx.h * 0.45, bx.w, bx.h * 0.9); g.fillStyle = C.fg; }
@@ -1905,7 +1905,7 @@ document.querySelectorAll('[data-fps]').forEach(b => b.addEventListener('click',
 document.querySelectorAll('[data-mark]').forEach(b => b.addEventListener('click', () => { S.markStyle = b.dataset.mark; save(); syncToggles(); render(); }));
 function syncToggles() {
   const set = (id, on, label) => { $(id).classList.toggle('on', on); $(id).textContent = `${label}: ${on ? 'פעיל' : 'כבוי'}`; };
-  set('namesBtn', S.showNames, 'שמות תווים מעל הטאב'); set('blockBtn', S.showBlock, CFG.style !== 'classic' ? 'תיבת תו ושריג' : 'התו הגדול בכרטיס');
+  set('namesBtn', S.showNames, 'שמות תווים מעל הטאב'); set('blockBtn', S.showBlock, CFG.style !== 'classic' ? 'תיבת תו וסריג' : 'התו הגדול בכרטיס');
   set('zonesBtn', S.social, '📱 סושיאל');
   document.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('on', +b.dataset.fps === S.fps));
   document.querySelectorAll('[data-mark]').forEach(b => b.classList.toggle('on', b.dataset.mark === S.markStyle));
