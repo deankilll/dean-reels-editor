@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v38</title>
+<title>עורך הרילס של דין · v39</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -41,15 +41,30 @@ h1 .dot { color:var(--accent); }
 .cat > * { position:relative; }
 .cat.warn::after { content:''; position:absolute; top:7px; right:14px; width:11px; height:11px; border-radius:50%; background:#ffd84d; border:2px solid var(--panel); }
 #panels { height:0; overflow:hidden; background:var(--panel); display:flex; flex-direction:column; transition:height .22s ease; padding-bottom:env(safe-area-inset-bottom); }
-#app.open #panels { height:clamp(200px, 35dvh, 340px); }
-#panClose { flex:none; height:30px; border:0; background:none; color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
+#app.open #panels { height:calc(290px + env(safe-area-inset-bottom)); }      /* כל עמוד בקטגוריה תוכנן להיכנס בגובה הזה בלי גלילה */
+@media (max-width: 899px) and (max-height: 679px) { #app.open header { display:none; } #app.open { grid-template-rows:minmax(0,1fr) auto auto auto; } }
+#panBar { flex:none; height:46px; display:flex; align-items:center; gap:4px; padding-inline-start:14px; }
+#subs { flex:1; min-width:0; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; } #subs::-webkit-scrollbar { display:none; }
+#subs .tip { flex:1; font-size:13px; line-height:1.3; color:var(--muted); }
+.subb { flex:1 0 auto; min-height:44px; border:0; background:none; padding:0 6px; color:var(--muted); font-weight:700; font-size:15px; cursor:pointer; box-shadow:inset 0 -2px 0 var(--line); }
+.subb.on { color:var(--fg); box-shadow:inset 0 -3px 0 var(--accent); }
+#panClose { flex:none; width:48px; height:44px; border:0; background:none; color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
 #panClose svg { width:22px; height:22px; }
 #pager { flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; }
-.pan { flex:0 0 100%; min-width:0; height:100%; overflow-y:auto; overscroll-behavior-y:contain; scroll-snap-align:center; scroll-snap-stop:always; padding:2px 14px 18px; display:flex; flex-direction:column; gap:12px; }
-.pan > * { flex:none; }
+.pan { display:contents; }
+.pg { flex:0 0 100%; min-width:0; height:100%; overflow-y:auto; overscroll-behavior-y:contain; scroll-snap-align:center; scroll-snap-stop:always; padding:6px 14px 8px; display:flex; flex-direction:column; justify-content:safe center; gap:10px; }
+.pg.tight { gap:7px; padding-top:0; }
+.pg > * { flex:none; } .pg textarea { flex:1 1 60px; min-height:60px; resize:none; }
+body:not(.speech) .speechonly { display:none !important; } body.speech .sp1 { grid-template-columns:1fr; }
+.fi { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:14px; font-size:14px; color:var(--muted); } .fi[hidden] { display:none; }
+.pg input[type=range] { height:46px; }
+.lnav { display:flex; gap:6px; align-items:center; } .lnav .btn { flex:1; padding-inline:4px; white-space:nowrap; } .lnav .lp, .lnav .ln2 { flex:0 0 44px; font-size:22px; line-height:1; padding:0; } .lnav .ln { flex:0 0 44px; text-align:center; font-weight:700; font-variant-numeric:tabular-nums; direction:ltr; }
+.lnav.one .lp, .lnav.one .ln2, .lnav.one .ln { display:none; }
+.pop { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; padding:14px; overflow-y:auto; } .pop[hidden] { display:none; }
+.pop .box { margin:auto; width:min(400px,100%); background:var(--panel); border:2px solid var(--accent); border-radius:22px; padding:16px; display:flex; flex-direction:column; gap:12px; } .shT { text-align:center; font-size:18px; font-weight:900; }
 #pager input[type=range] { touch-action:pan-y; }
-@media (max-width: 899px) { #app:not(.open) .pan { visibility:hidden; } }
-#app.kb .player, #app.kb #cats, #app.kb header, #app.kb #panClose { display:none; }
+@media (max-width: 899px) { #app:not(.open) .pg { visibility:hidden; } }
+#app.kb .player, #app.kb #cats, #app.kb header, #app.kb #panBar { display:none; }
 #app.kb { grid-template-rows:minmax(0,1fr) auto; } #app.open.kb #panels { height:min(200px, calc(var(--app) * .5)); padding-top:10px; }
 @media (min-width: 900px) {
   #app { grid-template-rows:auto auto minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr) 460px; column-gap:0; }
@@ -58,7 +73,11 @@ h1 .dot { color:var(--accent); }
   #cats { grid-column:2; grid-row:2; display:grid; grid-template-columns:repeat(5,1fr); border-top:0; border-inline-start:1px solid var(--line); padding:6px; }
   #panels, #app.open #panels { grid-column:2; grid-row:3 / 5; height:auto; border-top:1px solid var(--line); border-inline-start:1px solid var(--line); }
   .cat:hover { color:var(--fg); } .cat.on:hover { color:var(--accent-fg); }
-  #panClose { display:none; } .pan { padding:16px 18px 24px; }
+  #panClose { display:none; } #panBar { height:auto; padding:8px 18px 0; }
+  /* במחשב כל העמודים של הקטגוריה מוצגים יחד. אם אין גובה (paged) חוזרים ללשוניות */
+  .pan:not(.paged) { flex:0 0 100%; min-width:0; height:100%; overflow-y:auto; scroll-snap-align:center; scroll-snap-stop:always; display:flex; flex-direction:column; padding:4px 18px 14px; }
+  .pan:not(.paged) .pg { flex:none; height:auto; overflow:visible; padding:10px 0; } .pan:not(.paged) .pg[data-sub]::before { content:attr(data-sub); font-weight:900; font-size:16px; color:var(--fg); }
+  .pan.paged .pg { justify-content:flex-start; padding:16px 18px; } .pan:not(.paged) #cfgTxt { flex:none; height:110px; }
 }
 @media (prefers-reduced-motion: reduce) { #panels { transition:none; } }
 /* חלון הפתיחה: טעינת וידאו וטאב */
@@ -72,8 +91,8 @@ h1 .dot { color:var(--accent); }
 #startGo { min-height:52px; font-size:18px; }
 .by { color:var(--muted); font-size:12px; }
 #start .info:empty { display:none; }
-.pan input[type=number] { min-height:44px; font:inherit; font-size:16px; color:var(--fg); background:var(--bg); border:2px solid var(--line); border-radius:10px; padding:4px 10px; }
-.pan .row2 .btn { padding-inline:8px; }
+.pg input[type=number], .pop input[type=number] { min-height:44px; font:inherit; font-size:16px; color:var(--fg); background:var(--bg); border:2px solid var(--line); border-radius:10px; padding:4px 10px; }
+.pg .row2 .btn { padding-inline:8px; }
 .modes { display:flex; justify-content:center; gap:8px; margin:10px 0 4px; }
 .mode { border:2px solid var(--accent); background:transparent; color:var(--fg); border-radius:999px;
   padding:8px 18px; min-height:44px; font-weight:700; cursor:pointer; }
@@ -109,13 +128,13 @@ textarea { resize:vertical; min-height:84px; line-height:1.4; }
 .btns { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
 .nudge { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; direction:ltr; }
 .nudge .btn { padding:8px 4px; }
-.offset { text-align:center; font-size:22px; font-weight:900; direction:ltr; }
+.offset { text-align:center; line-height:1.15; font-size:22px; font-weight:900; direction:ltr; }
 .offset small { font-size:14px; color:var(--muted); font-weight:400; }
 
-.wave { width:100%; display:block; border-radius:10px; background:var(--bg); border:1px solid var(--line); touch-action:pan-x pan-y; cursor:default; opacity:.8; }
-#syncCard.manual .wave { touch-action:none; cursor:ew-resize; opacity:1; }
-#waveDetail { height:110px; }
-#waveAll { height:56px; }
+.wave { width:100%; display:block; border-radius:10px; background:var(--bg); border:1px solid var(--line); touch-action:pan-x pan-y; cursor:ew-resize; }
+#waveDetail { height:60px; }
+#waveAll { height:32px; }
+@media (min-width: 900px) { #waveDetail { height:110px; } #waveAll { height:56px; } }
 .wlabel { font-size:13px; color:var(--muted); text-align:center; margin-bottom:-6px; }
 
 .themes { display:flex; gap:12px; justify-content:center; }
@@ -171,25 +190,23 @@ body.focus .classicOnly { display:none !important; }
 .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
 .chk[hidden], .f[hidden], textarea[hidden] { display:none; }
 .chk { display:flex; align-items:center; gap:8px; min-height:44px; font-size:15px; } .chk input { width:22px; height:22px; accent-color:var(--accent); }
-#cfgTxt { font-family:ui-monospace,Consolas,monospace; font-size:13px; min-height:200px; direction:ltr; }
-#gfxCard, #capCard { display:none; } body.speech #gfxCard, body.speech #capCard { display:flex; }
-#trimBar { width:100%; height:88px; display:block; touch-action:none; cursor:ew-resize; border-radius:10px; }
+#cfgTxt { font-family:ui-monospace,Consolas,monospace; font-size:13px; min-height:60px; direction:ltr; }
+
+#trimBar { width:100%; height:80px; display:block; touch-action:none; cursor:ew-resize; border-radius:10px; }
 .caprow { background:var(--panel2); border-radius:12px; padding:8px; display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
 .caprow .ct { font-weight:700; font-size:16px; }
 .caprow .tl { display:grid; grid-template-columns:44px 1fr 18px 1fr 44px; gap:6px; align-items:center; direction:ltr; text-align:center; color:var(--muted); }
 .caprow .tl input { text-align:center; padding:6px 2px; min-width:0; direction:ltr; }
-#capCard details { border:1px solid var(--line); border-radius:12px; padding:8px 10px; }
-#capCard summary { cursor:pointer; font-weight:700; min-height:32px; display:flex; align-items:center; }
-#capCard details .f { margin-top:8px; }
 body.speech .tabonly, body.speech #dropGp, body.speech #scoreInfo { display:none !important; } body.speech #start .drops { grid-template-columns:1fr; }
 .sub { font-weight:800; margin-top:4px; }
 .crow { display:grid; grid-template-columns:64px 1fr 44px 44px 44px; gap:6px; margin-bottom:6px; align-items:center; }
 .crow input { min-width:0; } .btn.sm { min-height:44px; padding:0; }
 .btn.sm.on { border-color:var(--accent); }
+.caprow[hidden], .crow[hidden] { display:none; }
 .cells { display:flex; flex-wrap:wrap; gap:4px; direction:ltr; }
-.cellb { width:38px; height:44px; border-radius:8px; border:2px solid var(--accent); background:var(--panel2); color:var(--fg); font-size:20px; font-weight:800; cursor:pointer; padding:0; }
+.cellb { width:38px; height:40px; border-radius:8px; border:2px solid var(--accent); background:var(--panel2); color:var(--fg); font-size:20px; font-weight:800; cursor:pointer; padding:0; }
 .cellb.rest { border-style:dashed; border-color:var(--line); opacity:.7; }
-#shCv { width:100%; max-width:300px; background:#fff; border-radius:14px; align-self:center; touch-action:manipulation; }
+#shCv { width:100%; max-width:min(300px, 38vh); background:#fff; border-radius:14px; align-self:center; touch-action:manipulation; }
 .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .warnline { font-size:13px; color:#ff8a00; text-align:center; }
 .vwarn { margin-top:6px; font-size:12px; line-height:1.4; color:#fff; background:#c2410c; border-radius:8px; padding:6px 8px; }
@@ -233,19 +250,19 @@ body.speech .tabonly, body.speech #dropGp, body.speech #scoreInfo { display:none
 </div>
 <nav id="cats" aria-label="קטגוריות"></nav>
 <div id="panels">
-  <button id="panClose" aria-label="סגירת הקטגוריה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+  <div id="panBar"><div id="subs"></div><button id="panClose" aria-label="סגירת הקטגוריה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div>
   <div id="pager">
-  <section class="pan" data-cat="trim" data-name="חיתוך">
+  <section class="pan" data-cat="trim" data-name="חיתוך" data-tip="גררו את הקצוות פנימה כדי לקצר · הקשה מזיזה את הנגן">
+    <div class="pg">
         <canvas id="trimBar" aria-label="ציר חיתוך: גררו את הקצוות"></canvas>
-        <div class="hint">גררו את הקצוות פנימה כדי לקצר · הקשה על הציר מזיזה את הנגן</div>
         <div class="info" id="trimInfo"></div>
         <div class="row2"><button class="btn" id="inBtn">⇤ התחלה כאן</button><button class="btn" id="outBtn">סוף כאן ⇥</button></div>
         <button class="btn" id="trimReset">↺ בלי חיתוך</button>
+    </div>
   </section>
-  <section class="pan tabonly" id="syncCard" data-cat="sync" data-name="סנכרון">
+  <section class="pan tabonly" data-cat="sync" data-name="סנכרון" data-tip="גררו את הסמן האדום לצליל הראשון, או הקישו על המקום">
+    <div class="pg tight">
         <div class="offset" id="offsetTxt">—</div>
-        <button class="btn tg" id="manualBtn"></button>
-        <div class="wlabel" id="wlabel"></div>
         <canvas class="wave" id="waveDetail"></canvas>
         <canvas class="wave" id="waveAll"></canvas>
         <div class="nudge">
@@ -254,127 +271,172 @@ body.speech .tabonly, body.speech #dropGp, body.speech #scoreInfo { display:none
           <button class="btn" data-n="10">+10ms</button>
           <button class="btn" data-n="50">+50ms</button>
         </div>
-        <div class="btns">
+        <div class="row2">
           <button class="btn" id="autoBtn">✨ זיהוי אוטומטי</button>
           <button class="btn" id="hearBtn">▶ האזנה מהסמן</button>
         </div>
+    </div>
   </section>
-  <section class="pan" id="capCard" data-cat="caps" data-name="כתוביות">
-        <div class="info" id="capInfo">תמלול אוטומטי דורש חיבור לשרת (ראו למטה). אפשר גם להוסיף כתוביות ידנית.</div>
+  <section class="pan speechonly" data-cat="caps" data-name="כתוביות">
+    <div class="pg" data-sub="תמלול">
+        <div class="info" id="capInfo">תמלול אוטומטי דורש חיבור לשרת (לשונית "שרת"). אפשר גם להוסיף כתוביות ידנית.</div>
         <button class="btn primary" id="capTranscribe">🎙️ תמלל אוטומטית (הקטע החתוך)</button>
-        <div class="row2"><button class="btn" id="capAdd">➕ הוסף כאן</button><button class="btn" id="capClear">🗑️ מחק הכול</button></div>
+    </div>
+    <div class="pg" data-sub="רשימה">
+        <div id="capList"></div>
+        <div class="lnav" data-list="capList"><button class="btn" id="capAdd">➕ כאן</button><button class="btn lp" aria-label="הקודם">‹</button><span class="ln"></span><button class="btn ln2" aria-label="הבא">›</button><button class="btn" id="capClear" aria-label="מחיקת הכול">🗑️ הכול</button></div>
+    </div>
+    <div class="pg" data-sub="מראה">
         <button class="btn tg" id="capToggle"></button>
         <label class="f">גודל כתוביות<input type="range" id="capSize" min="50" max="120" value="78"></label>
         <div class="hint">אפשר לגרור את הכתוביות על הווידאו</div>
-        <div id="capList"></div>
-        <details id="capSrv"><summary>⚙️ חיבור לשרת התמלול</summary>
-          <label class="f">כתובת (URL) של נקודת הקצה<input type="text" id="capUrl" dir="ltr" placeholder="https://…modal.run" autocomplete="off" spellcheck="false"></label>
-          <label class="f">מפתח גישה (לא חובה)<input type="text" id="capTok" dir="ltr" autocomplete="off" spellcheck="false"></label>
-          <div class="hint">נשמר רק בדפדפן הזה. האודיו נשלח רק כשלוחצים "תמלל". הקובץ modal_whisper.py בריפו הוא הקוד לפריסה בחשבון Modal שלך.</div>
-        </details>
+    </div>
+    <div class="pg" data-sub="שרת" id="capSrv">
+        <div class="row2">
+          <label class="f">כתובת השרת (URL)<input type="text" id="capUrl" dir="ltr" placeholder="https://…modal.run" autocomplete="off" spellcheck="false"></label>
+          <label class="f">מפתח (לא חובה)<input type="text" id="capTok" dir="ltr" autocomplete="off" spellcheck="false"></label>
+        </div>
+        <div class="hint">נשמר רק בדפדפן הזה. האודיו נשלח רק כשלוחצים "תמלל". הקובץ modal_whisper.py בריפו הוא הקוד לפריסה בחשבון Modal שלך.</div>
+    </div>
   </section>
-  <section class="pan" id="gfxCard" data-cat="gfx" data-name="אקורדים">
+  <section class="pan speechonly" data-cat="gfx" data-name="אקורדים">
+    <div class="pg" data-sub="זיהוי">
         <div class="info" id="gfxInfo">לחצו "נתח" כדי לקבל הצעות לפי מה שנשמע</div>
         <button class="btn primary" id="gfxAnalyze">🔍 נתח אודיו והצע</button>
-        <label class="f">קאפו (סריג)<input type="number" id="capo" min="0" max="12" value="0"></label>
-        <div class="sub">אקורדים</div>
+        <label class="fi">קאפו (סריג)<input type="number" id="capo" min="0" max="12" value="0"></label>
+    </div>
+    <div class="pg" data-sub="רשימה">
         <div id="chordList"></div>
-        <div class="row2"><button class="btn" id="chAdd">+ אקורד בזמן הנוכחי</button><button class="btn" id="chClear">🗑 נקה הכל</button></div>
-        <div id="shapeEd" hidden>
-          <div class="info" id="shName"></div>
-          <canvas id="shCv" width="300" height="400"></canvas>
-          <label class="f">פרט ראשון בתצוגה<input type="number" id="shBase" min="1" max="15" value="1"></label>
-          <div class="row2"><button class="btn" id="shClear">ניקוי</button><button class="btn" id="shImg">🖼 תמונה / PDF</button></div>
-          <div class="row2"><button class="btn" id="shRm">הסר צורה</button><button class="btn" id="shClose">סגירה</button></div>
-        </div>
+        <div class="lnav" data-list="chordList"><button class="btn" id="chAdd">➕ כאן</button><button class="btn lp" aria-label="הקודם">‹</button><span class="ln"></span><button class="btn ln2" aria-label="הבא">›</button><button class="btn" id="chClear" aria-label="מחיקת הכול">🗑️ הכול</button></div>
+    </div>
+    <div class="pg" data-sub="גודל">
         <label class="f">גודל כרטיס אקורד<input type="range" id="chSize" min="180" max="520" value="300"></label>
-        <div class="sub">פריטה</div>
+        <div class="hint">אפשר לגרור את הכרטיס על הווידאו</div>
+    </div>
+  </section>
+  <section class="pan speechonly" data-cat="strum" data-name="פריטה">
+    <div class="pg" data-sub="זיהוי">
         <div class="seg4" id="strumKinds"><button data-k="8">שמיניות</button><button data-k="16">שש עשריות</button><button data-k="68">שש שמיניות</button><button data-k="sw">סווינג</button></div>
         <div class="row2"><button class="btn" id="stIn">⇤ התחלה כאן</button><button class="btn" id="stOut">סוף כאן ⇥</button></div>
-        <button class="btn primary" id="stDetect">זהה פריטה מהאודיו</button>
-        <label class="f">רגישות לצלילים חלשים<input type="range" id="stSens" min="0" max="100" value="50"></label>
+        <button class="btn primary" id="stDetect">🔍 זהה פריטה מהאודיו</button>
+        <label class="fi">רגישות<input type="range" id="stSens" min="0" max="100" value="50"></label>
+    </div>
+    <div class="pg" data-sub="תבנית">
         <div class="info" id="stInfo"></div>
         <div id="stCells" class="cells"></div>
         <div class="row2"><button class="btn" id="stPhM">◀ הזז תבנית</button><button class="btn" id="stPhP">הזז תבנית ▶</button></div>
-        <label class="f">משך תא (ms)<input type="number" id="stU" min="30" max="800"></label>
-        <div class="row2"><button class="btn" id="stImg">🖼 תמונה במקום</button><button class="btn" id="stOff">הסר פריטה</button></div>
+        <label class="fi">משך תא (ms)<input type="number" id="stU" min="30" max="800"></label>
+    </div>
+    <div class="pg" data-sub="כרטיס">
         <label class="f">גודל כרטיס פריטה<input type="range" id="stSize" min="500" max="1040" value="900"></label>
-        <div class="hint">אפשר לגרור את הכרטיסים על הווידאו</div>
+        <div class="row2"><button class="btn" id="stImg">🖼 תמונה במקום</button><button class="btn" id="stOff">הסר פריטה</button></div>
+        <div class="hint">אפשר לגרור את הכרטיס על הווידאו</div>
+    </div>
   </section>
   <section class="pan" data-cat="text" data-name="טקסט">
+    <div class="pg" data-sub="שדות">
         <div class="row2 tabonly">
           <label class="f">שם השיר<input type="text" id="song"></label>
           <label class="f">אמן / להקה<input type="text" id="artist"></label>
         </div>
-        <div class="f tabonly">כניסת הכותרת
-            <label class="chk"><input type="checkbox" id="holdOn"> <span>השהיה: הכותרת גדולה על הווידאו לפני שהיא עוברת לתיבה</span></label>
-            <label class="f" id="holdWrap"><span id="holdLbl"></span><input type="range" id="holdSec" dir="ltr" min="0.1" max="3" step="0.1"></label>
-            <div class="f" id="animWrap">המעבר לתיבה<div class="seg2" id="animSeg"></div></div>
+        <div class="row2 sp1">
+          <label class="f">כותרת פתיחה (לא חובה)<input type="text" id="title" placeholder="הריף שכולם רוצים לנגן"></label>
+          <label class="f tabonly">כיוון גיטרה (לא חובה)<input type="text" id="tuning" placeholder="למשל: Drop D"></label>
         </div>
-        <label class="f">כותרת פתיחה (לא חובה)<input type="text" id="title" placeholder="למשל: הריף שכולם רוצים לנגן"></label>
-        <label class="f tabonly">כיוון גיטרה (מופיע על הווידאו, אפשר למחוק)<input type="text" id="tuning" placeholder="למשל: Drop D"></label>
-        <div class="f">תיבת בקשה: צילום מסך של התגובה או ההודעה (לא חובה)
-          <div class="row2"><button class="btn" id="reqBtn">🖼️ העלאת צילום מסך</button><button class="btn" id="reqClear" disabled>הסרה</button></div>
-          <div class="hint" id="reqInfo">בלי קובץ, התיבה לא מופיעה</div>
-        </div>
+    </div>
+    <div class="pg tabonly" data-sub="אנימציה">
+        <label class="chk"><input type="checkbox" id="holdOn"> <span>כותרת גדולה על הווידאו לפני התיבה</span></label>
+        <label class="f" id="holdWrap"><span id="holdLbl"></span><input type="range" id="holdSec" dir="ltr" min="0.1" max="3" step="0.1"></label>
+        <div class="f" id="animWrap">המעבר לתיבה<div class="seg2" id="animSeg"></div></div>
+    </div>
+    <div class="pg" data-sub="תיבת בקשה">
+        <div class="hint">צילום מסך של התגובה או ההודעה, מוצג על הסרטון (לא חובה)</div>
+        <div class="row2"><button class="btn" id="reqBtn">🖼️ העלאת צילום</button><button class="btn" id="reqClear" disabled>הסרה</button></div>
+        <div class="hint" id="reqInfo">בלי קובץ, התיבה לא מופיעה</div>
         <input type="file" id="inReq" accept="image/*" hidden>
+    </div>
   </section>
   <section class="pan tabonly" data-cat="tabs" data-name="טאבים">
+    <div class="pg" data-sub="תצוגה">
         <label class="f">מהירות גלילת הטאב<input type="range" id="pps" min="200" max="800" step="20" value="420"></label>
         <div class="f">סימון הצליל הנוכחי
           <div class="seg3"><button data-mark="both">עמודה + קו</button><button data-mark="column">עמודה בלבד</button><button data-mark="line">קו בלבד</button></div>
         </div>
         <button class="btn tg" id="namesBtn"></button>
-        <label class="f" id="trackWrap" hidden>ערוץ<select id="track"></select></label>
-        <label class="chk" id="capoWrap" hidden><input type="checkbox" id="capoOn" checked> <span id="capoTxt"></span></label>
+    </div>
+    <div class="pg" data-sub="עיצוב וקובץ">
         <div class="f">עיצוב טאבים
           <div class="seg2"><button data-style="classic">קלאסי · v10/11</button><button data-style="split">מסך מפוצל (ניסיוני)</button></div>
         </div>
+        <label class="fi" id="trackWrap" hidden>ערוץ<select id="track"></select></label>
+        <label class="chk" id="capoWrap" hidden><input type="checkbox" id="capoOn" checked> <span id="capoTxt"></span></label>
+    </div>
   </section>
   <section class="pan tabonly" data-cat="box" data-name="תיבת התו">
+    <div class="pg" data-sub="התיבה האדומה">
         <button class="btn tg" id="blockBtn"></button>
-        <label class="chk" id="chordWrap" hidden><input type="checkbox" id="chordOn" checked> <span>בקובץ רשומים אקורדים: להציג את האקורד בתיבה האדומה במקום התו (לא מושפע מהקאפו)</span></label>
         <label class="chk"><input type="checkbox" id="readyOn"> <span>"מוכנים?" עד התו הראשון, אם יש מרווח של חצי שנייה לפחות</span></label>
+        <label class="chk" id="chordWrap" hidden><input type="checkbox" id="chordOn" checked> <span>להציג את האקורד שרשום בקובץ במקום התו (לא מושפע מהקאפו)</span></label>
+    </div>
+    <div class="pg" data-sub="ליד התיבה">
         <div class="f">סרטון סולו: מה מוצג ליד התיבה האדומה
           <div class="seg2"><button data-solo="neck">מיני צוואר</button><button data-solo="text">טקסט חופשי</button></div>
-          <textarea id="soloText" rows="2" placeholder="הטקסט שיוצג במקום הצוואר (כל עוד ריק, מוצג הצוואר)" hidden></textarea>
         </div>
+        <textarea id="soloText" rows="2" placeholder="הטקסט שיוצג במקום הצוואר (כל עוד ריק, מוצג הצוואר)" hidden></textarea>
+    </div>
   </section>
   <section class="pan" data-cat="screen" data-name="מסך">
+    <div class="pg" data-sub="וידאו">
         <label class="f">איזון מסך: וידאו ↔ טאב<input type="range" id="videoH" min="700" max="1250" step="10" value="1000"><span class="ends"><span>טאב גדול</span><span>וידאו גדול</span></span></label>
-        <div class="hint">גררו את הווידאו לשינוי מיקום · צבטו (או גלגלת) להגדלה והקטנה</div>
         <button class="btn" id="resetCrop">↺ איפוס מיקום וגודל הווידאו</button>
+        <div class="hint">גררו את הווידאו לשינוי מיקום · צבטו (או גלגלת) להגדלה והקטנה</div>
+    </div>
+    <div class="pg" data-sub="סושיאל">
         <button class="btn tg" id="zonesBtn"></button>
-        <div class="f">מצב סושיאל · איזו אפליקציה
+        <div class="f">איזו אפליקציה
           <div class="seg"><button data-plat="ig">אינסטגרם</button><button data-plat="tt">טיקטוק</button><button data-plat="both">שניהם</button></div>
         </div>
+    </div>
   </section>
   <section class="pan" data-cat="sound" data-name="עוצמה">
+    <div class="pg">
         <label class="f"><span id="gainLbl"></span><input type="range" id="gain" dir="ltr" min="-12" max="12" step="0.1" value="0"><span class="ends"><span>-12dB</span><span>0</span><span>+12dB</span></span></label>
         <button class="btn" id="normBtn">🎚️ נרמל ל-14- LUFS (רמת אינסטגרם וטיקטוק)</button>
         <div class="info" id="lufsInfo"></div>
         <div class="warnline" id="clipWarn" hidden></div>
+    </div>
   </section>
   <section class="pan" data-cat="color" data-name="צבעים">
+    <div class="pg" data-sub="ערכה">
         <div class="themes">
           <button class="sw dark" data-theme="dark">שחור·אדום</button>
           <button class="sw light" data-theme="light">לבן·אדום</button>
         </div>
-        <details id="cfgBox"><summary>🎛️ עיצוב מתקדם (גדלים, מיקומים, כותרת, תיבת תו, אזורי בטיחות)</summary>
-            <textarea id="cfgTxt" dir="ltr" rows="12" spellcheck="false"></textarea>
-            <div class="row2"><button class="btn" id="cfgApply">החל</button><button class="btn" id="cfgReset">↺ ברירות מחדל</button></div>
-            <div class="hint" id="cfgMsg">שמות הערכים והסברים: בראש הסקריפט בקובץ (REELS_CONFIG) וב-SPEC.md</div>
-          </details>
+    </div>
+    <div class="pg" data-sub="עיצוב מתקדם">
+        <textarea id="cfgTxt" dir="ltr" spellcheck="false" aria-label="ערכי העיצוב"></textarea>
+        <div class="row2"><button class="btn" id="cfgApply">החל</button><button class="btn" id="cfgReset">↺ ברירות מחדל</button></div>
+        <div class="hint" id="cfgMsg">הסבר על כל ערך: בקובץ SPEC.md</div>
+    </div>
   </section>
   <section class="pan" data-cat="out" data-name="איכות">
+    <div class="pg">
         <div class="f">קצב פריימים בייצוא
           <div class="seg2"><button data-fps="30">30</button><button data-fps="60">60</button></div>
         </div>
         <button class="btn" id="frameBtn" disabled>🖼️ תצוגת פריים לפני רינדור</button>
+    </div>
   </section>
   </div>
 </div>
 </div>
+<div id="shapeEd" class="pop" hidden><div class="box">
+  <div class="shT" id="shName"></div>
+  <canvas id="shCv" width="300" height="400"></canvas>
+  <label class="fi">סריג ראשון בתצוגה<input type="number" id="shBase" min="1" max="15" value="1"></label>
+  <div class="row2"><button class="btn" id="shClear">ניקוי</button><button class="btn" id="shImg">🖼 תמונה / PDF</button></div>
+  <div class="row2"><button class="btn" id="shRm">הסר צורה</button><button class="btn primary" id="shClose">סגירה</button></div>
+</div></div>
 <input type="file" id="inVideo" accept="video/*" hidden>
 <input type="file" id="inImg" accept="image/*,.pdf,application/pdf" hidden>
 <input type="file" id="inGp" accept=".gp,.gpx,.gp5,.gp4,.gp3" hidden>
@@ -541,7 +603,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v38';
+const VERSION = 'v39';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -566,7 +628,7 @@ const STR = {
 /* ---------- מצב ---------- */
 const S = {
   theme: 'dark', pps: 420, videoH: 1000, platform: 'both', social: false, fps: 60, showNames: true, showBlock: true,
-  zoom: 1, px: 0, py: 0, markStyle: 'both', manual: false,                         // מיקום וזום של הווידאו בחיתוך (נאפס בכל וידאו חדש)
+  zoom: 1, px: 0, py: 0, markStyle: 'both',                         // מיקום וזום של הווידאו בחיתוך (נאפס בכל וידאו חדש)
   videoURL: null, videoName: '', audio: null, peaks: null, env: null,
   capoOn: true, chordOn: true, score: null, trackIdx: 0, timeline: null,      // timeline: {beats, bars, firstSec, lastSec, stringCount, tuningNames}
   offset: 0, offsetSet: false,                   // זמן בווידאו של הצליל הראשון
@@ -995,13 +1057,20 @@ function drawWaves() {
   drawWave(wA, 0, d || 1, false);
 }
 // גרירה בחלון המפורט: הזזה עדינה
-let drag = null;
+// במגע: גוררים את הסמן עצמו, או מקישים על מקום. החלקה מכל מקום אחר עוברת קטגוריה ולא מזיזה את הסנכרון
+let drag = null; const audioDur = () => S.audio ? S.audio.duration : vid.duration || 1;
+const nearMark = (c, x) => { const r = c.getBoundingClientRect(), m = c === wD ? (S.offset - detailCenter) / DETAIL_SPAN + .5 : S.offset / audioDur(); return Math.abs(x - r.left - m * r.width) < 32; };
+[wD, wA].forEach(c => c.addEventListener('touchstart', e => { if (S.peaks && e.touches.length === 1 && nearMark(c, e.touches[0].clientX)) e.preventDefault(); }, { passive: false }));
+const grabs = (c, e) => S.peaks && !S.exporting && (e.pointerType === 'mouse' || nearMark(c, e.clientX));
+const tapPlace = (c, set) => { let x0 = null; c.addEventListener('pointerdown', e => { x0 = S.peaks && !grabs(c, e) ? e.clientX : null; }); c.addEventListener('pointercancel', () => { x0 = null; });
+  c.addEventListener('pointerup', e => { if (x0 != null && Math.abs(e.clientX - x0) < 8 && !S.exporting) { set(e); detailCenter = S.offset; drawWaves(); } x0 = null; }); };
+const detailT = e => { const r = wD.getBoundingClientRect(); return detailCenter - DETAIL_SPAN / 2 + (e.clientX - r.left) / r.width * DETAIL_SPAN; };
+tapPlace(wD, e => setOffset(detailT(e)));
 wD.addEventListener('pointerdown', e => {
-  if (!S.peaks || !S.manual) return;
+  if (!grabs(wD, e)) return;
   wD.setPointerCapture(e.pointerId);
-  const r = wD.getBoundingClientRect();
-  const t = detailCenter - DETAIL_SPAN / 2 + (e.clientX - r.left) / r.width * DETAIL_SPAN;
-  drag = { x: e.clientX, w: r.width, startOff: Math.abs(t - S.offset) < 0.25 ? S.offset : t };
+  const w = wD.getBoundingClientRect().width;
+  drag = { x: e.clientX, w, startOff: nearMark(wD, e.clientX) ? S.offset : detailT(e) };
   setOffset(drag.startOff);
 });
 wD.addEventListener('pointermove', e => { if (drag) setOffset(drag.startOff + (e.clientX - drag.x) / drag.w * DETAIL_SPAN); });
@@ -1011,9 +1080,10 @@ wD.addEventListener('pointerup', endDrag); wD.addEventListener('pointercancel', 
 let dragAll = false;
 const setFromAll = e => { const r = wA.getBoundingClientRect(), d = S.audio ? S.audio.duration : vid.duration;
   setOffset((e.clientX - r.left) / r.width * d); detailCenter = S.offset; drawWaves(); };
-wA.addEventListener('pointerdown', e => { if (!S.peaks || !S.manual) return; dragAll = true; wA.setPointerCapture(e.pointerId); setFromAll(e); });
+tapPlace(wA, e => setFromAll(e));
+wA.addEventListener('pointerdown', e => { if (!grabs(wA, e)) return; dragAll = true; wA.setPointerCapture(e.pointerId); setFromAll(e); });
 wA.addEventListener('pointermove', e => dragAll && setFromAll(e));
-wA.addEventListener('pointerup', () => dragAll = false);
+['pointerup', 'pointercancel'].forEach(ev => wA.addEventListener(ev, () => dragAll = false));
 document.querySelectorAll('.nudge .btn').forEach(b => b.addEventListener('click', () => { setOffset(S.offset + (+b.dataset.n) / 1000); detailCenter = S.offset; drawWaves(); }));
 $('autoBtn').addEventListener('click', () => { autoDetect(); detailCenter = S.offset; drawWaves(); });
 $('hearBtn').addEventListener('click', () => { if (!vid.src) return; seekWant = null; vid.currentTime = Math.max(0, S.offset - 1.5); vid.play(); });
@@ -2056,9 +2126,6 @@ function syncToggles() {
   $('readyOn').checked = S.readyOn;
   $('holdOn').checked = S.titleHold; $('holdSec').value = S.titleHoldSec; $('holdWrap').hidden = $('animWrap').hidden = !S.titleHold; document.querySelectorAll('[data-anim]').forEach(b => b.classList.toggle('on', b.dataset.anim === titleAnim().id)); $('holdLbl').textContent = `משך ההשהיה: ${(+S.titleHoldSec).toFixed(1)} שניות`;
   document.querySelectorAll('[data-solo]').forEach(b => b.classList.toggle('on', b.dataset.solo === S.soloBox)); $('soloText').hidden = S.soloBox !== 'text'; if ($('soloText').value !== S.soloText) $('soloText').value = S.soloText;
-  $('syncCard').classList.toggle('manual', S.manual); $('manualBtn').classList.toggle('on', S.manual);
-  $('manualBtn').textContent = S.manual ? '🔓 עריכה ידנית פעילה · לחצו לנעילה' : '🔒 נעול · לחצו לעריכה ידנית';
-  $('wlabel').textContent = S.manual ? 'גררו את הסמן לצליל הראשון' : 'הסנכרון נעול. הכפתורים והזיהוי האוטומטי פועלים';
 }
 TITLE_ANIMS.forEach(a => { const b = document.createElement('button'); b.dataset.anim = a.id; b.textContent = a.name; b.addEventListener('click', () => { S.titleAnim = a.id; save(); syncToggles(); render(); }); $('animSeg').appendChild(b); });   // הבחירה נבנית מהרשימה
 $('readyOn').addEventListener('change', e => { S.readyOn = e.target.checked; save(); syncToggles(); render(); });
@@ -2076,7 +2143,6 @@ $('capoOn').addEventListener('change', e => {
   if (S.score) { S.timeline = buildTimeline(S.score, S.trackIdx, S.capoOn); showScoreInfo(); }
   render();
 });
-$('manualBtn').addEventListener('click', () => { S.manual = !S.manual; syncToggles(); drawWaves(); });
 
 /* ---------- קטגוריות: שורת אייקונים, ופאנלים שמחליקים ביניהם. קטגוריה חדשה = section.pan ב-HTML + אייקון ב-CAT_ICONS ---------- */
 const CAT_ICONS = {
@@ -2092,43 +2158,56 @@ const CAT_ICONS = {
   out: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7.5 5v14M16.500 5v14M3 9.700h4.500M3 14.300h4.500M16.500 9.700H21M16.500 14.300H21"/>',
   caps: '<path d="M4 5h16a1.500 1.500 0 0 1 1.500 1.500v9A1.500 1.500 0 0 1 20 17h-8l-4.500 3.500V17H4a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 4 5z"/><path d="M7 9.500h10M7 12.700h6"/>',
   gfx: '<path d="M5 4h14M5 4v16M9.700 4v16M14.300 4v16M19 4v16M5 9.300h14M5 14.600h14M5 20h14"/><circle cx="9.700" cy="12" r="2" fill="currentColor"/>',
+  strum: '<path d="M7 4v15M3.500 15.500 7 19l3.500-3.500M17 20V5M13.500 8.500 17 5l3.500 3.500"/>',
 };
 const app = $('app'), cats = $('cats'), pager = $('pager'), mqDesk = matchMedia('(min-width: 900px)');
-const pans = () => [...document.querySelectorAll('.pan')].filter(p => getComputedStyle(p).display !== 'none');
-let curCat = 'trim', catGo = 0;                                          // catGo: עד מתי להתעלם מאירועי גלילה (מעבר שיזמנו בלחיצה)
+const shown = e => getComputedStyle(e).display !== 'none';
+const pans = () => [...document.querySelectorAll('.pan')].filter(shown);
+const subPages = pan => [...pan.querySelectorAll('.pg')].filter(shown);
+const pages = () => pans().flatMap(p => getComputedStyle(p).display === 'contents' ? subPages(p) : [p]);      // מה שמחליקים ביניהם: בטלפון כל לשונית היא עמוד
+const catOf = pg => pg.closest('.pan').dataset.cat, isOpen = () => mqDesk.matches || app.classList.contains('open');
+let curCat = 'trim', curPg = null, catGo = 0;                            // catGo: עד מתי להתעלם מאירועי גלילה (מעבר שיזמנו בלחיצה)
 function buildCats() {
   const mk = (id, name) => { const b = document.createElement('button'); b.className = 'cat'; b.dataset.go = id; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${CAT_ICONS[id]}</svg><span>${name}</span>`; return b; };
   cats.replaceChildren(mk('files', 'קבצים'), ...pans().map(p => mk(p.dataset.cat, p.dataset.name)));
-  if (!pans().some(p => p.dataset.cat === curCat)) curCat = 'trim';
-  markCat(); if (isOpen()) goPan(false); startState();
+  relayout(); startState();
 }
-const isOpen = () => mqDesk.matches || app.classList.contains('open');
+function fitPans() {                                                     // מחשב: כל הלשוניות יחד אם יש גובה, אחרת לשונית בכל פעם
+  document.querySelectorAll('.pan').forEach(p => p.classList.remove('paged'));
+  if (mqDesk.matches) pans().filter(p => subPages(p).length > 1 && p.scrollHeight > p.clientHeight + 1).forEach(p => p.classList.add('paged'));
+}
+function relayout() {
+  fitPans(); const all = pages();
+  if (!all.includes(curPg)) curPg = all.find(p => curPg && (curPg.contains(p) || p.contains(curPg))) || all.find(p => catOf(p) === curCat) || all[0];
+  curCat = catOf(curPg); if (isOpen()) goPage(curPg, false); else markCat(); listPage('capList'); listPage('chordList'); drawWaves(); drawTrimBar();
+}
 function markCat() {
   cats.querySelectorAll('.cat').forEach(b => { const on = isOpen() && b.dataset.go === curCat; b.classList.toggle('on', on); b.setAttribute('aria-expanded', on); });
+  const pan = document.querySelector(`.pan[data-cat="${curCat}"]`), subs = curPg.classList.contains('pan') ? [] : subPages(pan), box = $('subs'); box.replaceChildren();
+  if (subs.length > 1) subs.forEach(p => { const b = document.createElement('button'); b.className = 'subb' + (p === curPg ? ' on' : ''); b.textContent = p.dataset.sub; b.addEventListener('click', () => goPage(p, true)); box.appendChild(b); });
+  else { const t = document.createElement('div'); t.className = 'tip'; t.textContent = pan.dataset.tip || ''; box.appendChild(t); }
   const b = cats.querySelector(`[data-go="${curCat}"]`); if (!b || !isOpen()) return;
   const r = b.getBoundingClientRect(), c = cats.getBoundingClientRect(); cats.scrollBy({ left: (r.left + r.right - c.left - c.right) / 2, behavior: 'smooth' });      // הקטגוריה הפתוחה תמיד באמצע השורה
 }
-function goPan(smooth) {
-  const p = pans().find(x => x.dataset.cat === curCat); if (!p) return;
-  catGo = performance.now() + (smooth ? 700 : 120);
-  pager.scrollTo({ left: pager.scrollLeft + p.getBoundingClientRect().left - pager.getBoundingClientRect().left, behavior: smooth ? 'smooth' : 'instant' });
+function goPage(pg, smooth) {
+  curPg = pg; curCat = catOf(pg); catGo = performance.now() + (smooth ? 700 : 120); markCat();
+  pager.scrollTo({ left: pager.scrollLeft + pg.getBoundingClientRect().left - pager.getBoundingClientRect().left, behavior: smooth ? 'smooth' : 'instant' });
 }
 function openCat(id) {
   if (id === 'files') return openStart();
   const was = isOpen(); if (was && id === curCat && !mqDesk.matches) return closeCat();
-  curCat = id; app.classList.add('open'); goPan(was); markCat(); drawWaves(); drawTrimBar();
+  app.classList.add('open'); const pg = pages().find(p => catOf(p) === id); if (pg) goPage(pg, was); drawWaves(); drawTrimBar();
 }
 function closeCat() { app.classList.remove('open'); if (document.activeElement) document.activeElement.blur(); markCat(); }
 cats.addEventListener('click', e => { const b = e.target.closest('.cat'); if (b) openCat(b.dataset.go); });
 $('panClose').addEventListener('click', closeCat);
 ['pointerdown', 'wheel'].forEach(ev => pager.addEventListener(ev, () => { catGo = 0; }, { passive: true }));
-pager.addEventListener('scroll', () => {                                  // החלקה בין פאנלים: השורה למעלה עוקבת
+pager.addEventListener('scroll', () => {                                  // החלקה בין עמודים: השורה למעלה עוקבת
   if (performance.now() < catGo || !isOpen()) return;
-  const r = pager.getBoundingClientRect(), mid = r.left + r.width / 2, p = pans().find(x => { const q = x.getBoundingClientRect(); return q.left <= mid && q.right > mid; });
-  if (p && p.dataset.cat !== curCat) { curCat = p.dataset.cat; markCat(); }
+  const r = pager.getBoundingClientRect(), mid = r.left + r.width / 2, p = pages().find(x => { const q = x.getBoundingClientRect(); return q.left <= mid && q.right > mid; });
+  if (p && p !== curPg) { curPg = p; curCat = catOf(p); markCat(); }
 }, { passive: true });
-const relayout = () => { if (isOpen()) goPan(false); markCat(); drawWaves(); drawTrimBar(); };
-mqDesk.addEventListener('change', relayout); addEventListener('resize', () => { if (isOpen()) goPan(false); });
+mqDesk.addEventListener('change', relayout); addEventListener('resize', relayout);
 if (window.visualViewport) visualViewport.addEventListener('resize', () => {      // מקלדת בטלפון: הווידאו והשדה נשארים מעליה
   const v = visualViewport, kb = !mqDesk.matches && v.scale < 1.01 && innerHeight - v.height > 140 && /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '');
   app.classList.toggle('kb', kb); if (kb) { app.style.setProperty('--app', v.height + 'px'); scrollTo(0, 0); setTimeout(() => document.activeElement && document.activeElement.scrollIntoView({ block: 'nearest', inline: 'nearest' }), 60); } else app.style.removeProperty('--app');
@@ -2195,8 +2274,9 @@ $('resetCrop').addEventListener('click', resetCrop);
 function updateUI() {
   $('exportBtn').disabled = !vid.src || S.exporting || S.audioBusy;      // לא מייצאים לפני שהקול מוכן
   $('frameBtn').disabled = !vid.src || S.exporting;
+  if (vid.duration && !S.exporting) $('tm').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`;
   document.querySelectorAll('#pager button, #pager input, #pager select, #pager textarea, #fsBtn').forEach(el => { if (el.id !== 'frameBtn') el.disabled = S.exporting; });
-  startState();
+  startState(); if (mqDesk.matches && curPg) relayout();
 }
 /* ================= מצב דיבור: אקורדים ופריטה ================= */
 const IND = '#4b49b3', INDL = '#ecebfb', INDF = '#c4c2e6', INK = '#111';
@@ -2498,6 +2578,15 @@ function setCapTimes(p, t0, t1) {
   if (!(t1 >= t0 + 0.2)) t1 = t0 + 0.2; const k = x => t0 + (x - p.t0) * (t1 - t0) / Math.max(0.01, p.t1 - p.t0);
   p.words.forEach(o => { o.s = k(o.s); o.e = k(o.e); }); p.t0 = t0; p.t1 = t1;
 }
+/* רשימות מוצגות בעמודים, בלי גלילה: כמה שורות נכנסות בכל עמוד, ומעבר בחצים */
+const listAt = {}, LIST_ROWS = { capList: [1, 2], chordList: [3, 5] };      // [טלפון, מחשב]
+function listPage(id, show) {
+  const rows = [...$(id).children], per = LIST_ROWS[id][matchMedia('(min-width: 900px)').matches ? 1 : 0], n = Math.max(1, Math.ceil(rows.length / per)), nav = document.querySelector(`[data-list="${id}"]`);
+  const at = listAt[id] = Math.max(0, Math.min(n - 1, show != null ? Math.floor(show / per) : listAt[id] || 0));
+  rows.forEach((r, i) => { r.hidden = Math.floor(i / per) !== at; });
+  nav.classList.toggle('one', n < 2); nav.querySelector('.ln').textContent = `${at + 1}/${n}`; nav.querySelector('.lp').disabled = !at; nav.querySelector('.ln2').disabled = at === n - 1;
+}
+document.querySelectorAll('.lnav').forEach(nav => { const id = nav.dataset.list, go = d => { listAt[id] = (listAt[id] || 0) + d; listPage(id); }; nav.querySelector('.lp').addEventListener('click', () => go(-1)); nav.querySelector('.ln2').addEventListener('click', () => go(1)); });
 function renderCaps() {
   const el = $('capList'); if (!el) return; el.innerHTML = '';
   $('capToggle').textContent = S.capsOn ? '👁️ כתוביות מוצגות' : '🚫 כתוביות מוסתרות'; $('capToggle').classList.toggle('on', S.capsOn);
@@ -2514,16 +2603,16 @@ function renderCaps() {
     row.querySelector('.del').addEventListener('click', () => { S.caps.splice(S.caps.indexOf(p), 1); renderCaps(); render(); });
     el.appendChild(row);
   });
-  $('capClear').disabled = !S.caps.length;
+  $('capClear').disabled = !S.caps.length; listPage('capList');
 }
 $('capToggle').addEventListener('click', () => { S.capsOn = !S.capsOn; save(); renderCaps(); render(); });
 $('capSize').addEventListener('input', e => { S.capPos.size = +e.target.value; save(); render(); });
 $('capAdd').addEventListener('click', () => {
-  if (!vid.duration) { $('capInfo').textContent = 'בחרו קודם וידאו'; return; }
+  if (!vid.duration) return openStart();
   vid.pause(); const t = vid.currentTime, p = { id: ++capId, t0: t, t1: Math.min(vid.duration, t + 2), words: [] };
   p.t1 = Math.max(p.t1, t + 0.3); setCapText(p, 'כתובית חדשה');
   S.caps.push(p); S.caps.sort((a, b) => a.t0 - b.t0); renderCaps(); render();
-  const row = $('capList').children[S.caps.indexOf(p)]; if (row) { const i = row.querySelector('.ct'); i.focus(); i.select(); row.scrollIntoView({ block: 'nearest' }); }
+  const row = $('capList').children[S.caps.indexOf(p)]; if (row) { listPage('capList', S.caps.indexOf(p)); const i = row.querySelector('.ct'); i.focus({ preventScroll: true }); i.select(); }
 });
 $('capClear').addEventListener('click', () => { if (S.caps.length && confirm('למחוק את כל הכתוביות?')) { S.caps = []; renderCaps(); render(); } });
 /* ---- תמלול דרך נקודת קצה (Modal של דין) ---- */
@@ -2545,7 +2634,7 @@ async function makeWav16k(t0, t1) {
 $('capTranscribe').addEventListener('click', async () => {
   const info = $('capInfo'), url = $('capUrl').value.trim(); capCfgSave();
   if (!S.audio) { info.textContent = 'אין אודיו לתמלול — בחרו וידאו עם קול'; return; }
-  if (!/^https?:\/\//i.test(url)) { info.textContent = 'חסרה כתובת שרת — פתחו "חיבור לשרת התמלול" והדביקו אותה'; $('capSrv').open = true; return; }
+  if (!/^https?:\/\//i.test(url)) { info.textContent = 'חסרה כתובת שרת — הדביקו אותה כאן בלשונית "שרת"'; goPage($('capSrv'), true); return; }
   if (S.caps.length && !confirm('להחליף את הכתוביות הקיימות?')) return;
   const t0 = tIn(), t1 = tOut(), btn = $('capTranscribe'); btn.disabled = true;
   try {
@@ -2594,8 +2683,9 @@ function renderChords() {
     r.querySelector('[data-a=del]').addEventListener('click', () => { S.chords.splice(i, 1); renderChords(); render(); });
     box.appendChild(r);
   });
+  $('chClear').disabled = !S.chords.length; listPage('chordList');
 }
-$('chAdd').addEventListener('click', () => { S.chords.push({ t0: +vid.currentTime.toFixed(2), t1: vid.currentTime + 2, name: 'Am' }); renderChords(); render(); });
+$('chAdd').addEventListener('click', () => { const c = { t0: +vid.currentTime.toFixed(2), t1: vid.currentTime + 2, name: 'Am' }; S.chords.push(c); renderChords(); listPage('chordList', S.chords.indexOf(c)); render(); });
 $('chClear').addEventListener('click', () => { S.chords = []; renderChords(); render(); });
 $('gfxAnalyze').addEventListener('click', runAnalyze);
 $('capo').addEventListener('input', e => {
