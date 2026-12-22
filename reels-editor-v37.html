@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v36</title>
+<title>עורך הרילס של דין · v37</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -549,7 +549,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v36';
+const VERSION = 'v37';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -1208,7 +1208,7 @@ function fitLines(g, text, weight, max, maxW, maxN, ok) {                    // 
   if (!text) return { lines: [], size: max };
   g.font = `${weight} ${max}px Heebo, Arial`; const one = Math.min(max, max * maxW / Math.max(1, g.measureText(text).width)); let best = { lines: [text], size: one };
   for (let n = 2; n <= maxN && best.size < ok; n++) for (let sz = Math.floor(max * 0.85); sz > best.size + 2; sz -= 2) {
-    g.font = `${weight} ${sz}px Heebo, Arial`; const w = wrap(g, text, maxW); if (w.length <= n && w.every(l => g.measureText(l).width <= maxW)) { best = { lines: w, size: sz }; break; }
+    g.font = `${weight} ${sz}px Heebo, Arial`; const w = wrap(g, text, maxW); if (w.length <= n && w.every(l => g.measureText(l).width <= maxW)) { best = { lines: w.map(l => l.replace(/^[-–—]\s+|\s+[-–—]$/g, '')), size: sz }; break; }      // נשברה ליד מקף: המקף לא נשאר תלוי בקצה השורה
   }
   return best;
 }
@@ -1228,7 +1228,7 @@ const lumOf = c => { const [r, q, b] = hexRgb(c); return (0.299 * r + 0.587 * q 
 function titleElement(g, R, o) {                                             // אלמנט הכותרת: שם השיר והאמן בתוך המלבן R (מוקטנים לפי הצורך), והגרסה הגדולה של ההשהיה
   const song = $('song').value.trim(), artist = $('artist').value.trim(); if (!song && !artist) return null;
   const J = CFG.title, iw = R.w - 2 * o.pad, ih = R.h - 2 * o.pad;
-  const s = fitLines(g, song, 900, o.sMax, iw, 3, 60 * o.sMax / 92), a = fitLines(g, artist, 700, song ? Math.min(o.aMax, s.size) : o.aMax, iw, 2, 34 * o.sMax / 92);
+  const s = fitLines(g, song, 900, o.sMax, iw, 3, 40 * o.sMax / 92), a = fitLines(g, artist, 700, song ? Math.min(o.aMax, s.size) : o.aMax, iw, 2, 34 * o.sMax / 92);
   let box = titleRows(g, s.lines, s.size, a.lines, a.size); const q = Math.min(1, iw / box.w, ih / box.h); if (q < 0.999) box = titleRows(g, s.lines, s.size * q, a.lines, a.size * q);
   const sbx = SB(), maxW = Math.min(sbx.r - sbx.l - 20, 2 * Math.min(W / 2 - sbx.l, sbx.r - W / 2) - 20), mf = minFont();
   g.font = '900 100px Heebo, Arial'; const wide = Math.max(1, ...s.lines.map(l => g.measureText(l).width)), bs = Math.max(mf * 1.4, Math.min(J.bigFont, 100 * maxW / wide));
