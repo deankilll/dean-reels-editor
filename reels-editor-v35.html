@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v34</title>
+<title>עורך הרילס של דין · v35</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -549,7 +549,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v34';
+const VERSION = 'v35';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -557,6 +557,7 @@ const STR = {
   string: 'מיתר', fret: 'סריג', strs: 'מיתרים', frets: 'סריגים',
   key: 'סולם', notes: 'צלילים', tempoChanges: 'שינויי טמפו', bpm: 'BPM',
   noAudio: 'לא נמצא אודיו בווידאו',
+  audioShort: 'הקול נגמר לפני סוף הסרטון, בודק שוב. בפעם הראשונה זה לוקח קצת זמן', audioEnds: (e, d) => `הקול בסרטון הזה נגמר בשנייה ${e.toFixed(1)}, והסרטון נמשך עד ${d.toFixed(1)}. גם בייצוא הסוף יהיה בלי קול. אפשר לחתוך את הסוף, או להעלות את הסרטון המקורי`, audioCut: e => `לא הצלחתי לקרוא את הקול אחרי שנייה ${e.toFixed(1)}, ולכן בייצוא הסוף יהיה בלי קול. בדקו שיש אינטרנט ובחרו את הסרטון שוב`,
   audioFallback: 'הדפדפן לא מצליח לפענח את האודיו, מחלץ אותו בדרך אחרת…', audioFail: 'לא הצלחתי לקרוא את האודיו של הקובץ (אין וייבפורם וסנכרון אוטומטי). אפשר לסנכרן ידנית.', capoWord: 'קאפו על סריג',
   gpError: 'לא הצלחתי לקרוא את קובץ ה-Guitar Pro',
   videoError: 'הדפדפן לא מצליח לפתוח את הווידאו הזה',
@@ -829,7 +830,7 @@ async function onVideo(f) {
   S.offsetSet = false; S.autoOff = null; S.zoom = 1; S.px = 0; S.py = 0; S.tIn = 0; S.tOut = null; S.gainDb = 0; peakCache = null; S.caps = []; if (typeof renderCaps === 'function') renderCaps();
   document.querySelectorAll('.vwarn').forEach(e => e.remove());
   const tok = ++vidTok; looksExported(f).then(x => { if (x && tok === vidTok) $('dropVideo').insertAdjacentHTML('beforeend', `<div class="vwarn">${STR.exportedWarn}</div>`); }).catch(() => {});
-  render(); updateUI(); syncEdit();
+  S.audioBusy = true; render(); updateUI(); syncEdit();
   try {
     const ac = () => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
     let buf;
@@ -839,18 +840,33 @@ async function onVideo(f) {
       $('offsetTxt').innerHTML = `<small>${STR.audioFallback}</small>`;
       buf = await ac().decodeAudioData(await extractAudioWav(f));
     }
+    if (tok === vidTok && vid.duration - soundEnd(buf) > END_GAP) {          // הקול המפוענח נגמר לפני הווידאו: הדפדפן פענח רק חלק, או שהקול בקובץ באמת קצר. בודקים שוב ב-ffmpeg
+      $('offsetTxt').innerHTML = `<small>${STR.audioShort}</small>`;
+      let checked = true; try {
+        const b2 = await ac().decodeAudioData(await Promise.race([extractAudioWav(f), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 60000))]));
+        if (soundEnd(b2) > soundEnd(buf) + 0.05) buf = b2;
+      } catch (e2) { checked = false; console.warn('audio recheck failed', e2); }
+      const e = soundEnd(buf);
+      if (tok === vidTok && vid.duration - e > END_GAP) $('dropVideo').insertAdjacentHTML('beforeend', `<div class="vwarn">${checked ? STR.audioEnds(e, vid.duration) : STR.audioCut(e)}</div>`);
+    }
     if (tok !== vidTok) return;
-    S.audio = buf; computeEnvelope(buf);
+    S.audioBusy = false; S.audio = buf; computeEnvelope(buf);
     autoDetect(); detailCenter = S.offset;
   } catch (e) {
     console.error('audio decode failed', e);
     if (tok !== vidTok) return;
-    S.audio = null; S.peaks = null; S.env = null;
+    S.audioBusy = false; S.audio = null; S.peaks = null; S.env = null;
     $('offsetTxt').innerHTML = `<small>${/no audio/.test(String(e && e.message)) ? STR.noAudio : STR.audioFail}</small>`;
   }
   drawWaves(); updateUI(); syncEdit();
 }
 
+const END_GAP = 0.3;                                        // שניות: הפרש מותר בין סוף הקול לסוף הווידאו
+function soundEnd(b) {                                      // השנייה שבה נגמר הקול בפועל (אחריה רק אפסים מוחלטים, או כלום)
+  let e = 0;
+  for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); let i = d.length - 1; while (i > e && Math.abs(d[i]) < 1e-5) i--; if (i > e) e = i; }
+  return e / b.sampleRate;
+}
 let ffQueue = Promise.resolve();
 const extractAudioWav = f => (ffQueue = ffQueue.catch(() => {}).then(() => extractAudioWav1(f)));   // בתור: ffmpeg אחד, קבצים בשם קבוע
 async function extractAudioWav1(f) {                        // אודיו → WAV סטריאו 44.1k דרך ffmpeg.wasm (אותו קצב כמו הייצוא)
@@ -858,7 +874,7 @@ async function extractAudioWav1(f) {                        // אודיו → WA
   const inName = 'ain' + ext;
   await ff.writeFile(inName, new Uint8Array(await f.arrayBuffer()));
   let code = -1;
-  try { code = await ff.exec(['-i', inName, '-vn', '-ac', '2', '-ar', '44100', '-c:a', 'pcm_s16le', 'aout.wav']); }
+  try { code = await ff.exec(['-i', inName, '-vn', '-af', 'aresample=async=1:first_pts=0', '-ac', '2', '-ar', '44100', '-c:a', 'pcm_s16le', 'aout.wav']); }
   finally { await ff.deleteFile(inName).catch(() => {}); }
   if (code !== 0) throw new Error('no audio (ffmpeg ' + code + ')');
   const data = await ff.readFile('aout.wav'); await ff.deleteFile('aout.wav').catch(() => {});
@@ -2128,7 +2144,7 @@ function resetCrop() { S.zoom = 1; S.px = 0; S.py = 0; render(); }
 $('resetCrop').addEventListener('click', resetCrop);
 ['song', 'artist', 'title'].forEach(id => $(id).addEventListener('input', () => render()));
 function updateUI() {
-  $('exportBtn').disabled = !vid.src || S.exporting;
+  $('exportBtn').disabled = !vid.src || S.exporting || S.audioBusy;      // לא מייצאים לפני שהקול מוכן
   $('frameBtn').disabled = !vid.src || S.exporting;
   document.querySelectorAll('#controls button, #controls input, #controls select, #controls textarea, #vidTools button, #vidTools input, #sheet button, #sheet input, #sheet textarea, #fsBtn, #editCard button, #editCard input, #gfxCard button, #gfxCard input, #capCard button, #capCard input').forEach(el => el.disabled = S.exporting);
 }
