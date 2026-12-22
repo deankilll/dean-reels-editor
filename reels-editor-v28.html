@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v27</title>
+<title>עורך הרילס של דין · v28</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -150,7 +150,7 @@ body.focus .classicOnly { display:none !important; }
 #frameM .fh { display:flex; justify-content:space-between; align-items:center; }
 #frameCv { display:block; margin:0 auto; width:auto; height:auto; max-width:100%; max-height:66vh; border-radius:12px; background:#000; }
 .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
-.chk[hidden] { display:none; }
+.chk[hidden], .f[hidden], textarea[hidden] { display:none; }
 .chk { display:flex; align-items:center; gap:8px; min-height:44px; font-size:15px; } .chk input { width:22px; height:22px; accent-color:var(--accent); }
 #cfgTxt { font-family:ui-monospace,Consolas,monospace; font-size:13px; min-height:200px; direction:ltr; }
 #gfxCard, #capCard { display:none; } body.speech #gfxCard, body.speech #capCard { display:block; }
@@ -377,6 +377,14 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           <div class="f">סימון הצליל הנוכחי בטאב
             <div class="seg3"><button data-mark="both">עמודה + קו</button><button data-mark="column">עמודה בלבד</button><button data-mark="line">קו בלבד</button></div>
           </div>
+          <div class="f">כותרת (שם השיר והאמן)
+            <label class="chk"><input type="checkbox" id="holdOn"> <span>השהיה: הכותרת במרכז המסך לפני שהיא עוברת לתיבה</span></label>
+            <label class="f" id="holdWrap"><span id="holdLbl"></span><input type="range" id="holdSec" dir="ltr" min="0.1" max="3" step="0.1"></label>
+          </div>
+          <div class="f">סרטון סולו: מה מוצג ליד התיבה האדומה
+            <div class="seg2"><button data-solo="neck">מיני צוואר</button><button data-solo="text">טקסט חופשי</button></div>
+            <textarea id="soloText" rows="2" placeholder="הטקסט שיוצג במקום הצוואר (כל עוד ריק, מוצג הצוואר)" hidden></textarea>
+          </div>
           <div class="f">קצב פריימים בייצוא
             <div class="seg2"><button data-fps="30">30</button><button data-fps="60">60</button></div>
           </div>
@@ -448,7 +456,7 @@ const REELS_CONFIG = {
   tight: {
     enabled: true,
     tabCardGap: 24,               // הרווח הרצוי בין שורת המיתר התחתונה לכרטיס (קודם כ-63)
-    bottomSpace: 240,             // הרווח הריק מתחת לכרטיס עד קצה המסך (קודם 240). קטן יותר = הכרטיס נמוך יותר, קרוב לאזור הכיתוב של האפליקציות
+    bottomSpace: 240,             // הרווח הריק מתחת לכרטיס עד קצה המסך (ב-v26 היה 141). קטן יותר = הכרטיס נמוך יותר, קרוב לאזור הכיתוב של האפליקציות
   },
   /* פאנל הטאב */
   panel: {
@@ -484,11 +492,9 @@ const REELS_CONFIG = {
 
   /* שם השיר והאמן */
   title: {
-    animate: true,                // true = מתחילה גדולה במרכז הווידאו ואז "נתפסת" במקומה בכרטיס (בקלאסי: צד ימין של הכרטיס התחתון) · false = במקום מהפריים הראשון
-    bigFont: 110,                 // גודל התחלתי
-    bigY: null,                   // מרכז אנכי של הכותרת הגדולה (null = מרכז אזור הווידאו)
-    holdSec: 1.0,                 // כמה זמן נשארת גדולה במרכז לפני שמתחילה לנוע
-    animSec: 0.5,                 // משך התנועה למקום (מהירה, עם "נחיתה" קלה)
+    bigFont: 110,                 // גודל הכותרת במרכז המסך, בזמן ההשהיה
+    bigY: null,                   // מרכז אנכי של הכותרת בזמן ההשהיה (null = מרכז המסך)
+    boxPad: 24,                   // שוליים מינימליים בין הכותרת למלבן שלה, מכל הצדדים
     artistColor: 'same',          // צבע האמן: 'same' = כמו שם השיר (לבן בערכה כהה, עם מתאר שחור בזמן שהכותרת על הווידאו) · 'accent' = צבע ההדגשה (אדום)
     artistScale: 1.2,             // הגדלת שם האמן (1 = הגודל הקודם), גם בכותרת הגדולה וגם בכרטיס
     boxSlot: 'panel-right',       // (מסך מפוצל בלבד) היכן התיבה הסופית: 'panel-right' · 'panel-left' · 'video-top-left' · 'video-top-right'
@@ -504,7 +510,7 @@ const REELS_CONFIG = {
     width: 520, maxH: 340,        // התמונה מוקטנת כך שתיכנס בתיבה הזו
     showMode: 'start',            // 'start' = בתחילת הסרטון, למשך showSec · 'always' = לכל האורך
     showSec: 5,                   // משך התצוגה (מצב start)
-    startAfterTitle: true,        // מתחילה אחרי שהכותרת הגדולה סיימה לנוע, כדי לא להתנגש בה
+    startAfterTitle: true,        // מתחילה אחרי שהכותרת נכנסה למקומה, כדי לא להתנגש בה
     fadeSec: 0.3, radius: 22,
   },
 
@@ -530,6 +536,7 @@ const CFG_KEY = 'deanReelsCfg17';
 let CFG = null;
 function loadCfg(extra) {
   let o = {}; try { o = JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch (e) {}
+  if (o.title) ['animate', 'holdSec', 'animSec'].forEach(k => delete o.title[k]);          // הגדרות ישנות של אנימציית הכותרת (עד v27)
   CFG = mergeCfg(JSON.parse(JSON.stringify(REELS_CONFIG)), extra || o);
 }
 loadCfg();
@@ -537,7 +544,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v27';
+const VERSION = 'v28';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -548,7 +555,7 @@ const STR = {
   audioFallback: 'הדפדפן לא מצליח לפענח את האודיו, מחלץ אותו בדרך אחרת…', audioFail: 'לא הצלחתי לקרוא את האודיו של הקובץ (אין וייבפורם וסנכרון אוטומטי). אפשר לסנכרן ידנית.', capoWord: 'קאפו על סריג',
   gpError: 'לא הצלחתי לקרוא את קובץ ה-Guitar Pro',
   videoError: 'הדפדפן לא מצליח לפתוח את הווידאו הזה',
-  ready: 'מוכנים?',
+  ready: 'מוכנים?', lblChords: 'אקורדים', lblNote: 'תו', pm: 'P.M.',
   exporting: 'מקליט את הרילס…', exportedWarn: '⚠️ נראה שזה רילס שכבר יוצא מהעורך (עם טאבים). בחרו את ההקלטה המקורית מהמצלמה.',
   trim: (a, b, len) => `קטע: ${a} – ${b} · ${len.toFixed(1)} שנ׳`,
   gain: db => `עוצמת קול: \u2066${db > 0 ? '+' : ''}${Math.round(db * 10) / 10} dB\u2069`, clip: db => `⚠️ חזק מדי: הקול ייחתך (clipping). עד \u2066${db > 0 ? '+' : ''}${db} dB\u2069 זה בטוח.`, rendering: 'מרנדר את הרילס פריים אחרי פריים…', shareFail: 'השיתוף נכשל', exportKeep: 'השאירו את הלשונית פתוחה וגלויה עד הסוף',
@@ -567,12 +574,14 @@ const S = {
   offset: 0, offsetSet: false,                   // זמן בווידאו של הצליל הראשון
   exporting: false, tIn: 0, tOut: null, gainDb: 0,   // חיתוך (שניות במקור) ועוצמה (dB), לכל וידאו מחדש
   mode: 'tab',
+  titleHold: true, titleHoldSec: 1, titleAnim: 'none',      // כניסת הכותרת: השהיה במרכז המסך (שניות), ושם האנימציה (id מתוך TITLE_ANIMS)
+  soloBox: 'neck', soloText: '',                             // סרטון סולו, המשבצת ליד התיבה האדומה: 'neck' = מיני צוואר · 'text' = טקסט חופשי
 };
 const MODES = {
-  tab: { draw: (ctx, t) => { if (LY.focus) { drawPanelBg(ctx); drawTab(ctx, t); drawTuningFocus(ctx); drawChip(ctx, t); drawRequest(ctx, t - tIn()); drawIntro(ctx, t - tIn()); } else { drawTab(ctx, t); drawCard(ctx, t); drawRequest(ctx, t - tIn()); drawIntroClassic(ctx, t - tIn()); } } },
+  tab: { draw: (ctx, t) => { if (LY.focus) { drawPanelBg(ctx); drawTab(ctx, t); drawTuningFocus(ctx); drawChip(ctx, t); drawRequest(ctx, t - tIn()); drawTitleIn(ctx, t - tIn()); } else { drawTab(ctx, t); drawCard(ctx, t); drawRequest(ctx, t - tIn()); drawTitleIn(ctx, t - tIn()); } } },
   speech: null, // שלב 2: חיתוך שקטים לפי סף עוצמה + כתוביות עבריות (Whisper — רק אחרי אישור דין)
 };
-const PERSIST = ['theme', 'pps', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle'];
+const PERSIST = ['theme', 'pps', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle', 'titleHold', 'titleHoldSec', 'titleAnim', 'soloBox', 'soloText'];
 function save() { try { const o = {}; PERSIST.forEach(k => o[k] = S[k]); localStorage.setItem('deanReels', JSON.stringify(o)); } catch (e) {} }
 function load() { try { const o = JSON.parse(localStorage.getItem('deanReels') || '{}'); PERSIST.forEach(k => { if (o[k] != null) S[k] = o[k]; }); } catch (e) {} }
 
@@ -678,6 +687,27 @@ function loadScore(bytes) {
 function guitarTracks(score) {
   return score.tracks.map((t, i) => ({ t, i })).filter(o => o.t.staves.some(s => s.tuning && s.tuning.length));
 }
+const isPM = nt => !nt.isDead && !!(nt.isPalmMute || (nt.isTieDestination && nt.tieOrigin && nt.tieOrigin.isPalmMute));
+function pmRuns(seq, sec) {                    // קטעי פאלם מיוט רצופים: {t0: תו ראשון, t1: תו אחרון, n: כמה תווים}. מנוחה, תו רגיל או X מסיימים קטע
+  const runs = [];
+  for (const v of seq) { let r = null; for (const b of v || []) { if (!b.pm) { r = null; continue; } if (!r) { if (b.tied) continue; runs.push(r = { a: b.a, z: b.a, n: 0 }); } if (!b.tied) { r.z = b.a; r.n++; } } }
+  runs.sort((x, y) => x.a - y.a); const out = [];
+  for (const r of runs) { const l = out[out.length - 1]; if (l && r.a <= l.z) { l.z = Math.max(l.z, r.z); l.n = Math.max(l.n, r.n); } else out.push(r); }   // שני קולות יחד: סימון אחד
+  return out.map(r => ({ t0: sec(r.a), t1: sec(r.z), n: r.z > r.a ? Math.max(2, r.n) : 1 }));
+}
+function neckWindows(beats) {                  // מיני צוואר: חלון של 5 סריגים לכל רצף תווים שנכנס בו. החלון מתחלף רק כשתו יוצא ממנו; מיתר פתוח לא מזיז אותו
+  let run = null; const runs = [];
+  for (const b of beats) {
+    const f = b.notes.filter(n => n.fret > 0).map(n => n.fret);
+    if (f.length) { const lo = Math.min(...f), hi = Math.max(...f);
+      if (run && run.lo == null) { run.lo = lo; run.hi = hi; }
+      else if (run && Math.max(run.hi, hi) - Math.min(run.lo, lo) <= 4) { run.lo = Math.min(run.lo, lo); run.hi = Math.max(run.hi, hi); }
+      else runs.push(run = { lo, hi }); }
+    else if (!run) runs.push(run = { lo: null, hi: null });
+    b.win = run;
+  }
+  for (const r of runs) { const span = r.lo == null ? 0 : r.hi - r.lo; r.size = Math.max(5, span + 1); r.start = r.lo == null || r.hi <= 5 ? 1 : Math.max(1, r.lo - Math.floor((r.size - 1 - span) / 2)); }
+}
 function buildTimeline(score, trackIdx, useCapo = true) {
   const settings = new alphaTab.Settings();
   const midi = new alphaTab.midi.MidiFile();
@@ -698,7 +728,7 @@ function buildTimeline(score, trackIdx, useCapo = true) {
   const track = score.tracks[trackIdx];
   const staff = track.staves.find(s => s.tuning && s.tuning.length) || track.staves[0];
   const n = staff.tuning.length, capo = staff.capo || 0;
-  const byTick = new Map(), bars = [];
+  const byTick = new Map(), bars = [], pmSeq = [];             // pmSeq: לכל קול, רצף הפעמות (כולל מנוחות) לזיהוי קטעי פאלם מיוט
   for (const m of gen.tickLookup.masterBars) {               // כולל חזרות
     const mb = m.masterBar; bars.push(tickToSec(m.start));
     const bar = staff.bars[mb.index]; if (!bar) continue;
@@ -706,6 +736,10 @@ function buildTimeline(score, trackIdx, useCapo = true) {
     for (const voice of bar.voices) for (const beat of voice.beats) { const nm = beat.chord && String(beat.chord.name || '').trim(); if (nm) chs.push({ ps: beat.playbackStart, nm }); }
     chs.sort((a, b) => a.ps - b.ps);
     const chordAt = ps => { let c = null; for (const x of chs) if (x.ps <= ps) c = x; return (c || chs[0] || {}).nm || null; };   // האחרון עד הפעמה, ואם אין לפניה: הראשון בתיבה
+    bar.voices.forEach((voice, vi) => { for (const beat of voice.beats) {   // פאלם מיוט: לפי כל תו בנפרד. תו מת (X) לא נחשב
+      const a = m.start + beat.playbackStart, tied = beat.notes.length > 0 && beat.notes.every(nt => nt.isTieDestination);
+      (pmSeq[vi] = pmSeq[vi] || []).push({ a, b: a + beat.playbackDuration, tied, pm: beat.notes.some(isPM) });
+    } });
     for (const voice of bar.voices) for (const beat of voice.beats) {
       if (beat.isRest || !beat.notes.length) continue;
       const tick = m.start + beat.playbackStart;
@@ -734,10 +768,11 @@ function buildTimeline(score, trackIdx, useCapo = true) {
       if (to) { nt.link = { kind: hp ? 'hp' : 'sl', to, beat: beats[j] }; break; }
     }
   }));
+  neckWindows(beats);
   const tuningNames = staff.tuning.map((p, i) => { const nm = NATKEY[p % 12]; return i === 0 && nm === NATKEY[staff.tuning[n - 1] % 12] ? nm.toLowerCase() : nm; });
   const mb0 = score.masterBars[0];
   return {
-    beats, bars, stringCount: n, tuningNames, tuning: staff.tuning.slice(), capo, useCapo, hasChords: [...byTick.values()].some(b => b.chord),
+    beats, bars, pm: pmRuns(pmSeq, tickToSec), stringCount: n, tuningNames, tuning: staff.tuning.slice(), capo, useCapo, hasChords: [...byTick.values()].some(b => b.chord),
     firstSec: beats.length ? beats[0].start : 0,
     lastSec: beats.length ? beats[beats.length - 1].end : 0,
     key: keyLabel(mb0.keySignature, mb0.keySignatureType === 1),
@@ -1096,45 +1131,71 @@ function drawChip(g, t) {                                              // תיב
   g.fillStyle = C.fg; g.direction = 'rtl'; fitFont(g, sub, 700, Math.max(mf, 44 * sc), R.w - nw - 36, mf); g.fillText(sub, R.x + nw + 14 + (R.w - nw - 14) / 2, R.y + R.h / 2 + 2);
   g.restore();
 }
-const easeIO = p => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-function titleBlock(g, box) {                                          // בלוק הכותרת: גדול (פתיחה) או קטן שמתאים לתיבה. הכול שורות ישרות
-  const J = CFG.title, mf = minFont(), song = $('song').value.trim(), artist = $('artist').value.trim(); if (!song && !artist) return null;
-  if (box) {
-    const w = J.boxWidth - 28; let sz = Math.max(J.boxFont, mf), lines = [song]; g.font = `900 ${sz}px Heebo, Arial`;
-    while (sz > mf && g.measureText(song).width > w) { sz -= 2; g.font = `900 ${sz}px Heebo, Arial`; }
-    let long = false; if (song && g.measureText(song).width > w) { long = true; let t = song; while (t.length > 1 && g.measureText(t + '…').width > w) t = t.slice(0, -1); lines = [t.trimEnd() + '…']; }
-    const asz = mf; g.font = `700 ${asz}px Heebo, Arial`; let at = artist; while (at.length > 1 && g.measureText(at).width > w) at = at.slice(0, -1);
-    const lh = sz * 1.1, gap = 2, h = (song ? lh : 0) + (artist ? asz * 1.15 + gap : 0);
-    return { song, artist: at, lines: song ? lines : [], sz, asz, lh, gap, w: J.boxWidth, h, dir: dirOf(song || artist), long };
+/* ---------- כניסת הכותרת ----------
+   כל כניסה של הכותרת עוברת ב-titleEntrance. אנימציה חדשה = פריט אחד ב-TITLE_ANIMS, בלי לשנות שום דבר אחר:
+     { id: 'fly', name: 'תעופה', sec: 0.5, state: (p, from, to) => ({ x: from.x + (to.x - from.x) * p, y: from.y + (to.y - from.y) * p, m: p }) }
+   p: התקדמות 0..1 לפי הזמן בסרטון (ולא שעון הדפדפן), כך שהתצוגה המקדימה והייצוא זהים. from: מרכז המסך. to: מרכז המלבן בתיבה.
+   state מחזירה: x,y = מרכז הכותרת · m = מהמראה הגדול (0) למראה שבתיבה (1) · ולא חובה: scale (1), alpha (1), rot (0, רדיאנים) */
+const TITLE_ANIMS = [
+  { id: 'none', name: 'ללא', sec: 0 },
+];
+const titleAnim = () => TITLE_ANIMS.find(a => a.id === S.titleAnim) || TITLE_ANIMS[0];
+const titleHold = () => S.titleHold ? S.titleHoldSec : 0;
+const titleEnd = () => titleHold() ? titleHold() + titleAnim().sec : 0;     // מתי הכותרת כבר במקומה הסופי
+function titleEntrance(g, el, from, to, hold, tt) {                          // tt: שניות מתחילת הקטע. בלי השהיה: ישר במקום הסופי
+  const a = titleAnim(); tt = Math.max(0, tt) + 1e-4;
+  if (!hold || tt >= hold + a.sec) el.paint(g, { ...to, m: 1 });
+  else if (tt < hold) el.paint(g, { ...from, m: 0 });
+  else el.paint(g, { m: 1, ...a.state((tt - hold) / a.sec, from, to) });
+}
+function fitLines(g, text, weight, max, maxW, maxN, ok) {                    // שורה אחת אם היא נשארת גדולה מ-ok, אחרת שבירה לשורות. לא חותך אף פעם: מקטין
+  if (!text) return { lines: [], size: max };
+  g.font = `${weight} ${max}px Heebo, Arial`; const one = Math.min(max, max * maxW / Math.max(1, g.measureText(text).width)); let best = { lines: [text], size: one };
+  for (let n = 2; n <= maxN && best.size < ok; n++) for (let sz = Math.floor(max * 0.85); sz > best.size + 2; sz -= 2) {
+    g.font = `${weight} ${sz}px Heebo, Arial`; const w = wrap(g, text, maxW); if (w.length <= n && w.every(l => g.measureText(l).width <= maxW)) { best = { lines: w, size: sz }; break; }
   }
-  const sbx = SB(), maxW = Math.min(sbx.r - sbx.l - 20, 2 * Math.min(W / 2 - sbx.l, sbx.r - W / 2) - 20); let sz = J.bigFont, lines = [];
-  for (; ; sz -= 4) { g.font = `900 ${sz}px Heebo, Arial`; lines = song ? wrap(g, song, maxW).slice(0, 2) : []; if ((lines.length <= 2 && lines.every(l => g.measureText(l).width <= maxW)) || sz <= Math.max(mf * 1.6, 70)) break; }
-  const asz = Math.max(mf, Math.round(sz * 0.5 * J.artistScale)), lh = sz * 1.12, gap = artist ? sz * 0.2 : 0;
-  g.font = `900 ${sz}px Heebo, Arial`; let w = Math.max(0, ...lines.map(l => g.measureText(l).width));
-  if (artist) { g.font = `700 ${asz}px Heebo, Arial`; w = Math.max(w, g.measureText(artist).width); }
-  return { song, artist, lines, sz, asz, lh, gap, w, h: lines.length * lh + gap + (artist ? asz * 1.1 : 0), dir: dirOf(song || artist) };
+  return best;
+}
+function inkBlock(g, rows) {                                                 // rows: [{txt, wt, size, y (קו הבסיס)}] → אותן שורות סביב (0,0), ממורכזות לפי הצורה המצוירת בפועל
+  let top = Infinity, bot = -Infinity, w = 0; g.save(); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  for (const r of rows) { g.font = `${r.wt} ${r.size}px Heebo, Arial`; g.direction = dirOf(r.txt); const m = g.measureText(r.txt);
+    r.x = (m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2; top = Math.min(top, r.y - m.actualBoundingBoxAscent); bot = Math.max(bot, r.y + m.actualBoundingBoxDescent); w = Math.max(w, m.actualBoundingBoxLeft + m.actualBoundingBoxRight); }
+  g.restore(); rows.forEach(r => r.y -= (top + bot) / 2); return { rows, w, h: bot - top };
+}
+function titleRows(g, song, ss, art, as) {
+  const rows = []; let y = 0;
+  song.forEach((txt, i) => { if (i) y += ss * 1.08; rows.push({ txt, wt: 900, size: ss, y }); });
+  art.forEach((txt, i) => { y += i ? as * 1.08 : song.length ? ss * 0.42 + as * 0.95 : 0; rows.push({ txt, wt: 700, size: as, y, art: true }); });
+  return inkBlock(g, rows);
+}
+const lumOf = c => { const [r, q, b] = hexRgb(c); return (0.299 * r + 0.587 * q + 0.114 * b) / 255; };
+function titleElement(g, R, o) {                                             // אלמנט הכותרת: שם השיר והאמן בתוך המלבן R (מוקטנים לפי הצורך), והגרסה הגדולה של ההשהיה
+  const song = $('song').value.trim(), artist = $('artist').value.trim(); if (!song && !artist) return null;
+  const J = CFG.title, iw = R.w - 2 * o.pad, ih = R.h - 2 * o.pad;
+  const s = fitLines(g, song, 900, o.sMax, iw, 3, 60 * o.sMax / 92), a = fitLines(g, artist, 700, song ? Math.min(o.aMax, s.size) : o.aMax, iw, 2, 34 * o.sMax / 92);
+  let box = titleRows(g, s.lines, s.size, a.lines, a.size); const q = Math.min(1, iw / box.w, ih / box.h); if (q < 0.999) box = titleRows(g, s.lines, s.size * q, a.lines, a.size * q);
+  const sbx = SB(), maxW = Math.min(sbx.r - sbx.l - 20, 2 * Math.min(W / 2 - sbx.l, sbx.r - W / 2) - 20), mf = minFont();
+  g.font = '900 100px Heebo, Arial'; const wide = Math.max(1, ...s.lines.map(l => g.measureText(l).width)), bs = Math.max(mf * 1.4, Math.min(J.bigFont, 100 * maxW / wide));
+  g.font = '700 100px Heebo, Arial'; const wideA = Math.max(1, ...a.lines.map(l => g.measureText(l).width));
+  const big = titleRows(g, s.lines, bs, a.lines, Math.min(Math.max(mf, Math.round(bs * 0.5 * J.artistScale)), 100 * maxW / wideA));
+  return { box, big, R, paint(g, st) {
+    const m = st.m, L = (x, y) => x + (y - x) * m; g.save(); g.globalAlpha = st.alpha == null ? 1 : Math.max(0, Math.min(1, st.alpha));
+    g.translate(st.x, st.y); if (st.rot) g.rotate(st.rot); if (st.scale != null) g.scale(st.scale, st.scale);
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.miterLimit = 2; const al = g.globalAlpha;
+    box.rows.forEach((b, i) => { const B = big.rows[i], sz = L(B.size, b.size), x = L(B.x, b.x), y = L(B.y, b.y), fill = b.art ? o.fgA : o.fg;
+      g.font = `${b.wt} ${sz}px Heebo, Arial`; g.direction = dirOf(b.txt);
+      if (CFG.text.outline && m < 0.7) { g.globalAlpha = al * Math.max(0, 1 - m * 1.4); g.lineWidth = sz * 0.2; g.strokeStyle = lumOf(fill) > 0.5 ? '#000000' : '#ffffff'; g.strokeText(b.txt, x, y); g.globalAlpha = al; }   // מתאר רק כשהכותרת על הווידאו
+      g.fillStyle = fill; g.fillText(b.txt, x, y); });
+    g.restore();
+  } };
 }
 const titleBoxRect = () => { const J = CFG.title; return slotRect(J.boxSlot, J.boxWidth, J.boxHeight); };
-const bigCy = () => CFG.title.bigY != null ? CFG.title.bigY : LY.videoH / 2;
-function bigTitleRect(B) { return { x: W / 2 - B.w / 2, y: bigCy() - B.h / 2, w: B.w, h: B.h }; }
-function paintTitle(g, B, cx, cy, sc, alpha, outline) {                // כותרת ממורכזת סביב (cx,cy), בקנה מידה sc
-  if (alpha <= 0.01) return; g.save(); g.globalAlpha = alpha; g.translate(cx, cy); g.scale(sc, sc); g.direction = B.dir; g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineJoin = 'round'; g.miterLimit = 2;
-  const put = (txt, size, wt, y) => { g.font = `${wt} ${size}px Heebo, Arial`; if (outline) { g.lineWidth = size * 0.2; g.strokeStyle = '#000'; g.strokeText(txt, 0, y); } g.fillStyle = '#fff'; g.fillText(txt, 0, y); };
-  B.lines.forEach((l, i) => put(l, B.sz, 900, -B.h / 2 + B.lh / 2 + i * B.lh));
-  if (B.artist) put(B.artist, B.asz, 700, -B.h / 2 + B.lines.length * B.lh + (B.lines.length ? B.gap : 0) + B.asz * 0.55);
-  g.restore();
-}
-function titleTimes() { const J = CFG.title; return J.animate ? [J.holdSec, J.holdSec + J.animSec] : [0, 0]; }
-function drawIntro(g, tt) {                                            // כותרת גדולה → נעה ומתכווצת לתיבה. בלי החשכה, תלוי רק בזמן (זהה בייצוא)
-  const J = CFG.title, small = titleBlock(g, true); if (!small) return; const R = titleBoxRect(), cx = R.x + R.w / 2, cy = R.y + R.h / 2;
-  const [t0, t1] = titleTimes(); tt = Math.max(0, tt);
-  const p = !J.animate ? 1 : tt <= t0 ? 0 : Math.min(1, (tt - t0) / Math.max(0.05, t1 - t0)), e = easeIO(p), T = th();
-  g.save(); g.globalAlpha = Math.max(0, Math.min(1, e * 1.2)); rr(g, R.x, R.y, R.w, R.h, 22); g.fillStyle = J.boxBg; g.fill(); g.restore();   // התיבה נבנית בזמן שהכותרת מגיעה
-  if (p >= 1) { paintTitle(g, small, cx, cy, 1, 1, false); return; }
-  const big = titleBlock(g, false), bx = W / 2, by = bigCy(), sc = 1 + (small.sz / big.sz - 1) * e;
-  const fade = Math.max(0, Math.min(1, (p - 0.7) / 0.3));                // בסוף התנועה מוחלפת הגרסה הגדולה בקטנה (אותו מקום)
-  paintTitle(g, big, bx + (cx - bx) * e, by + (cy - by) * e, sc, 1 - fade, CFG.text.outline);
-  paintTitle(g, small, cx, cy, 1, fade, false);
+const titleFrom = () => ({ x: W / 2, y: CFG.title.bigY != null ? CFG.title.bigY : H / 2 });
+function drawTitleIn(g, tt) {
+  const T = th(), J = CFG.title; let el = LY.titleEl;                        // קלאסי: נבנה ב-drawCard (המלבן שליד התו)
+  if (LY.focus) { const R = titleBoxRect(); el = LY.titleEl = titleElement(g, R, { pad: 8, sMax: J.boxFont, aMax: minFont(), fg: '#ffffff', fgA: '#ffffff' }); if (!el) return;
+    if (tt + 1e-4 >= titleHold()) { rr(g, R.x, R.y, R.w, R.h, 22); g.fillStyle = J.boxBg; g.fill(); } }
+  if (el) titleEntrance(g, el, titleFrom(), { x: el.R.x + el.R.w / 2, y: el.R.y + el.R.h / 2 }, titleHold(), tt);
 }
 let reqImg = null;                                                     // תמונת הבקשה (נטענת מקובץ; לא נשמרת בדפדפן)
 function reqRect() {
@@ -1142,33 +1203,9 @@ function reqRect() {
   return slotRect(c.slot, w, h);
 }
 
-const mixHex = (a, b, e) => { const x = hexRgb(a), y = hexRgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * e)).join(',')})`; };
-const easeSnap = p => 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);     // יציאה מהירה עם "נחיתה" קלה (חריגה קטנה ואז התייצבות)
-function drawIntroClassic(g, tt) {                                     // קלאסי: הכותרת מתחילה גדולה במרכז הווידאו ואז נתפסת במקומה בכרטיס התחתון. בלי החשכה, תלויה רק בזמן
-  const J = CFG.title, G = LY.titleGeom; if (!J.animate || !G || (!G.song && !G.artist)) return;
-  const [t0, t1] = titleTimes(); if (tt >= t1) return; tt = Math.max(0, tt);
-  const p = tt <= t0 ? 0 : (tt - t0) / Math.max(0.05, t1 - t0), e = p <= 0 ? 0 : easeSnap(p), T = th(), mf = minFont(), sbx = SB();
-  const maxW = Math.min(sbx.r - sbx.l - 20, 2 * Math.min(W / 2 - sbx.l, sbx.r - W / 2) - 20), L = (a, b) => a + (b - a) * e;
-  const lines = G.sLines.length ? G.sLines : [''], n = lines.length;
-  g.save(); g.font = '900 100px Heebo, Arial'; const wide = Math.max(1, ...lines.map(l => g.measureText(l).width)), bigS = Math.max(mf * 1.4, Math.min(J.bigFont, 100 * maxW / wide));
-  const bigA = Math.max(mf, Math.round(bigS * 0.5 * J.artistScale)), blockH = n * bigS * 1.08 + (G.artist ? bigA * 1.3 : 0), cy0 = bigCy();
-  const songCy = cy0 - blockH / 2 + n * bigS * 1.08 / 2, artCy = cy0 - blockH / 2 + n * bigS * 1.08 + bigA * 0.65;
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.miterLimit = 2;
-  const lumOf = c => { const [r, q, bl] = hexRgb(c); return (0.299 * r + 0.587 * q + 0.114 * bl) / 255; };
-  const draw = (txt, size, wt, x, y, fill) => {                 // הצבע זהה לצבע בכרטיס מההתחלה; המתאר מנוגד לו ודועך בנחיתה
-    g.font = `${wt} ${size}px Heebo, Arial`; g.direction = dirOf(txt);
-    if (CFG.text.outline && e < 1) { g.globalAlpha = Math.max(0, 1 - e * 1.4); g.lineWidth = size * 0.2; g.strokeStyle = lumOf(fill) > 0.5 ? '#000000' : '#ffffff'; g.strokeText(txt, x, y); g.globalAlpha = 1; }
-    g.fillStyle = fill; g.fillText(txt, x, y);
-  };
-  const toHex = c => /^#/.test(c) ? c : '#ffffff';
-  if (G.song) { const sz = L(bigS, G.sSize || bigS * 0.6), cy = L(songCy, G.cyS), x = L(W / 2, G.rc);
-    lines.forEach((ln, i) => draw(ln, sz, 900, x, cy + (i - (n - 1) / 2) * sz * 1.08, toHex(T.fg))); }
-  if (G.artist) draw(G.artist, L(bigA, G.aSize || bigA * 0.6), 700, L(W / 2, G.rc), L(artCy, G.cyA), toHex(J.artistColor === 'accent' ? T.accent : T.fg));
-  g.restore();
-}
 function drawRequest(g, tt) {
   const c = CFG.request; if (!c.enabled || !reqImg) return; const R = reqRect(); if (!R) return;
-  const hasT = !!(CFG.title.animate && ($('song').value.trim() || $('artist').value.trim())), d = c.startAfterTitle && hasT ? titleTimes()[1] : 0;
+  const hasT = !!($('song').value.trim() || $('artist').value.trim()), d = c.startAfterTitle && hasT ? titleEnd() : 0;
   const end = c.showMode === 'always' ? Infinity : d + c.showSec; if (tt < d || tt > end) return;
   const a = Math.min(1, (tt - d) / Math.max(0.05, c.fadeSec), end === Infinity ? 1 : (end - tt) / Math.max(0.05, c.fadeSec));
   g.save(); g.globalAlpha = Math.max(0, a); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 24;
@@ -1178,17 +1215,17 @@ function drawRequest(g, tt) {
 }
 function focusBoxes(g) {                                               // כל האלמנטים החשובים, לבדיקת האזור הבטוח וההתנגשויות
   if (!LY) return null;
+  const el = LY.titleEl, f = titleFrom(), big = el && titleHold() ? { name: 'כותרת גדולה', x: f.x - el.big.w / 2, y: f.y - el.big.h / 2, w: el.big.w, h: el.big.h, transient: true } : null;
   if (!LY.focus) {                                                     // קלאסי: הכרטיס התחתון (כמו ב-v11), תיבת בקשה, כותרת גדולה
     const z = LY.z, out = [{ name: 'כרטיס תחתון (כמו ב-v11)', x: z.l, y: LY.cardTop, w: z.r - z.l, h: LY.cardBot - LY.cardTop }];
     const rq = CFG.request.enabled && reqRect(); if (rq) out.push({ name: 'תיבת בקשה', ...rq });
-    const J = CFG.title, G = LY.titleGeom; if (J.animate && G && (G.song || G.artist)) { const bb = titleBlock(g, false); if (bb) out.push({ name: 'כותרת גדולה', ...bigTitleRect(bb), transient: true }); }
+    if (big) out.push(big);
     return out;
   }
   const out = [{ name: 'טאב', ...LY.panel }];
   if (CFG.chip.enabled && S.showBlock) out.push({ name: 'תיבת תו', ...chipRect() });
-  const sm = titleBlock(g, true), big = sm && CFG.title.animate ? titleBlock(g, false) : null;
-  if (sm) out.push({ name: 'תיבת השיר', ...titleBoxRect(), long: sm.long });
-  if (big) out.push({ name: 'כותרת גדולה', ...bigTitleRect(big), transient: true });
+  if (el) out.push({ name: 'תיבת השיר', ...titleBoxRect() });
+  if (big) out.push(big);
   const rq = CFG.request.enabled && reqRect(); if (rq) out.push({ name: 'תיבת בקשה', ...rq });
   const tr = tuningRect(g); if (tr) out.push({ name: 'כיוון', x: tr.x, y: tr.y, w: tr.w, h: tr.h });
   return out;
@@ -1202,7 +1239,24 @@ function safeReport() {                                                // בוד
     if ((a.name === 'כיוון' && b.name === 'טאב') || (b.name === 'כיוון' && a.name === 'טאב')) return;   // תווית הכיוון יושבת בפינת הטאב בכוונה
     if (X(a, b)) overlap.push([a.name, b.name]);
   }));
-  return { boxes: bx, bad, overlap, long: bx.filter(b => b.long).map(b => b.name) };
+  return { boxes: bx, bad, overlap };
+}
+function drawPalm(g, tl, X, z, y0, st, C, k) {                        // פאלם מיוט: "P.M." מעל התו הראשון וקו מקווקו עד התו האחרון בקטע. מעל שורת שמות התווים, כך שלא נוגע במספרים ובסימוני הטכניקה
+  let top = y0, room = (S.showNames ? LY.nameY - 27 * k : LY.str0 - 34 * k) - y0;
+  if (room < 18 * k) { top = LY.nameY + 27 * k; room = LY.str0 - 22 * k - top; }     // מסך מפוצל: אין מקום מעל השמות, אז בין השמות למיתרים
+  const fs = Math.min(28 * k, room * 1.17), y = top + room / 2, xe = z.r - 10;
+  g.save(); g.font = `800 ${fs}px Heebo, Arial`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.direction = 'ltr'; g.fillStyle = g.strokeStyle = C.fg; g.lineWidth = 3 * k;
+  const w = g.measureText(STR.pm).width, cap = fs * 0.36, ci = curBeatIdx(st), cs = ci >= 0 ? tl.beats[ci].start : -1;
+  for (const r of tl.pm) {
+    const xa = X(r.t0) - 19 * k, xb = X(r.t1) + 19 * k; if (xb < z.l - 100 || xa > xe) continue;
+    g.globalAlpha = r.t1 < cs - 0.001 ? 0.35 : 1;                              // קטע שעבר: חלש כמו התווים שלו
+    g.fillText(STR.pm, xa, y + cap);
+    if (r.n > 1 && xb > xa + w + 14 * k) {
+      g.setLineDash([12 * k, 9 * k]); g.beginPath(); g.moveTo(xa + w + 8 * k, y); g.lineTo(xb, y); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(xb, y - cap); g.lineTo(xb, y + cap); g.stroke();
+    }
+  }
+  g.restore();
 }
 function drawTab(g, t) {
   const T = th(), tl = S.timeline, k = LY.k, F = !!LY.focus, P = LY.panel;
@@ -1280,6 +1334,7 @@ function drawTab(g, t) {
       }
       g.globalAlpha = 1;
     });
+    drawPalm(g, tl, X, z, y0, st, C, k);
   }
   if (!F) {
     const gl = g.createLinearGradient(z.l, 0, z.l + 110 * k, 0);
@@ -1369,7 +1424,8 @@ function drawCard(g, t) {
       fitFont(g, nms, 900, Math.min(80, h * 0.4), bw - 24); g.fillText(nms, x0 + bw / 2, cy);
     }
     const sn = i => (tl.tuningNames[i - 1] || '').toUpperCase(), mc = mx + mw / 2;
-    if (single) {
+    if (!chordVideo(tl)) drawSoloBox(g, tl, beat, { x: mx, y: y0, w: mw, h });          // סולו: מיני צוואר או טקסט חופשי
+    else if (single) {
       const small = `${STR.string} ${sn(n0.str)}`, big = `${STR.fret} ${n0.dead ? 'x' : n0.fret}`;
       g.direction = 'rtl';
       g.fillStyle = T.muted; fitFont(g, small, 700, Math.max(24, Math.min(32, h * 0.15)), mw - 30); g.fillText(small, mc, y0 + h * 0.3);
@@ -1379,34 +1435,50 @@ function drawCard(g, t) {
   } else {
     g.direction = 'rtl'; g.fillStyle = bw ? T.accentFg : T.muted; g.font = `900 ${Math.min(60, h * 0.3)}px Heebo, Arial`; g.fillText(STR.ready, bw ? x0 + bw / 2 : x0 + w / 2, y0 + h / 2);
   }
-  if (hasR) {                                                              // אמן קטן + שם שיר גדול
+  LY.titleEl = null;
+  if (hasR) {                                                              // אמן קטן + שם שיר גדול. הטקסט עצמו מצויר ב-drawTitleIn
     g.strokeStyle = T.line; g.lineWidth = 3; g.beginPath(); g.moveTo(rx, y0 + h * 0.18); g.lineTo(rx, y0 + h * 0.82); g.stroke();
-    const rc = (rx + x0 + w) / 2, rw = x0 + w - rx - 28;
-    const sMax = Math.max(44, Math.min(92, h * 0.4)), aMax = Math.max(32, Math.min(60, h * 0.22)) * CFG.title.artistScale;
-    let sLines = [song], sSize = sMax;                                      // שם שיר ארוך: שתי שורות גדולות במקום שורה אחת קטנה
-    if (song) {
-      g.font = `900 ${sMax}px Heebo, Arial`; const w1 = g.measureText(song).width, one = Math.min(sMax, sMax * rw / w1);
-      if (one < 60) for (let sz = Math.floor(sMax * 0.85); sz > one + 4; sz -= 4) { g.font = `900 ${sz}px Heebo, Arial`; const w2 = wrap(g, song, rw); if (w2.length <= 2) { sLines = w2; sSize = sz; break; } }
-    }
-    const cyS = y0 + h * (artist ? (sLines.length > 1 ? 0.37 : 0.36) : 0.5), cyA = y0 + h * (song ? (sLines.length > 1 ? 0.83 : 0.76) : 0.5);
-    const flying = CFG.title.animate && (t - tIn()) < titleTimes()[1];       // בזמן הטיסה הטקסט מצויר ע"י drawIntroClassic, ובנחיתה הוא מחליף אותו בדיוק
-    const G = LY.titleGeom = { rc, cyS, cyA, song, artist, sLines, sSize: sLines.length > 1 ? sSize : 0, aSize: 0, rw };
-    if (song) {
-      g.direction = dirOf(song); g.fillStyle = T.fg;
-      if (sLines.length > 1) { g.font = `900 ${sSize}px Heebo, Arial`; if (!flying) sLines.forEach((ln, i) => g.fillText(ln, rc, cyS + (i - 0.5) * sSize * 1.08)); }
-      else { G.sSize = fitFont(g, song, 900, sMax, rw); if (!flying) g.fillText(song, rc, cyS); }
-    }
-    if (artist) { g.direction = dirOf(artist); g.fillStyle = CFG.title.artistColor === 'accent' ? T.accent : T.fg; G.aSize = fitFont(g, artist, 700, aMax, rw); if (!flying) g.fillText(artist, rc, cyA); }
+    LY.titleEl = titleElement(g, { x: rx, y: y0, w: x0 + w - rx, h }, { pad: CFG.title.boxPad, sMax: Math.max(44, Math.min(92, h * 0.4)), aMax: Math.max(32, Math.min(60, h * 0.22)) * CFG.title.artistScale, fg: T.fg, fgA: CFG.title.artistColor === 'accent' ? T.accent : T.fg });
   }
   if (midLines) {
-    const ls = midLines.lines, n = ls.length, G = LY.titleGeom;
-    const ys = n === 2 ? (artist && song && G ? [G.cyS, G.cyA] : [y0 + h * 0.36, y0 + h * 0.74]) : ls.map((_, i) => y0 + h * (0.2 + i * 0.6 / (n - 1)));
-    let sz = Math.max(30, Math.min(44, h * 0.2)) * (n > 2 ? Math.min(1, 2.6 / n) : 1); const maxW = mw - 14;
+    const ls = midLines.lines, n = ls.length;
+    const ys = ls.map((_, i) => y0 + h * (n === 2 ? 0.27 + i * 0.46 : 0.17 + i * 0.66 / (n - 1)));     // מרווח נדיב בין השורות
+    let sz = Math.max(30, Math.min(44, h * 0.2)) * (n > 2 ? Math.min(1, 2.6 / n) : 1); const maxW = mw - 30;
     ls.forEach(l => { sz = Math.min(sz, fitFont(g, l, 800, sz, maxW, 20)); });
     g.globalAlpha = midLines.a; g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = T.fg; g.font = `800 ${sz}px Heebo, Arial`;
     ls.forEach((l, i) => g.fillText(l, midLines.mc, ys[i])); g.globalAlpha = 1;
   }
   g.restore(); shape(); g.lineWidth = 3; g.strokeStyle = T.line; g.stroke();
+  if (bw && beat) drawBoxLabel(g, chordVideo(tl) ? STR.lblChords : STR.lblNote, x0 + bw / 2, y0);
+}
+const chordVideo = tl => !!(tl && tl.hasChords && S.chordOn);              // סרטון אקורדים (אחרת: סולו)
+function drawBoxLabel(g, txt, cx, top) {                                   // תווית קטנה מעל התיבה האדומה, יושבת על הקצה העליון שלה ומתחת למספרי המיתר התחתון
+  const T = th(), fs = 30, hh = 42, y = Math.max(LY.str0 + LY.strSpan + 18 * LY.k, top - hh - 8);
+  g.save(); g.font = `800 ${fs}px Heebo, Arial`; g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(txt).width + 36;
+  rr(g, cx - w / 2, y, w, hh, hh / 2); g.fillStyle = T.panel; g.fill(); g.lineWidth = 3; g.strokeStyle = T.line; g.stroke();
+  g.fillStyle = T.fg; g.fillText(txt, cx, y + hh / 2 + 2); g.restore();
+}
+function drawSoloBox(g, tl, beat, R) {
+  const T = th(), txt = S.soloBox === 'text' ? S.soloText.trim() : '';
+  if (txt) {                                                               // טקסט חופשי, מוקטן כדי להיכנס במשבצת
+    const paras = txt.split(/\n+/).map(p => p.trim()).filter(Boolean), iw = R.w - 36, ih = R.h - 48, mk = s => { g.font = `800 ${s}px Heebo, Arial`; return paras.flatMap(p => wrap(g, p, iw)); };
+    let sz = 52, ls = mk(sz); while (sz > 12 && (ls.length * sz * 1.15 > ih || ls.some(l => g.measureText(l).width > iw))) { sz -= 2; ls = mk(sz); }
+    const B = inkBlock(g, ls.map((l, i) => ({ txt: l, wt: 800, size: sz, y: i * sz * 1.15 })));
+    g.save(); g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = T.fg;
+    B.rows.forEach(r => { g.font = `800 ${sz}px Heebo, Arial`; g.direction = dirOf(r.txt); g.fillText(r.txt, R.x + R.w / 2 + r.x, R.y + R.h / 2 + r.y); }); g.restore(); return;
+  }
+  const n = tl.stringCount, W5 = beat.win, N = W5.size, open = 30, nf = 28;   // open: מקום לנקודה של מיתר פתוח, משמאל לסריג הראשון
+  const gap = Math.min(34, (R.h - 44 - nf - 18) / (n - 1)), cell = Math.min(58, (R.w - 32 - open) / N), nw = cell * N, x0 = R.x + (R.w - nw - open) / 2 + open;
+  const nh = gap * (n - 1), y0 = R.y + (R.h - nh - 18 - nf * 0.75) / 2, yOf = s => y0 + (s - 1) * gap, xOf = f => f > 0 ? x0 + (f - W5.start + 0.5) * cell : x0 - open * 0.55, r = Math.min(gap * 0.46, cell * 0.44);
+  g.save(); g.strokeStyle = T.line; g.lineWidth = 3; g.lineCap = 'butt';
+  for (let i = 0; i <= N; i++) { const nut = i === 0 && W5.start === 1, x = x0 + i * cell; g.strokeStyle = nut ? T.fg : T.line; g.lineWidth = nut ? 8 : 3; g.beginPath(); g.moveTo(x, y0 - 1.5); g.lineTo(x, y0 + nh + 1.5); g.stroke(); }
+  g.strokeStyle = T.muted; for (let s = 1; s <= n; s++) { g.lineWidth = 1.5 + (s - 1) * 0.5; g.beginPath(); g.moveTo(x0, yOf(s)); g.lineTo(x0 + nw, yOf(s)); g.stroke(); }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.direction = 'ltr'; const on = new Set(beat.notes.map(b => b.fret));
+  for (let i = 0; i < N; i++) { const f = W5.start + i; g.font = `${on.has(f) ? 900 : 700} ${Math.min(nf, cell * 0.78)}px Heebo, Arial`; g.fillStyle = on.has(f) ? T.fg : T.muted; g.fillText(f, xOf(f), y0 + nh + 18 + nf * 0.75); }
+  for (const b of beat.notes) { const x = xOf(b.fret), y = yOf(b.str);     // נקודה אדומה על התו (תו מת: X אדום)
+    if (b.dead) { const d = r * 0.7; g.strokeStyle = T.accent; slash(g, x - d, y - d, x + d, y + d, 6); slash(g, x - d, y + d, x + d, y - d, 6); }
+    else { g.fillStyle = T.accent; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
+  g.restore();
 }
 /* ---------- חיתוך ועוצמה ---------- */
 const tIn = () => S.tIn || 0, tOut = () => (S.tOut != null ? S.tOut : (vid.duration || 0));
@@ -1909,10 +1981,16 @@ function syncToggles() {
   set('zonesBtn', S.social, '📱 סושיאל');
   document.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('on', +b.dataset.fps === S.fps));
   document.querySelectorAll('[data-mark]').forEach(b => b.classList.toggle('on', b.dataset.mark === S.markStyle));
+  $('holdOn').checked = S.titleHold; $('holdSec').value = S.titleHoldSec; $('holdWrap').hidden = !S.titleHold; $('holdLbl').textContent = `משך ההשהיה: ${(+S.titleHoldSec).toFixed(1)} שניות`;
+  document.querySelectorAll('[data-solo]').forEach(b => b.classList.toggle('on', b.dataset.solo === S.soloBox)); $('soloText').hidden = S.soloBox !== 'text'; if ($('soloText').value !== S.soloText) $('soloText').value = S.soloText;
   $('syncCard').classList.toggle('manual', S.manual); $('manualBtn').classList.toggle('on', S.manual);
   $('manualBtn').textContent = S.manual ? '🔓 עריכה ידנית פעילה · לחצו לנעילה' : '🔒 נעול · לחצו לעריכה ידנית';
   $('wlabel').textContent = S.manual ? 'גררו את הסמן לצליל הראשון' : 'הסנכרון נעול. הכפתורים והזיהוי האוטומטי פועלים';
 }
+$('holdOn').addEventListener('change', e => { S.titleHold = e.target.checked; save(); syncToggles(); render(); });
+$('holdSec').addEventListener('input', e => { S.titleHoldSec = Math.round(e.target.value * 10) / 10; save(); syncToggles(); render(); });
+document.querySelectorAll('[data-solo]').forEach(b => b.addEventListener('click', () => { S.soloBox = b.dataset.solo; save(); syncToggles(); render(); }));
+$('soloText').addEventListener('input', e => { S.soloText = e.target.value; save(); render(); });
 $('namesBtn').addEventListener('click', () => { S.showNames = !S.showNames; save(); syncToggles(); render(); });
 $('blockBtn').addEventListener('click', () => { S.showBlock = !S.showBlock; save(); syncToggles(); render(); });
 const mqWide = matchMedia('(min-width: 1180px)');
@@ -2002,7 +2080,7 @@ $('resetCrop').addEventListener('click', resetCrop);
 function updateUI() {
   $('exportBtn').disabled = !vid.src || S.exporting;
   $('frameBtn').disabled = !vid.src || S.exporting;
-  document.querySelectorAll('#controls button, #controls input, #controls select, #controls textarea, #vidTools button, #vidTools input, #sheet button, #fsBtn, #editCard button, #editCard input, #gfxCard button, #gfxCard input, #capCard button, #capCard input').forEach(el => el.disabled = S.exporting);
+  document.querySelectorAll('#controls button, #controls input, #controls select, #controls textarea, #vidTools button, #vidTools input, #sheet button, #sheet input, #sheet textarea, #fsBtn, #editCard button, #editCard input, #gfxCard button, #gfxCard input, #capCard button, #capCard input').forEach(el => el.disabled = S.exporting);
 }
 /* ================= מצב דיבור: אקורדים ופריטה ================= */
 const IND = '#4b49b3', INDL = '#ecebfb', INDF = '#c4c2e6', INK = '#111';
@@ -2548,12 +2626,12 @@ async function showFrame(rel) {
   const rp = safeReport(), el = $('frameSafe');
   if (!rp) el.textContent = 'בדיקת אזורי בטיחות זמינה בעיצוב החדש';
   else {
-    const w = [...new Set(rp.bad.map(b => `${b.box} נכנס לאזור של ${b.plat === 'ig' ? 'אינסטגרם' : 'טיקטוק'}`)), ...rp.overlap.map(o => `${o[0]} ו${o[1]} חופפים`), ...rp.long.map(n => `${n}: הטקסט ארוך ונחתך`)];
+    const w = [...new Set(rp.bad.map(b => `${b.box} נכנס לאזור של ${b.plat === 'ig' ? 'אינסטגרם' : 'טיקטוק'}`)), ...rp.overlap.map(o => `${o[0]} ו${o[1]} חופפים`)];
     el.textContent = w.length ? '⚠️ ' + w.join(' · ') : '✅ כל האלמנטים מחוץ לאזורים שהממשק מכסה (אינסטגרם וטיקטוק), בלי חפיפות';
   }
   fbusy = false; if (fpend != null) { const n = fpend; fpend = null; showFrame(n); }
 }
-const frameAt = k => k === 'open' ? 0 : k === 'after' ? titleTimes()[1] + 0.5 : (tOut() - tIn()) / 2;
+const frameAt = k => k === 'open' ? 0 : k === 'after' ? titleEnd() + 0.5 : (tOut() - tIn()) / 2;
 $('frameBtn').addEventListener('click', () => { frameM.classList.add('show'); showFrame(frameAt('open')); });
 $('frameClose').addEventListener('click', () => { frameM.classList.remove('show'); render(); });
 document.querySelectorAll('[data-ft]').forEach(b => b.addEventListener('click', () => showFrame(frameAt(b.dataset.ft))));
