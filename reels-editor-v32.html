@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v31</title>
+<title>עורך הרילס של דין · v32</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -546,7 +546,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v31';
+const VERSION = 'v32';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -702,18 +702,27 @@ function pmRuns(seq, sec) {                    // קטעי פאלם מיוט ר�
   for (const r of runs) { const l = out[out.length - 1]; if (l && r.a <= l.z) { l.z = Math.max(l.z, r.z); l.n = Math.max(l.n, r.n); } else out.push(r); }   // שני קולות יחד: סימון אחד
   return out.map(r => ({ t0: sec(r.a), t1: sec(r.z), n: r.z > r.a ? Math.max(2, r.n) : 1 }));
 }
-function neckWindows(beats) {                  // מיני צוואר: חלון של 5 סריגים לכל רצף תווים שנכנס בו. החלון מתחלף רק כשתו יוצא ממנו; מיתר פתוח לא מזיז אותו
-  let run = null; const runs = [];
-  for (const b of beats) {
-    const f = b.notes.filter(n => n.fret > 0).map(n => n.fret);
-    if (f.length) { const lo = Math.min(...f), hi = Math.max(...f);
-      if (run && run.lo == null) { run.lo = lo; run.hi = hi; }
-      else if (run && Math.max(run.hi, hi) - Math.min(run.lo, lo) <= 4) { run.lo = Math.min(run.lo, lo); run.hi = Math.max(run.hi, hi); }
-      else runs.push(run = { lo, hi }); }
-    else if (!run) runs.push(run = { lo: null, hi: null });
-    b.win = run;
-  }
-  for (const r of runs) { const span = r.lo == null ? 0 : r.hi - r.lo; r.size = Math.max(5, span + 1); r.start = r.lo == null || r.hi <= 5 ? 1 : Math.max(1, r.lo - Math.floor((r.size - 1 - span) / 2)); }
+function neckWindows(beats) {                  // מיני צוואר: לכל תו חלון של 5 סריגים, נבחר לפי כל הקטע (גם התווים הבאים): כמה שפחות מעברים, והמעבר במקום הכי טבעי
+  const info = beats.map(b => { const f = b.notes.filter(n => n.fret > 0).map(n => n.fret); return f.length ? { lo: Math.min(...f), hi: Math.max(...f) } : null; });
+  const M = Math.max(1, ...info.map(x => x ? x.hi : 1)), bent = b => b.notes.some(n => n.curve), slid = (a, b) => a.notes.some(n => n.link && n.link.kind === 'sl' && n.link.beat === b);
+  const fits = (x, s) => !x || (x.hi - x.lo > 4 ? s === x.lo : s <= x.lo && x.hi <= s + 4);
+  const place = (x, s) => !x || (s === 1 && x.hi <= 5) ? 0 : 0.01 * Math.pow(s + 2 - (x.lo + x.hi) / 2, 2) + (x.hi <= 5 ? 0.15 : 0);      // עדיפות קלה לתו באמצע החלון, ולצוואר מהסריג הראשון
+  const side = beats.map((b, i) => {                                         // בנד: הסריג הבא קובע את הצד. ממשיכים למטה: הבנד בצד ימין של החלון, ממשיכים למעלה: בצד שמאל
+    const x = info[i]; if (!x || !bent(b)) return null; for (let j = i + 1; j < Math.min(beats.length, i + 9); j++) { const y = info[j]; if (y && y.lo < x.lo) return s => 1.5 * Math.abs(s + 3 - x.hi); if (y && y.hi > x.hi) return s => 1.5 * Math.abs(s + 1 - x.lo); } return null; });
+  let cost = [], back = []; let last = null;                                  // last: התו האחרון עם סריג (מיתר פתוח לא משפיע)
+  beats.forEach((b, i) => {
+    const x = info[i], c = [], bk = []; let mv = 0;                           // mv: כמה לא נוח להחליף חלון בדיוק לפני התו הזה
+    if (i) { mv = 10; if (slid(beats[i - 1], b)) mv -= 4; if (bent(beats[i - 1])) mv += 3; if (x && last && x.lo === last.lo && x.hi === last.hi) mv += 3; }   // תוך כדי סלייד עדיף; אחרי בנד או כשהאצבע נשארת באותו סריג פחות
+    for (let s = 1; s <= M; s++) {
+      if (!fits(x, s)) { c[s] = Infinity; continue; }
+      let best = i ? cost[s] : 0, from = s;
+      if (i) for (let q = 1; q <= M; q++) if (q !== s && cost[q] < Infinity) { const v = cost[q] + mv + 0.3 * Math.abs(s - q) + (fits(last, s) ? 0 : 1); if (v < best) { best = v; from = q; } }
+      c[s] = best + place(x, s) + (side[i] ? side[i](s) : 0); bk[s] = from;
+    }
+    cost = c; back.push(bk); if (x) last = x;
+  });
+  let s = 1; for (let q = 1; q <= M; q++) if (cost[q] < cost[s]) s = q;
+  for (let i = beats.length - 1; i >= 0; i--) { const x = info[i], size = x && x.hi - x.lo > 4 ? x.hi - x.lo + 1 : 5, nx = beats[i + 1]; beats[i].win = nx && nx.win.start === s && nx.win.size === size ? nx.win : { start: s, size }; s = back[i][s]; }
 }
 function buildTimeline(score, trackIdx, useCapo = true) {
   const settings = new alphaTab.Settings();
@@ -775,7 +784,7 @@ function buildTimeline(score, trackIdx, useCapo = true) {
       if (to) { nt.link = { kind: hp ? 'hp' : 'sl', to, beat: beats[j] }; break; }
     }
   }));
-  neckWindows(beats);
+  neckWindows(beats);                                          // אחרי קישור הסליידים
   const tuningNames = staff.tuning.map((p, i) => { const nm = NATKEY[p % 12]; return i === 0 && nm === NATKEY[staff.tuning[n - 1] % 12] ? nm.toLowerCase() : nm; });
   const mb0 = score.masterBars[0];
   return {
@@ -1473,13 +1482,20 @@ function drawSoloBox(g, tl, beat, R, st, dim) {
   }
   const n = tl.stringCount, ez = p => p * p * (3 - 2 * p), cl = p => Math.max(0, Math.min(1, p));
   /* תנועת הנקודות, תלויה רק בזמן הסרטון: סלייד = הסריג משתנה בהחלקה ומגיע בדיוק כשהתו הבא מתחיל · בנד = המיתר נמתח לכיוון המיתרים העבים, כמו ביד (בציור: למטה). בשני המיתרים העבים להפך, כי אין לאן לדחוף */
-  let slide = null; const keep = f => Math.max(beat.win.start - 0.2, Math.min(beat.win.start + beat.win.size - 0.8, f));      // סלייד פנימה/החוצה לא יוצא מהצוואר
+  const nx = tl.beats[beat.i + 1]; let glide = null; const keep = (f, w = beat.win) => Math.max(w.start - 0.2, Math.min(w.start + w.size - 0.8, f)), inFrom = (q, w) => keep(q.fret + (q.slIn === 1 ? -2 : 2), w);      // סלייד פנימה/החוצה לא יוצא מהצוואר
+  const soft = (c, w) => { let v = 0; for (let i = 0; i < 8; i++) v += curveAt(c, st - w * i / 7); return v / 8; };     // בנד מהיר מאוד בקובץ (40ms) נראה כקפיצה: מרוכך על פני עשירית שנייה
   const dots = beat.notes.map(nt => { let f = nt.fret, a = 1; const len = Math.max(0.05, beat.end - beat.start);
-    if (nt.link && nt.link.kind === 'sl') { const t1 = nt.link.beat.start, e = ez(cl(1 - (t1 - st) / Math.min(0.3, (t1 - beat.start) * 0.6))); f += (nt.link.to.fret - nt.fret) * e; slide = { e, win: nt.link.beat.win }; }
+    if (nt.link && nt.link.kind === 'sl') { const t1 = nt.link.beat.start, e = ez(cl(1 - (t1 - st) / Math.min(0.3, (t1 - beat.start) * 0.6))); f += (nt.link.to.fret - nt.fret) * e; if (nt.link.beat === nx) glide = e; }
     else if (nt.slOut >= 3) { const e = ez(cl(1 - (beat.end - st) / Math.min(0.25, len * 0.5))), up = nt.slOut === 3 || nt.slOut === 6; f = keep(f + (up ? 2 : -2) * e); a = 1 - e; }   // סלייד החוצה: זז שני סריגים ונעלם
-    if (nt.slIn === 1 || nt.slIn === 2) { const e = 1 - ez(cl((st - beat.start) / Math.min(0.15, len * 0.4))); f = keep(f + (nt.slIn === 1 ? -2 : 2) * e); }   // סלייד פנימה: מגיע משני סריגים לידו
-    return { nt, f, a, v: nt.curve ? curveAt(nt.curve, st) : 0 }; });
-  const w0 = beat.win, w1 = slide && slide.win || w0, mix = (a, b) => a + (b - a) * (slide ? slide.e : 0), ws = mix(w0.start, w1.start), N = mix(w0.size, w1.size);   // סלייד לאזור אחר: החלון גולל יחד עם הנקודה
+    if (nt.slIn === 1 || nt.slIn === 2) { const e = 1 - ez(cl((st - beat.start) / Math.min(0.15, len * 0.4))); f += (inFrom(nt, beat.win) - f) * e; }   // סלייד פנימה: מגיע משני סריגים לידו
+    let v = nt.curve ? soft(nt.curve, Math.min(0.1, len * 0.35)) : 0;
+    if (nx) { const same = nx.notes.find(q => q.str === nt.str), left = nx.start - st, out = w => ez(cl(1 - left / Math.min(w, (nx.start - beat.start) * 0.6)));      // הכנה לתו הבא, כדי שלא תהיה קפיצה ביניהם
+      if (same && same.slIn && !nt.link && !(nt.slOut >= 3)) f += (inFrom(same, nx.win) - f) * out(0.12);                                             // הבא נכנס בסלייד על אותו מיתר: היד חוזרת לנקודת ההתחלה שלו
+      if (v && !(same && same.curve && same.curve[0][1] > 0)) v *= 1 - out(Math.min(0.08, len * 0.3)); }                                                                  // המיתר חוזר למקומו רגע לפני התו הבא
+    return { nt, f, a, v }; });
+  const w0 = beat.win, w1 = !dim && nx ? nx.win : w0; if (glide == null) glide = nx ? ez(cl(1 - (nx.start - st) / Math.min(0.18, (nx.start - beat.start) * 0.6))) : 0;
+  const mix = (a, b) => a + (b - a) * glide, ws = mix(w0.start, w1.start), N = mix(w0.size, w1.size);      // מעבר לאזור אחר: הצוואר גולל לפני התו הבא (בסלייד: יחד עם הנקודה)
+  if (glide > 0) dots.forEach(d => { if (d.nt.fret > 0) d.f = Math.max(ws, Math.min(ws + N - 1, d.f)); });      // בזמן הגלילה הנקודה לא יוצאת מהצוואר: היד עוברת עם החלון
   const open = 30, nf = 28;                                                  // open: מקום לנקודה של מיתר פתוח, משמאל לסריג הראשון
   const gap = Math.min(34, (R.h - 44 - nf - 18) / (n - 1)), cell = Math.min(58, (R.w - 32 - open) / N), nw = cell * N, x0 = R.x + (R.w - nw - open) / 2 + open;
   const nh = gap * (n - 1), y0 = R.y + (R.h - nh - 18 - nf * 0.75) / 2, yOf = s => y0 + (s - 1) * gap, xOf = f => f > 0 ? x0 + (f - ws + 0.5) * cell : x0 - open * 0.55, r = Math.min(gap * 0.46, cell * 0.44);
