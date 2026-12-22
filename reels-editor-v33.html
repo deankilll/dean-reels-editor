@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v32</title>
+<title>עורך הרילס של דין · v33</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -386,6 +386,9 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
             <div class="seg2"><button data-solo="neck">מיני צוואר</button><button data-solo="text">טקסט חופשי</button></div>
             <textarea id="soloText" rows="2" placeholder="הטקסט שיוצג במקום הצוואר (כל עוד ריק, מוצג הצוואר)" hidden></textarea>
           </div>
+          <div class="f">לפני התו הראשון
+            <label class="chk"><input type="checkbox" id="readyOn"> <span>"מוכנים?" בתיבה האדומה, אם יש מרווח של חצי שנייה לפחות</span></label>
+          </div>
           <div class="f">קצב פריימים בייצוא
             <div class="seg2"><button data-fps="30">30</button><button data-fps="60">60</button></div>
           </div>
@@ -546,7 +549,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v32';
+const VERSION = 'v33';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -577,13 +580,14 @@ const S = {
   exporting: false, tIn: 0, tOut: null, gainDb: 0,   // חיתוך (שניות במקור) ועוצמה (dB), לכל וידאו מחדש
   mode: 'tab',
   titleHold: true, titleHoldSec: 1, titleAnim: 'fly',      // כניסת הכותרת: השהיה למעלה (שניות), ושם האנימציה (id מתוך TITLE_ANIMS)
+  readyOn: true,                                             // "מוכנים?" בתיבה האדומה עד התו הראשון
   soloBox: 'neck', soloText: '',                             // סרטון סולו, המשבצת ליד התיבה האדומה: 'neck' = מיני צוואר · 'text' = טקסט חופשי
 };
 const MODES = {
   tab: { draw: (ctx, t) => { if (LY.focus) { drawPanelBg(ctx); drawTab(ctx, t); drawTuningFocus(ctx); drawChip(ctx, t); drawRequest(ctx, t - tIn()); drawTitleIn(ctx, t - tIn()); } else { drawTab(ctx, t); drawCard(ctx, t); drawRequest(ctx, t - tIn()); drawTitleIn(ctx, t - tIn()); } } },
   speech: null, // שלב 2: חיתוך שקטים לפי סף עוצמה + כתוביות עבריות (Whisper — רק אחרי אישור דין)
 };
-const PERSIST = ['theme', 'pps', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle', 'titleHold', 'titleHoldSec', 'titleAnim', 'soloBox', 'soloText'];
+const PERSIST = ['theme', 'pps', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle', 'titleHold', 'titleHoldSec', 'titleAnim', 'soloBox', 'soloText', 'readyOn'];
 function save() { try { const o = {}; PERSIST.forEach(k => o[k] = S[k]); o.v = 29; localStorage.setItem('deanReels', JSON.stringify(o)); } catch (e) {} }
 function load() { try { const o = JSON.parse(localStorage.getItem('deanReels') || '{}'); if (!(o.v >= 29)) delete o.titleAnim;   /* ב-v28 נשמר 'none' בלי שנבחר */ PERSIST.forEach(k => { if (o[k] != null) S[k] = o[k]; }); } catch (e) {} }
 
@@ -1405,6 +1409,9 @@ function drawChordName(g, name, cx, cy, size, maxW) {                  // שור
     if (sg.k === 'a') { drawAcc(g, sg.s, x, cy, sz); x += (sg.w + gap) * sc; } else { g.font = `900 ${sz}px Heebo, Arial`; g.fillText(sg.s, x, cy + (sg.f < 1 ? size * sc * 0.06 : 0)); x += sg.w * sc; } });
   g.restore();
 }
+const READY_GAP = 0.5;                          // שניות: מרווח קצר יותר בין תחילת הקליפ לתו הראשון לא מציג "מוכנים?"
+const readyGap = () => S.readyOn && S.offset - tIn() >= READY_GAP - 1e-6;
+function drawReady(g, cx, cy, maxW, h) { g.direction = 'rtl'; fitFont(g, STR.ready, 900, Math.min(60, h * 0.3), maxW); g.fillText(STR.ready, cx, cy); }
 function drawCard(g, t) {
   const T = th(), tl = S.timeline, z = LY.z;
   const x0 = z.l, w = z.r - z.l, y0 = LY.cardTop, h = LY.cardBot - LY.cardTop;
@@ -1424,9 +1431,11 @@ function drawCard(g, t) {
     g.globalAlpha = dim ? 0.45 : 1;
     const single = beat.notes.length === 1, n0 = beat.notes[0], cy = y0 + h * 0.62;
     g.fillStyle = T.accentFg;
-    if (bw) { g.save(); g.globalAlpha = 1; g.direction = 'rtl'; fitFont(g, chordVideo(tl) ? STR.lblChords : STR.lblNote, 900, Math.min(50, h * 0.18), bw - 40); g.fillText(chordVideo(tl) ? STR.lblChords : STR.lblNote, x0 + bw / 2, y0 + h * 0.2); g.restore(); }   // התווית: בראש התיבה האדומה
+    const ready = bw && dim && readyGap();
+    if (ready) { g.save(); g.globalAlpha = 1; drawReady(g, x0 + bw / 2, y0 + h / 2, bw - 28, h); g.restore(); }
+    else if (bw) { g.save(); g.globalAlpha = 1; g.direction = 'rtl'; fitFont(g, chordVideo(tl) ? STR.lblChords : STR.lblNote, 900, Math.min(50, h * 0.18), bw - 40); g.fillText(chordVideo(tl) ? STR.lblChords : STR.lblNote, x0 + bw / 2, y0 + h * 0.2); g.restore(); }   // התווית: בראש התיבה האדומה
     g.direction = 'ltr';
-    if (!bw) {} else if (chordOf(beat)) {                                                  // אקורד רשום בתיבה: מוצג במקום התו
+    if (!bw || ready) {} else if (chordOf(beat)) {                                                  // אקורד רשום בתיבה: מוצג במקום התו
       drawChordName(g, chordOf(beat), x0 + bw / 2, cy, Math.min(100, h * 0.5), bw - 28);
     } else if (single && n0.oct != null) {                                      // שם התו עם אוקטבה קטנה למטה (Db₃)
       const L = n0.name[0], acc = n0.name.slice(1), ns = Math.min(100, h * 0.5), os = ns * 0.5;
@@ -1453,7 +1462,7 @@ function drawCard(g, t) {
     } else midLines = { mc, a: dim ? 0.45 : 1, lines: beat.notes.slice().reverse().map(n => `${STR.string} \u2066${sn(n.str)}\u2069 ${STR.fret} \u2066${n.dead ? 'x' : n.fret}\u2069`) };   // כמה צלילים יחד: שורה לכל מיתר, מיושרת לשורות שם השיר והאמן
     g.globalAlpha = 1;
   } else {
-    g.direction = 'rtl'; g.fillStyle = bw ? T.accentFg : T.muted; g.font = `900 ${Math.min(60, h * 0.3)}px Heebo, Arial`; g.fillText(STR.ready, bw ? x0 + bw / 2 : x0 + w / 2, y0 + h / 2);
+    g.direction = 'rtl'; g.fillStyle = bw ? T.accentFg : T.muted; drawReady(g, bw ? x0 + bw / 2 : x0 + w / 2, y0 + h / 2, (bw || w) - 28, h);
   }
   LY.titleEl = null;
   if (hasR) {                                                              // אמן קטן + שם שיר גדול. הטקסט עצמו מצויר ב-drawTitleIn
@@ -2016,6 +2025,7 @@ function syncToggles() {
   set('zonesBtn', S.social, '📱 סושיאל');
   document.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('on', +b.dataset.fps === S.fps));
   document.querySelectorAll('[data-mark]').forEach(b => b.classList.toggle('on', b.dataset.mark === S.markStyle));
+  $('readyOn').checked = S.readyOn;
   $('holdOn').checked = S.titleHold; $('holdSec').value = S.titleHoldSec; $('holdWrap').hidden = $('animWrap').hidden = !S.titleHold; document.querySelectorAll('[data-anim]').forEach(b => b.classList.toggle('on', b.dataset.anim === titleAnim().id)); $('holdLbl').textContent = `משך ההשהיה: ${(+S.titleHoldSec).toFixed(1)} שניות`;
   document.querySelectorAll('[data-solo]').forEach(b => b.classList.toggle('on', b.dataset.solo === S.soloBox)); $('soloText').hidden = S.soloBox !== 'text'; if ($('soloText').value !== S.soloText) $('soloText').value = S.soloText;
   $('syncCard').classList.toggle('manual', S.manual); $('manualBtn').classList.toggle('on', S.manual);
@@ -2023,6 +2033,7 @@ function syncToggles() {
   $('wlabel').textContent = S.manual ? 'גררו את הסמן לצליל הראשון' : 'הסנכרון נעול. הכפתורים והזיהוי האוטומטי פועלים';
 }
 TITLE_ANIMS.forEach(a => { const b = document.createElement('button'); b.dataset.anim = a.id; b.textContent = a.name; b.addEventListener('click', () => { S.titleAnim = a.id; save(); syncToggles(); render(); }); $('animSeg').appendChild(b); });   // הבחירה נבנית מהרשימה
+$('readyOn').addEventListener('change', e => { S.readyOn = e.target.checked; save(); syncToggles(); render(); });
 $('holdOn').addEventListener('change', e => { S.titleHold = e.target.checked; save(); syncToggles(); render(); });
 $('holdSec').addEventListener('input', e => { S.titleHoldSec = Math.round(e.target.value * 10) / 10; save(); syncToggles(); render(); });
 document.querySelectorAll('[data-solo]').forEach(b => b.addEventListener('click', () => { S.soloBox = b.dataset.solo; save(); syncToggles(); render(); }));
