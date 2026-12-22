@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v29</title>
+<title>עורך הרילס של דין · v30</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -456,7 +456,7 @@ const REELS_CONFIG = {
   /* הידוק הפאנל השחור (קלאסי): הווידאו מקבל גובה, הטאב והכרטיס באותם גדלים. הקיצוץ מהרווח שבין הטאב לכרטיס ומהרווח הריק מתחת לכרטיס */
   tight: {
     enabled: true,
-    tabCardGap: 60,               // הרווח הרצוי בין שורת המיתר התחתונה לכרטיס. בתוכו יושבת התווית "אקורדים" / "תו"
+    tabCardGap: 24,               // הרווח הרצוי בין שורת המיתר התחתונה לכרטיס (קודם כ-63)
     pmSpace: 8,                   // תוספת מקום מתחת לקו האדום, כדי שסימון ה-P.M. לא ייצמד אליו
     bottomSpace: 240,             // הרווח הריק מתחת לכרטיס עד קצה המסך (ב-v26 היה 141). קטן יותר = הכרטיס נמוך יותר, קרוב לאזור הכיתוב של האפליקציות
   },
@@ -546,7 +546,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v29';
+const VERSION = 'v30';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -663,6 +663,11 @@ function bendInfo(nt) {      // נקודות הבנד ביחידות של רבע
   const v = p.map(q => q.value), max = Math.max(...v); if (!max) return null;
   return { max, pre: v[0] > 0, rel: v[v.length - 1] < max };
 }
+function bendCurve(nt, tick, sec) {                       // מהלך הבנד לאורך הזמן: [[שנייה, רבעי טון], …], כולל תווים קשורים (tie) שממשיכים אותו. null = אין בנד
+  const pts = []; for (let x = nt, i = 0; x && i < 16; x = x.tieDestination, i++) { const a = tick + x.beat.absolutePlaybackStart - nt.beat.absolutePlaybackStart; for (const q of x.bendPoints || []) pts.push([sec(a + x.beat.playbackDuration * q.offset / 60), q.value]); }
+  return pts.some(p => p[1] > 0) ? pts : null;
+}
+function curveAt(c, st) { if (st <= c[0][0]) return c[0][1]; for (let i = 1; i < c.length; i++) if (st < c[i][0]) { const [t0, v0] = c[i - 1], [t1, v1] = c[i]; return v0 + (v1 - v0) * (st - t0) / Math.max(1e-6, t1 - t0); } return c[c.length - 1][1]; }
 function capoLabel(tl) { return tl && tl.capo > 0 && S.capoOn ? `${STR.capoWord} ${tl.capo}` : ''; }
 function pillText() {                                   // התווית על הווידאו: כיוון · קאפו
   const tun = $('tuning').value.trim(), cp = capoLabel(S.timeline);
@@ -750,7 +755,7 @@ function buildTimeline(score, trackIdx, useCapo = true) {
         fret: nt.fret, dead: !!nt.isDead,
         name: nt.isDead ? '×' : noteName(nt.realValue - (useCapo ? 0 : capo), mb.keySignature),      // realValue של alphaTab כולל את הקאפו
         oct: nt.isDead ? null : Math.floor((nt.realValue - (useCapo ? 0 : capo)) / 12) - 1,
-        bend: bendInfo(nt), vib: nt.vibrato || beat.vibrato,
+        bend: bendInfo(nt), curve: bendCurve(nt, tick, tickToSec), vib: nt.vibrato || beat.vibrato,
         src: nt, slOut: nt.slideOutType, slIn: nt.slideInType,   // טכניקות: האמר/פול (קשת), סלייד (/)
       }));
       if (!notes.length) continue;
@@ -1408,8 +1413,10 @@ function drawCard(g, t) {
   g.textBaseline = 'middle'; g.textAlign = 'center';
   if (beat) {
     g.globalAlpha = dim ? 0.45 : 1;
-    const single = beat.notes.length === 1, n0 = beat.notes[0], cy = y0 + h / 2;
-    g.direction = 'ltr'; g.fillStyle = T.accentFg;
+    const single = beat.notes.length === 1, n0 = beat.notes[0], cy = y0 + h * 0.62;
+    g.fillStyle = T.accentFg;
+    if (bw) { g.save(); g.globalAlpha = 1; g.direction = 'rtl'; fitFont(g, chordVideo(tl) ? STR.lblChords : STR.lblNote, 900, Math.min(50, h * 0.18), bw - 40); g.fillText(chordVideo(tl) ? STR.lblChords : STR.lblNote, x0 + bw / 2, y0 + h * 0.2); g.restore(); }   // התווית: בראש התיבה האדומה
+    g.direction = 'ltr';
     if (!bw) {} else if (chordOf(beat)) {                                                  // אקורד רשום בתיבה: מוצג במקום התו
       drawChordName(g, chordOf(beat), x0 + bw / 2, cy, Math.min(100, h * 0.5), bw - 28);
     } else if (single && n0.oct != null) {                                      // שם התו עם אוקטבה קטנה למטה (Db₃)
@@ -1428,7 +1435,7 @@ function drawCard(g, t) {
       fitFont(g, nms, 900, Math.min(80, h * 0.4), bw - 24); g.fillText(nms, x0 + bw / 2, cy);
     }
     const sn = i => (tl.tuningNames[i - 1] || '').toUpperCase(), mc = mx + mw / 2;
-    if (!chordVideo(tl)) drawSoloBox(g, tl, beat, { x: mx, y: y0, w: mw, h });          // סולו: מיני צוואר או טקסט חופשי
+    if (!chordVideo(tl)) drawSoloBox(g, tl, beat, { x: mx, y: y0, w: mw, h }, scoreTime(t), dim);          // סולו: מיני צוואר או טקסט חופשי
     else if (single) {
       const small = `${STR.string} ${sn(n0.str)}`, big = `${STR.fret} ${n0.dead ? 'x' : n0.fret}`;
       g.direction = 'rtl';
@@ -1453,13 +1460,9 @@ function drawCard(g, t) {
     ls.forEach((l, i) => g.fillText(l, midLines.mc, ys[i])); g.globalAlpha = 1;
   }
   g.restore(); shape(); g.lineWidth = 3; g.strokeStyle = T.line; g.stroke();
-  if (bw && beat) drawBoxLabel(g, chordVideo(tl) ? STR.lblChords : STR.lblNote, x0 + bw / 2, y0);
 }
 const chordVideo = tl => !!(tl && tl.hasChords && S.chordOn);              // סרטון אקורדים (אחרת: סולו)
-function drawBoxLabel(g, txt, cx, top) {                                   // תווית קטנה מעל התיבה האדומה, ברווח שבין הטאב לכרטיס (לא נוגעת באף אחד מהם)
-  g.save(); g.font = '800 30px Heebo, Arial'; g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = th().fg; g.fillText(txt, cx, top - 12); g.restore();
-}
-function drawSoloBox(g, tl, beat, R) {
+function drawSoloBox(g, tl, beat, R, st, dim) {
   const T = th(), txt = S.soloBox === 'text' ? S.soloText.trim() : '';
   if (txt) {                                                               // טקסט חופשי, מוקטן כדי להיכנס במשבצת
     const paras = txt.split(/\n+/).map(p => p.trim()).filter(Boolean), iw = R.w - 36, ih = R.h - 48, mk = s => { g.font = `800 ${s}px Heebo, Arial`; return paras.flatMap(p => wrap(g, p, iw)); };
@@ -1468,16 +1471,26 @@ function drawSoloBox(g, tl, beat, R) {
     g.save(); g.globalAlpha = 1; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = T.fg;
     B.rows.forEach(r => { g.font = `800 ${sz}px Heebo, Arial`; g.direction = dirOf(r.txt); g.fillText(r.txt, R.x + R.w / 2 + r.x, R.y + R.h / 2 + r.y); }); g.restore(); return;
   }
-  const n = tl.stringCount, W5 = beat.win, N = W5.size, open = 30, nf = 28;   // open: מקום לנקודה של מיתר פתוח, משמאל לסריג הראשון
+  const n = tl.stringCount, ez = p => p * p * (3 - 2 * p), cl = p => Math.max(0, Math.min(1, p));
+  /* תנועת הנקודות, תלויה רק בזמן הסרטון: סלייד = הסריג משתנה בהחלקה ומגיע בדיוק כשהתו הבא מתחיל · בנד = המיתר נמתח למעלה */
+  let slide = null; const keep = f => Math.max(beat.win.start - 0.2, Math.min(beat.win.start + beat.win.size - 0.8, f));      // סלייד פנימה/החוצה לא יוצא מהצוואר
+  const dots = beat.notes.map(nt => { let f = nt.fret, a = 1; const len = Math.max(0.05, beat.end - beat.start);
+    if (nt.link && nt.link.kind === 'sl') { const t1 = nt.link.beat.start, e = ez(cl(1 - (t1 - st) / Math.min(0.3, (t1 - beat.start) * 0.6))); f += (nt.link.to.fret - nt.fret) * e; slide = { e, win: nt.link.beat.win }; }
+    else if (nt.slOut >= 3) { const e = ez(cl(1 - (beat.end - st) / Math.min(0.25, len * 0.5))), up = nt.slOut === 3 || nt.slOut === 6; f = keep(f + (up ? 2 : -2) * e); a = 1 - e; }   // סלייד החוצה: זז שני סריגים ונעלם
+    if (nt.slIn === 1 || nt.slIn === 2) { const e = 1 - ez(cl((st - beat.start) / Math.min(0.15, len * 0.4))); f = keep(f + (nt.slIn === 1 ? -2 : 2) * e); }   // סלייד פנימה: מגיע משני סריגים לידו
+    return { nt, f, a, v: nt.curve ? curveAt(nt.curve, st) : 0 }; });
+  const w0 = beat.win, w1 = slide && slide.win || w0, mix = (a, b) => a + (b - a) * (slide ? slide.e : 0), ws = mix(w0.start, w1.start), N = mix(w0.size, w1.size);   // סלייד לאזור אחר: החלון גולל יחד עם הנקודה
+  const open = 30, nf = 28;                                                  // open: מקום לנקודה של מיתר פתוח, משמאל לסריג הראשון
   const gap = Math.min(34, (R.h - 44 - nf - 18) / (n - 1)), cell = Math.min(58, (R.w - 32 - open) / N), nw = cell * N, x0 = R.x + (R.w - nw - open) / 2 + open;
-  const nh = gap * (n - 1), y0 = R.y + (R.h - nh - 18 - nf * 0.75) / 2, yOf = s => y0 + (s - 1) * gap, xOf = f => f > 0 ? x0 + (f - W5.start + 0.5) * cell : x0 - open * 0.55, r = Math.min(gap * 0.46, cell * 0.44);
-  g.save(); g.strokeStyle = T.line; g.lineWidth = 3; g.lineCap = 'butt';
-  for (let i = 0; i <= N; i++) { const nut = i === 0 && W5.start === 1, x = x0 + i * cell; g.strokeStyle = nut ? T.fg : T.line; g.lineWidth = nut ? 8 : 3; g.beginPath(); g.moveTo(x, y0 - 1.5); g.lineTo(x, y0 + nh + 1.5); g.stroke(); }
-  g.strokeStyle = T.muted; for (let s = 1; s <= n; s++) { g.lineWidth = 1.5 + (s - 1) * 0.5; g.beginPath(); g.moveTo(x0, yOf(s)); g.lineTo(x0 + nw, yOf(s)); g.stroke(); }
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.direction = 'ltr'; const on = new Set(beat.notes.map(b => b.fret));
-  for (let i = 0; i < N; i++) { const f = W5.start + i; g.font = `${on.has(f) ? 900 : 700} ${Math.min(nf, cell * 0.78)}px Heebo, Arial`; g.fillStyle = on.has(f) ? T.fg : T.muted; g.fillText(f, xOf(f), y0 + nh + 18 + nf * 0.75); }
-  for (const b of beat.notes) { const x = xOf(b.fret), y = yOf(b.str);     // נקודה אדומה על התו (תו מת: X אדום)
-    if (b.dead) { const d = r * 0.7; g.strokeStyle = T.accent; slash(g, x - d, y - d, x + d, y + d, 6); slash(g, x - d, y + d, x + d, y - d, 6); }
+  const nh = gap * (n - 1), y0 = R.y + (R.h - nh - 18 - nf * 0.75) / 2, yOf = s => y0 + (s - 1) * gap, xOf = f => f > 0 ? x0 + (f - ws + 0.5) * cell : x0 - open * 0.55, r = Math.min(gap * 0.46, cell * 0.44);
+  g.save(); g.globalAlpha = 1; g.lineCap = 'butt'; g.lineJoin = 'round';
+  for (let f = Math.ceil(ws - 1e-6); f <= ws + N + 1e-6; f++) { const nut = f === 1, x = x0 + (f - ws) * cell; g.strokeStyle = nut ? T.fg : T.line; g.lineWidth = nut ? 8 : 3; g.beginPath(); g.moveTo(x, y0 - 1.5); g.lineTo(x, y0 + nh + 1.5); g.stroke(); }
+  if (ws % 1) { g.strokeStyle = T.line; g.lineWidth = 3; for (const x of [x0, x0 + nw]) { g.beginPath(); g.moveTo(x, y0 - 1.5); g.lineTo(x, y0 + nh + 1.5); g.stroke(); } }   // מסגרת בזמן גלילה
+  for (let s = 1; s <= n; s++) { const b = dim ? null : dots.find(d => d.nt.str === s && d.v > 0.05), y = yOf(s); g.strokeStyle = b ? T.fg : T.muted; g.lineWidth = 1.5 + (s - 1) * 0.5 + (b ? 1.5 : 0); g.beginPath(); g.moveTo(x0, y); if (b) g.lineTo(xOf(b.f), y - (b.dy = Math.min(gap * Math.min(1.15, b.v * 0.22), y - R.y - r - 7))); g.lineTo(x0 + nw, y); g.stroke(); }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.direction = 'ltr'; const on = new Set(dim ? [] : dots.map(d => Math.round(d.f)));
+  for (let f = Math.ceil(ws - 0.3); f <= ws + N - 0.7; f++) { g.font = `${on.has(f) ? 900 : 700} ${Math.min(nf, cell * 0.78)}px Heebo, Arial`; g.fillStyle = on.has(f) ? T.fg : T.muted; g.fillText(f, xOf(f), y0 + nh + 18 + nf * 0.75); }
+  if (!dim) for (const d of dots) { const x = xOf(d.f), y = yOf(d.nt.str) - (d.dy || 0); g.globalAlpha = d.a;     // נקודה אדומה על התו (תו מת: X אדום). לפני התו הראשון הצוואר ריק
+    if (d.nt.dead) { const q = r * 0.7; g.strokeStyle = T.accent; slash(g, x - q, y - q, x + q, y + q, 6); slash(g, x - q, y + q, x + q, y - q, 6); }
     else { g.fillStyle = T.accent; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
   g.restore();
 }
