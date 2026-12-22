@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v37</title>
+<title>עורך הרילס של דין · v38</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -20,13 +20,60 @@
 }
 * { box-sizing:border-box; }
 html,body { margin:0; background:var(--bg); color:var(--fg); font-family:Heebo, Arial, sans-serif; }
-body { min-height:100vh; overflow-x:hidden; }
 button, input, textarea, select { font-family:inherit; font-size:16px; }
-header { text-align:center; padding:14px 12px 6px; position:relative; }
-h1 { margin:0; font-size:26px; font-weight:900; }
+html,body { height:100%; overflow:hidden; overscroll-behavior:none; }
+/* ===== מבנה: וידאו למעלה, שורת קטגוריות, ופאנל של הקטגוריה הפתוחה. הדף עצמו לא נגלל ===== */
+#app { position:fixed; top:0; left:0; right:0; height:var(--app, 100dvh); display:grid; grid-template-rows:auto minmax(0,1fr) auto auto auto; grid-template-columns:minmax(0,1fr); }
+header { display:flex; align-items:center; gap:8px; padding:6px 12px; }
+h1 { margin:0; font-size:18px; font-weight:900; white-space:nowrap; }
 h1 .dot { color:var(--accent); }
-.ver { position:absolute; inset-inline-start:12px; top:16px; background:var(--accent); color:var(--accent-fg);
-  font-weight:700; font-size:13px; padding:3px 10px; border-radius:999px; }
+.ver { background:var(--panel2); color:var(--muted); font-weight:700; font-size:12px; padding:2px 8px; border-radius:999px; }
+#exportBtn { margin-inline-start:auto; display:flex; align-items:center; gap:6px; padding:6px 16px; border-radius:999px; }
+#exportBtn svg { width:20px; height:20px; }
+#app svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#view { min-height:0; container-type:size; display:flex; align-items:center; justify-content:center; padding:0; }
+#cats { display:flex; overflow-x:auto; scrollbar-width:none; background:var(--panel); border-top:1px solid var(--line); overscroll-behavior-x:contain; }
+#cats::-webkit-scrollbar, #pager::-webkit-scrollbar { display:none; }
+.cat { position:relative; flex:0 0 68px; height:66px; border:0; background:none; color:var(--muted); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; font-size:13px; font-weight:700; cursor:pointer; padding:0; -webkit-tap-highlight-color:transparent; }
+.cat svg { width:26px; height:26px; color:var(--fg); }
+.cat.on { color:var(--accent-fg); } .cat.on svg { color:var(--accent-fg); }
+.cat.on::before { content:''; position:absolute; inset:4px 2px; background:var(--accent); border-radius:12px; z-index:0; }
+.cat > * { position:relative; }
+.cat.warn::after { content:''; position:absolute; top:7px; right:14px; width:11px; height:11px; border-radius:50%; background:#ffd84d; border:2px solid var(--panel); }
+#panels { height:0; overflow:hidden; background:var(--panel); display:flex; flex-direction:column; transition:height .22s ease; padding-bottom:env(safe-area-inset-bottom); }
+#app.open #panels { height:clamp(200px, 35dvh, 340px); }
+#panClose { flex:none; height:30px; border:0; background:none; color:var(--muted); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
+#panClose svg { width:22px; height:22px; }
+#pager { flex:1; min-height:0; display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; }
+.pan { flex:0 0 100%; min-width:0; height:100%; overflow-y:auto; overscroll-behavior-y:contain; scroll-snap-align:center; scroll-snap-stop:always; padding:2px 14px 18px; display:flex; flex-direction:column; gap:12px; }
+.pan > * { flex:none; }
+#pager input[type=range] { touch-action:pan-y; }
+@media (max-width: 899px) { #app:not(.open) .pan { visibility:hidden; } }
+#app.kb .player, #app.kb #cats, #app.kb header, #app.kb #panClose { display:none; }
+#app.kb { grid-template-rows:minmax(0,1fr) auto; } #app.open.kb #panels { height:min(200px, calc(var(--app) * .5)); padding-top:10px; }
+@media (min-width: 900px) {
+  #app { grid-template-rows:auto auto minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr) 460px; column-gap:0; }
+  header { grid-column:1 / -1; padding:10px 18px; border-bottom:1px solid var(--line); } h1 { font-size:22px; }
+  #view { grid-column:1; grid-row:2 / 4; margin:14px; } .player { grid-column:1; grid-row:4; justify-self:center; padding-bottom:14px !important; }
+  #cats { grid-column:2; grid-row:2; display:grid; grid-template-columns:repeat(5,1fr); border-top:0; border-inline-start:1px solid var(--line); padding:6px; }
+  #panels, #app.open #panels { grid-column:2; grid-row:3 / 5; height:auto; border-top:1px solid var(--line); border-inline-start:1px solid var(--line); }
+  .cat:hover { color:var(--fg); } .cat.on:hover { color:var(--accent-fg); }
+  #panClose { display:none; } .pan { padding:16px 18px 24px; }
+}
+@media (prefers-reduced-motion: reduce) { #panels { transition:none; } }
+/* חלון הפתיחה: טעינת וידאו וטאב */
+#start { position:fixed; inset:0; z-index:9; background:rgba(0,0,0,.72); display:none; align-items:center; justify-content:center; padding:14px; overflow-y:auto; }
+#start.show { display:flex; }
+#start .box { position:relative; margin:auto; width:min(440px,100%); background:var(--panel); border:2px solid var(--accent); border-radius:22px; padding:20px 16px 14px; display:flex; flex-direction:column; gap:14px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.5); }
+#start h2 { margin:0; font-size:24px; font-weight:900; }
+#startX { position:absolute; top:10px; left:10px; width:44px; height:44px; border-radius:50%; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-size:18px; cursor:pointer; padding:0; }
+#start .modes { margin:0; } #start .drops { grid-template-columns:1fr 1fr; }
+#start .drop { min-height:150px; min-width:0; } #start .drop .ic { font-size:40px; } #start .drop .nm { font-size:17px; }
+#startGo { min-height:52px; font-size:18px; }
+.by { color:var(--muted); font-size:12px; }
+#start .info:empty { display:none; }
+.pan input[type=number] { min-height:44px; font:inherit; font-size:16px; color:var(--fg); background:var(--bg); border:2px solid var(--line); border-radius:10px; padding:4px 10px; }
+.pan .row2 .btn { padding-inline:8px; }
 .modes { display:flex; justify-content:center; gap:8px; margin:10px 0 4px; }
 .mode { border:2px solid var(--accent); background:transparent; color:var(--fg); border-radius:999px;
   padding:8px 18px; min-height:44px; font-weight:700; cursor:pointer; }
@@ -34,26 +81,7 @@ h1 .dot { color:var(--accent); }
 .mode:disabled { opacity:.45; cursor:not-allowed; border-color:var(--line); }
 .mode small { font-weight:400; font-size:12px; }
 
-main { display:grid; grid-template-columns: minmax(0,1fr) 400px; gap:18px; padding:12px 18px 30px; max-width:1300px; margin:0 auto; }
-#controls { display:flex; flex-direction:column; gap:14px; min-width:0; }
-#vidTools { display:flex; flex-direction:column; gap:12px; width:min(400px,100%); min-width:0; }
-@media (min-width: 1180px) {
-  main { grid-template-columns: minmax(0,1fr) 400px 400px; max-width:1500px; }
-  #vidTools { position:sticky; top:10px; align-self:start; max-height:calc(100vh - 20px); overflow-y:auto; }
-}
-#previewCol { position:sticky; top:10px; align-self:start; display:flex; flex-direction:column; align-items:center; gap:10px; }
-@media (max-width: 900px) {
-  main { grid-template-columns: 1fr; padding:10px; }
-  #previewCol { position:static; order:-1; }
-}
-
-.card { background:var(--panel); border-radius:16px; overflow:hidden; border:1px solid var(--line); }
-.card > h2 { margin:0; background:var(--accent); color:var(--accent-fg); font-size:18px; font-weight:900;
-  text-align:center; padding:8px 12px; display:flex; align-items:center; justify-content:center; gap:8px; }
-.card .body { padding:14px; display:flex; flex-direction:column; gap:12px; }
-
 .drops { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-@media (max-width: 520px) { .drops { grid-template-columns:1fr; } }
 .drop { border:2px dashed var(--line); border-radius:14px; padding:16px 10px; text-align:center; cursor:pointer;
   min-height:96px; display:flex; flex-direction:column; justify-content:center; gap:4px; transition:.15s; }
 .drop:hover, .drop.over { border-color:var(--accent); background:var(--panel2); }
@@ -61,6 +89,7 @@ main { display:grid; grid-template-columns: minmax(0,1fr) 400px; gap:18px; paddi
 .drop .ic { font-size:28px; }
 .drop .nm { font-weight:700; }
 .drop .fn { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.drop .fn:has(.err) { white-space:normal; }
 .info { text-align:center; color:var(--muted); font-size:14px; min-height:1em; }
 .err { color:#ff5a5a; }
 
@@ -83,7 +112,7 @@ textarea { resize:vertical; min-height:84px; line-height:1.4; }
 .offset { text-align:center; font-size:22px; font-weight:900; direction:ltr; }
 .offset small { font-size:14px; color:var(--muted); font-weight:400; }
 
-.wave { width:100%; display:block; border-radius:10px; background:var(--bg); border:1px solid var(--line); touch-action:pan-y; cursor:default; opacity:.8; }
+.wave { width:100%; display:block; border-radius:10px; background:var(--bg); border:1px solid var(--line); touch-action:pan-x pan-y; cursor:default; opacity:.8; }
 #syncCard.manual .wave { touch-action:none; cursor:ew-resize; opacity:1; }
 #waveDetail { height:110px; }
 #waveAll { height:56px; }
@@ -99,17 +128,7 @@ input[type=range]::-webkit-slider-runnable-track { height:14px; border-radius:99
 input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:42px; height:42px; border-radius:50%; background:var(--accent); border:4px solid var(--bg); box-shadow:0 0 0 2px var(--accent); margin-top:-15px; }
 input[type=range]::-moz-range-track { height:14px; border-radius:999px; background:var(--panel2); border:1px solid var(--line); }
 input[type=range]::-moz-range-thumb { width:34px; height:34px; border-radius:50%; background:var(--accent); border:4px solid var(--bg); box-shadow:0 0 0 2px var(--accent); }
-#peek { position:fixed; left:8px; top:8px; width:150px; height:267px; border:2px solid var(--accent); border-radius:12px; overflow:hidden; display:none; z-index:30; pointer-events:none; box-shadow:0 6px 24px rgba(0,0,0,.5); background:#000; }
-#peek.bottom { top:auto; bottom:8px; }
-#peek canvas { width:100%; height:100%; display:block; }
-#settings { display:flex; flex-direction:column; gap:12px; }
-#gearBtn { position:absolute; left:12px; top:12px; width:42px; height:42px; border-radius:50%; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-size:22px; line-height:1; cursor:pointer; padding:0; }
-#gearBtn.on { border-color:var(--accent); color:var(--accent); }
-#sheet { position:fixed; left:0; right:0; bottom:0; max-height:55vh; overflow-y:auto; background:var(--panel); border-top:3px solid var(--accent); border-radius:18px 18px 0 0; z-index:40; padding:12px 14px 20px; box-shadow:0 -8px 30px rgba(0,0,0,.5); }
-#sheet[hidden] { display:none; }
-.sheet-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; font-size:18px; }
-#sheetClose, #fsClose { width:44px; height:44px; border-radius:50%; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-size:18px; cursor:pointer; padding:0; }
-@media (min-width: 900px) { #sheet { left:12px; right:auto; bottom:12px; width:380px; max-height:75vh; border:3px solid var(--accent); border-radius:18px; } }
+#fsClose { width:44px; height:44px; border-radius:50%; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-size:18px; cursor:pointer; padding:0; }
 #fsBtn { position:absolute; top:8px; right:8px; z-index:3; width:40px; height:40px; border-radius:50%; border:2px solid rgba(255,255,255,.65); background:rgba(0,0,0,.55); color:#fff; font-size:20px; line-height:1; cursor:pointer; padding:0; }
 #fs { position:fixed; inset:0; background:#000; z-index:60; display:none; align-items:center; justify-content:center; }
 #fs.on { display:flex; }
@@ -132,7 +151,7 @@ input[type=range]::-moz-range-thumb { width:34px; height:34px; border-radius:50%
 .tt-nav span { width:calc(var(--u)*7); height:calc(var(--u)*7); border-radius:calc(var(--u)*1.6); border:calc(var(--u)*.5) solid rgba(255,255,255,.7); }
 .tt-nav span.plus { width:calc(var(--u)*11); }
 
-#stage { position:relative; width:min(400px, 100%, calc((100vh - 240px) * 9 / 16)); aspect-ratio:9/16; border-radius:18px; overflow:hidden; border:2px solid var(--line); background:#000; }
+#stage { position:relative; width:min(100cqw, 100cqh * 9 / 16); aspect-ratio:9/16; border-radius:12px; overflow:hidden; background:#000; box-shadow:0 0 0 1px var(--line); }
 #cv { width:100%; height:100%; display:block; }
 .ends { display:flex; justify-content:space-between; direction:ltr; font-size:12px; color:var(--muted); margin-top:-2px; }
 .seg, .seg2, .seg3 { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
@@ -153,7 +172,7 @@ body.focus .classicOnly { display:none !important; }
 .chk[hidden], .f[hidden], textarea[hidden] { display:none; }
 .chk { display:flex; align-items:center; gap:8px; min-height:44px; font-size:15px; } .chk input { width:22px; height:22px; accent-color:var(--accent); }
 #cfgTxt { font-family:ui-monospace,Consolas,monospace; font-size:13px; min-height:200px; direction:ltr; }
-#gfxCard, #capCard { display:none; } body.speech #gfxCard, body.speech #capCard { display:block; }
+#gfxCard, #capCard { display:none; } body.speech #gfxCard, body.speech #capCard { display:flex; }
 #trimBar { width:100%; height:88px; display:block; touch-action:none; cursor:ew-resize; border-radius:10px; }
 .caprow { background:var(--panel2); border-radius:12px; padding:8px; display:flex; flex-direction:column; gap:6px; margin-bottom:8px; }
 .caprow .ct { font-weight:700; font-size:16px; }
@@ -162,7 +181,7 @@ body.focus .classicOnly { display:none !important; }
 #capCard details { border:1px solid var(--line); border-radius:12px; padding:8px 10px; }
 #capCard summary { cursor:pointer; font-weight:700; min-height:32px; display:flex; align-items:center; }
 #capCard details .f { margin-top:8px; }
-body.speech .tabonly, body.speech #syncCard, body.speech #dropGp, body.speech #scoreInfo, body.speech #trackWrap { display:none !important; }
+body.speech .tabonly, body.speech #dropGp, body.speech #scoreInfo { display:none !important; } body.speech #start .drops { grid-template-columns:1fr; }
 .sub { font-weight:800; margin-top:4px; }
 .crow { display:grid; grid-template-columns:64px 1fr 44px 44px 44px; gap:6px; margin-bottom:6px; align-items:center; }
 .crow input { min-width:0; } .btn.sm { min-height:44px; padding:0; }
@@ -185,10 +204,9 @@ body.speech .tabonly, body.speech #syncCard, body.speech #dropGp, body.speech #s
 #zonesBtn { width:100%; }
 
 
-.player { width:min(400px,100%); display:flex; gap:8px; align-items:center; direction:ltr; }
-.player .btn { width:48px; height:48px; border-radius:50%; padding:0; font-size:18px; flex:none; }
+.player { width:100%; max-width:560px; margin:0 auto; padding:4px 12px; display:flex; gap:8px; align-items:center; direction:ltr; }
+.player .btn { width:44px; height:44px; border-radius:50%; padding:0; font-size:18px; flex:none; }
 .player .tm { font-size:13px; color:var(--muted); min-width:84px; text-align:center; }
-#exportBtn { width:min(400px,100%); font-size:18px; min-height:54px; }
 
 #modal { position:fixed; inset:0; background:rgba(0,0,0,.7); display:none; align-items:center; justify-content:center; z-index:10; padding:16px; }
 #modal.show { display:flex; }
@@ -196,78 +214,35 @@ body.speech .tabonly, body.speech #syncCard, body.speech #dropGp, body.speech #s
 #modal h3 { margin:0; font-size:22px; }
 .bar { height:14px; background:var(--panel2); border-radius:999px; overflow:hidden; }
 .bar > div { height:100%; width:0; background:var(--accent); transition:width .2s; }
-footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 24px; }
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 </style>
 </head>
 <body data-theme="dark">
+<div id="app">
 <header>
-  <span class="ver" id="ver"></span>
-  <button id="gearBtn" aria-label="הגדרות">⚙</button>
-  <h1>עורך הרילס של דין<span class="dot">.</span></h1>
-  <div class="modes">
-    <button class="mode on" data-mode="tab">🎸 טאבים</button>
-    <button class="mode" data-mode="speech">🎙️ דיבור</button>
-  </div>
+  <h1>עורך הרילס של דין<span class="dot">.</span></h1><span class="ver" id="ver"></span>
+  <button class="btn primary" id="exportBtn" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>ייצוא</button>
 </header>
-
-<main>
-  <div id="controls">
-    <section class="card">
-      <h2>📁 קבצים</h2>
-      <div class="body">
-        <div class="drops">
-          <div class="drop" id="dropVideo" tabindex="0">
-            <div class="ic">🎬</div><div class="nm">וידאו אנכי</div><div class="fn" id="fnVideo">גררו או לחצו</div>
-          </div>
-          <div class="drop" id="dropGp" tabindex="0">
-            <div class="ic">🎼</div><div class="nm">Guitar Pro</div><div class="fn" id="fnGp">‎.gp · .gpx · .gp5</div>
-          </div>
-        </div>
-        <input type="file" id="inVideo" accept="video/*" hidden>
-        <input type="file" id="inImg" accept="image/*,.pdf,application/pdf" hidden>
-        <input type="file" id="inGp" accept=".gp,.gpx,.gp5,.gp4,.gp3" hidden>
-        <div class="info" id="scoreInfo"></div>
-        <label class="f" id="trackWrap" hidden>ערוץ<select id="track"></select></label>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>✏️ טקסטים</h2>
-      <div class="body">
-        <div class="row">
-          <label class="f">שם השיר<input type="text" id="song"></label>
-          <label class="f">אמן / להקה<input type="text" id="artist"></label>
-        </div>
-        <label class="f">כיוון גיטרה (מופיע על הווידאו, אפשר למחוק)<input type="text" id="tuning" placeholder="למשל: Drop D"></label>
-        <label class="chk" id="chordWrap" hidden><input type="checkbox" id="chordOn" checked> <span>בקובץ רשומים אקורדים: להציג את האקורד בתיבה האדומה במקום התו (לא מושפע מהקאפו)</span></label>
-        <label class="chk" id="capoWrap" hidden><input type="checkbox" id="capoOn" checked> <span id="capoTxt"></span></label>
-        <div class="f">תיבת בקשה: צילום מסך של התגובה או ההודעה (לא חובה)
-          <div class="row2"><button class="btn" id="reqBtn">🖼️ העלאת צילום מסך</button><button class="btn" id="reqClear" disabled>הסרה</button></div>
-          <div class="hint" id="reqInfo">בלי קובץ, התיבה לא מופיעה</div>
-        </div>
-        <input type="file" id="inReq" accept="image/*" hidden>
-        <label class="f">כותרת פתיחה (לא חובה)<input type="text" id="title" placeholder="למשל: הריף שכולם רוצים לנגן"></label>
-      </div>
-    </section>
-
-  </div>
-
-  <div id="previewCol">
-    <div id="stage"><canvas id="cv" width="1080" height="1920"></canvas><div id="vidPad"></div><button id="fsBtn" aria-label="מסך מלא">⛶</button><div id="zones"></div></div>
-    <div class="hint">גררו את הווידאו לשינוי מיקום · צבטו (או גלגלת) להגדלה והקטנה</div>
-    <div class="player">
-      <button class="btn" id="playBtn" aria-label="נגן">▶</button>
-      <input type="range" id="seek" min="0" max="1000" value="0">
-      <span class="tm" id="tm">0:00 / 0:00</span>
-    </div>
-    <button class="btn" id="frameBtn" disabled>🖼️ תצוגת פריים לפני רינדור</button>
-    <button class="btn primary" id="exportBtn" disabled>⬇ ייצוא MP4</button>
-  </div>
-  <div id="vidTools">
-    <section class="card" id="syncCard">
-      <h2>⏱️ סנכרון</h2>
-      <div class="body">
+<div id="view">
+  <div id="stage"><canvas id="cv" width="1080" height="1920"></canvas><div id="vidPad"></div><button id="fsBtn" aria-label="מסך מלא">⛶</button><div id="zones"></div></div>
+</div>
+<div class="player">
+  <button class="btn" id="playBtn" aria-label="נגן">▶</button>
+  <input type="range" id="seek" min="0" max="1000" value="0">
+  <span class="tm" id="tm">0:00 / 0:00</span>
+</div>
+<nav id="cats" aria-label="קטגוריות"></nav>
+<div id="panels">
+  <button id="panClose" aria-label="סגירת הקטגוריה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+  <div id="pager">
+  <section class="pan" data-cat="trim" data-name="חיתוך">
+        <canvas id="trimBar" aria-label="ציר חיתוך: גררו את הקצוות"></canvas>
+        <div class="hint">גררו את הקצוות פנימה כדי לקצר · הקשה על הציר מזיזה את הנגן</div>
+        <div class="info" id="trimInfo"></div>
+        <div class="row2"><button class="btn" id="inBtn">⇤ התחלה כאן</button><button class="btn" id="outBtn">סוף כאן ⇥</button></div>
+        <button class="btn" id="trimReset">↺ בלי חיתוך</button>
+  </section>
+  <section class="pan tabonly" id="syncCard" data-cat="sync" data-name="סנכרון">
         <div class="offset" id="offsetTxt">—</div>
         <button class="btn tg" id="manualBtn"></button>
         <div class="wlabel" id="wlabel"></div>
@@ -283,22 +258,22 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
           <button class="btn" id="autoBtn">✨ זיהוי אוטומטי</button>
           <button class="btn" id="hearBtn">▶ האזנה מהסמן</button>
         </div>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>🎛️ תצוגה והתאמות</h2>
-      <div class="body">
-        <button class="btn" id="resetCrop">↺ איפוס מיקום וגודל הווידאו</button>
-        <label class="f">מהירות גלילת הטאב<input type="range" id="pps" min="200" max="800" step="20" value="420"></label>
-        <label class="f">איזון מסך: וידאו ↔ טאב<input type="range" id="videoH" min="700" max="1250" step="10" value="1000"><span class="ends"><span>טאב גדול</span><span>וידאו גדול</span></span></label>
-        <button class="btn tg" id="zonesBtn"></button>
-      </div>
-    </section>
-
-    <section class="card" id="gfxCard">
-      <h2>🎸 אקורדים ופריטה</h2>
-      <div class="body">
+  </section>
+  <section class="pan" id="capCard" data-cat="caps" data-name="כתוביות">
+        <div class="info" id="capInfo">תמלול אוטומטי דורש חיבור לשרת (ראו למטה). אפשר גם להוסיף כתוביות ידנית.</div>
+        <button class="btn primary" id="capTranscribe">🎙️ תמלל אוטומטית (הקטע החתוך)</button>
+        <div class="row2"><button class="btn" id="capAdd">➕ הוסף כאן</button><button class="btn" id="capClear">🗑️ מחק הכול</button></div>
+        <button class="btn tg" id="capToggle"></button>
+        <label class="f">גודל כתוביות<input type="range" id="capSize" min="50" max="120" value="78"></label>
+        <div class="hint">אפשר לגרור את הכתוביות על הווידאו</div>
+        <div id="capList"></div>
+        <details id="capSrv"><summary>⚙️ חיבור לשרת התמלול</summary>
+          <label class="f">כתובת (URL) של נקודת הקצה<input type="text" id="capUrl" dir="ltr" placeholder="https://…modal.run" autocomplete="off" spellcheck="false"></label>
+          <label class="f">מפתח גישה (לא חובה)<input type="text" id="capTok" dir="ltr" autocomplete="off" spellcheck="false"></label>
+          <div class="hint">נשמר רק בדפדפן הזה. האודיו נשלח רק כשלוחצים "תמלל". הקובץ modal_whisper.py בריפו הוא הקוד לפריסה בחשבון Modal שלך.</div>
+        </details>
+  </section>
+  <section class="pan" id="gfxCard" data-cat="gfx" data-name="אקורדים">
         <div class="info" id="gfxInfo">לחצו "נתח" כדי לקבל הצעות לפי מה שנשמע</div>
         <button class="btn primary" id="gfxAnalyze">🔍 נתח אודיו והצע</button>
         <label class="f">קאפו (סריג)<input type="number" id="capo" min="0" max="12" value="0"></label>
@@ -325,86 +300,104 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
         <div class="row2"><button class="btn" id="stImg">🖼 תמונה במקום</button><button class="btn" id="stOff">הסר פריטה</button></div>
         <label class="f">גודל כרטיס פריטה<input type="range" id="stSize" min="500" max="1040" value="900"></label>
         <div class="hint">אפשר לגרור את הכרטיסים על הווידאו</div>
-      </div>
-    </section>
-
-    <section class="card" id="capCard">
-      <h2>💬 כתוביות</h2>
-      <div class="body">
-        <div class="info" id="capInfo">תמלול אוטומטי דורש חיבור לשרת (ראו למטה). אפשר גם להוסיף כתוביות ידנית.</div>
-        <button class="btn primary" id="capTranscribe">🎙️ תמלל אוטומטית (הקטע החתוך)</button>
-        <div class="row2"><button class="btn" id="capAdd">➕ הוסף כאן</button><button class="btn" id="capClear">🗑️ מחק הכול</button></div>
-        <button class="btn tg" id="capToggle"></button>
-        <label class="f">גודל כתוביות<input type="range" id="capSize" min="50" max="120" value="78"></label>
-        <div class="hint">אפשר לגרור את הכתוביות על הווידאו</div>
-        <div id="capList"></div>
-        <details id="capSrv"><summary>⚙️ חיבור לשרת התמלול</summary>
-          <label class="f">כתובת (URL) של נקודת הקצה<input type="text" id="capUrl" dir="ltr" placeholder="https://…modal.run" autocomplete="off" spellcheck="false"></label>
-          <label class="f">מפתח גישה (לא חובה)<input type="text" id="capTok" dir="ltr" autocomplete="off" spellcheck="false"></label>
-          <div class="hint">נשמר רק בדפדפן הזה. האודיו נשלח רק כשלוחצים "תמלל". הקובץ modal_whisper.py בריפו הוא הקוד לפריסה בחשבון Modal שלך.</div>
-        </details>
-      </div>
-    </section>
-
-    <section class="card" id="editCard">
-      <h2>✂️ חיתוך ועוצמה</h2>
-      <div class="body">
-        <canvas id="trimBar" aria-label="ציר חיתוך: גררו את הקצוות"></canvas>
-        <div class="hint">גררו את הקצוות פנימה כדי לקצר · הקשה על הציר מזיזה את הנגן</div>
-        <div class="info" id="trimInfo"></div>
-        <div class="row2"><button class="btn" id="inBtn">⇤ התחלה כאן</button><button class="btn" id="outBtn">סוף כאן ⇥</button></div>
-        <button class="btn" id="trimReset">↺ בלי חיתוך</button>
+  </section>
+  <section class="pan" data-cat="text" data-name="טקסט">
+        <div class="row2 tabonly">
+          <label class="f">שם השיר<input type="text" id="song"></label>
+          <label class="f">אמן / להקה<input type="text" id="artist"></label>
+        </div>
+        <div class="f tabonly">כניסת הכותרת
+            <label class="chk"><input type="checkbox" id="holdOn"> <span>השהיה: הכותרת גדולה על הווידאו לפני שהיא עוברת לתיבה</span></label>
+            <label class="f" id="holdWrap"><span id="holdLbl"></span><input type="range" id="holdSec" dir="ltr" min="0.1" max="3" step="0.1"></label>
+            <div class="f" id="animWrap">המעבר לתיבה<div class="seg2" id="animSeg"></div></div>
+        </div>
+        <label class="f">כותרת פתיחה (לא חובה)<input type="text" id="title" placeholder="למשל: הריף שכולם רוצים לנגן"></label>
+        <label class="f tabonly">כיוון גיטרה (מופיע על הווידאו, אפשר למחוק)<input type="text" id="tuning" placeholder="למשל: Drop D"></label>
+        <div class="f">תיבת בקשה: צילום מסך של התגובה או ההודעה (לא חובה)
+          <div class="row2"><button class="btn" id="reqBtn">🖼️ העלאת צילום מסך</button><button class="btn" id="reqClear" disabled>הסרה</button></div>
+          <div class="hint" id="reqInfo">בלי קובץ, התיבה לא מופיעה</div>
+        </div>
+        <input type="file" id="inReq" accept="image/*" hidden>
+  </section>
+  <section class="pan tabonly" data-cat="tabs" data-name="טאבים">
+        <label class="f">מהירות גלילת הטאב<input type="range" id="pps" min="200" max="800" step="20" value="420"></label>
+        <div class="f">סימון הצליל הנוכחי
+          <div class="seg3"><button data-mark="both">עמודה + קו</button><button data-mark="column">עמודה בלבד</button><button data-mark="line">קו בלבד</button></div>
+        </div>
+        <button class="btn tg" id="namesBtn"></button>
+        <label class="f" id="trackWrap" hidden>ערוץ<select id="track"></select></label>
+        <label class="chk" id="capoWrap" hidden><input type="checkbox" id="capoOn" checked> <span id="capoTxt"></span></label>
+        <div class="f">עיצוב טאבים
+          <div class="seg2"><button data-style="classic">קלאסי · v10/11</button><button data-style="split">מסך מפוצל (ניסיוני)</button></div>
+        </div>
+  </section>
+  <section class="pan tabonly" data-cat="box" data-name="תיבת התו">
+        <button class="btn tg" id="blockBtn"></button>
+        <label class="chk" id="chordWrap" hidden><input type="checkbox" id="chordOn" checked> <span>בקובץ רשומים אקורדים: להציג את האקורד בתיבה האדומה במקום התו (לא מושפע מהקאפו)</span></label>
+        <label class="chk"><input type="checkbox" id="readyOn"> <span>"מוכנים?" עד התו הראשון, אם יש מרווח של חצי שנייה לפחות</span></label>
+        <div class="f">סרטון סולו: מה מוצג ליד התיבה האדומה
+          <div class="seg2"><button data-solo="neck">מיני צוואר</button><button data-solo="text">טקסט חופשי</button></div>
+          <textarea id="soloText" rows="2" placeholder="הטקסט שיוצג במקום הצוואר (כל עוד ריק, מוצג הצוואר)" hidden></textarea>
+        </div>
+  </section>
+  <section class="pan" data-cat="screen" data-name="מסך">
+        <label class="f">איזון מסך: וידאו ↔ טאב<input type="range" id="videoH" min="700" max="1250" step="10" value="1000"><span class="ends"><span>טאב גדול</span><span>וידאו גדול</span></span></label>
+        <div class="hint">גררו את הווידאו לשינוי מיקום · צבטו (או גלגלת) להגדלה והקטנה</div>
+        <button class="btn" id="resetCrop">↺ איפוס מיקום וגודל הווידאו</button>
+        <button class="btn tg" id="zonesBtn"></button>
+        <div class="f">מצב סושיאל · איזו אפליקציה
+          <div class="seg"><button data-plat="ig">אינסטגרם</button><button data-plat="tt">טיקטוק</button><button data-plat="both">שניהם</button></div>
+        </div>
+  </section>
+  <section class="pan" data-cat="sound" data-name="עוצמה">
         <label class="f"><span id="gainLbl"></span><input type="range" id="gain" dir="ltr" min="-12" max="12" step="0.1" value="0"><span class="ends"><span>-12dB</span><span>0</span><span>+12dB</span></span></label>
         <button class="btn" id="normBtn">🎚️ נרמל ל-14- LUFS (רמת אינסטגרם וטיקטוק)</button>
         <div class="info" id="lufsInfo"></div>
         <div class="warnline" id="clipWarn" hidden></div>
-      </div>
-    </section>
-  </div>
-</main>
-<footer>נוצר על ידי דין קילשטיין</footer>
-
-<div id="sheet" hidden><div class="sheet-head"><b>⚙️ הגדרות</b><button id="sheetClose" aria-label="סגירה">✕</button></div>
-        <div id="settings">
-          <div class="themes">
-            <button class="sw dark" data-theme="dark">שחור·אדום</button>
-            <button class="sw light" data-theme="light">לבן·אדום</button>
-          </div>
-          <div class="tgs">
-            <button class="btn tg" id="namesBtn"></button>
-            <button class="btn tg" id="blockBtn"></button>
-          </div>
-          <div class="f">סימון הצליל הנוכחי בטאב
-            <div class="seg3"><button data-mark="both">עמודה + קו</button><button data-mark="column">עמודה בלבד</button><button data-mark="line">קו בלבד</button></div>
-          </div>
-          <div class="f">כותרת (שם השיר והאמן)
-            <label class="chk"><input type="checkbox" id="holdOn"> <span>השהיה: הכותרת גדולה על הווידאו לפני שהיא עוברת לתיבה</span></label>
-            <label class="f" id="holdWrap"><span id="holdLbl"></span><input type="range" id="holdSec" dir="ltr" min="0.1" max="3" step="0.1"></label>
-            <div class="f" id="animWrap">המעבר לתיבה<div class="seg2" id="animSeg"></div></div>
-          </div>
-          <div class="f">סרטון סולו: מה מוצג ליד התיבה האדומה
-            <div class="seg2"><button data-solo="neck">מיני צוואר</button><button data-solo="text">טקסט חופשי</button></div>
-            <textarea id="soloText" rows="2" placeholder="הטקסט שיוצג במקום הצוואר (כל עוד ריק, מוצג הצוואר)" hidden></textarea>
-          </div>
-          <div class="f">לפני התו הראשון
-            <label class="chk"><input type="checkbox" id="readyOn"> <span>"מוכנים?" בתיבה האדומה, אם יש מרווח של חצי שנייה לפחות</span></label>
-          </div>
-          <div class="f">קצב פריימים בייצוא
-            <div class="seg2"><button data-fps="30">30</button><button data-fps="60">60</button></div>
-          </div>
-          <div class="f">עיצוב טאבים
-            <div class="seg2"><button data-style="classic">קלאסי · v10/11</button><button data-style="split">מסך מפוצל (ניסיוני)</button></div>
-          </div>
-          <details id="cfgBox"><summary>🎛️ עיצוב מתקדם (גדלים, מיקומים, כותרת, תיבת תו, אזורי בטיחות)</summary>
+  </section>
+  <section class="pan" data-cat="color" data-name="צבעים">
+        <div class="themes">
+          <button class="sw dark" data-theme="dark">שחור·אדום</button>
+          <button class="sw light" data-theme="light">לבן·אדום</button>
+        </div>
+        <details id="cfgBox"><summary>🎛️ עיצוב מתקדם (גדלים, מיקומים, כותרת, תיבת תו, אזורי בטיחות)</summary>
             <textarea id="cfgTxt" dir="ltr" rows="12" spellcheck="false"></textarea>
             <div class="row2"><button class="btn" id="cfgApply">החל</button><button class="btn" id="cfgReset">↺ ברירות מחדל</button></div>
             <div class="hint" id="cfgMsg">שמות הערכים והסברים: בראש הסקריפט בקובץ (REELS_CONFIG) וב-SPEC.md</div>
           </details>
-          <div class="f">מצב סושיאל · איזו אפליקציה
-            <div class="seg"><button data-plat="ig">אינסטגרם</button><button data-plat="tt">טיקטוק</button><button data-plat="both">שניהם</button></div>
-          </div>
+  </section>
+  <section class="pan" data-cat="out" data-name="איכות">
+        <div class="f">קצב פריימים בייצוא
+          <div class="seg2"><button data-fps="30">30</button><button data-fps="60">60</button></div>
         </div>
+        <button class="btn" id="frameBtn" disabled>🖼️ תצוגת פריים לפני רינדור</button>
+  </section>
+  </div>
 </div>
+</div>
+<input type="file" id="inVideo" accept="video/*" hidden>
+<input type="file" id="inImg" accept="image/*,.pdf,application/pdf" hidden>
+<input type="file" id="inGp" accept=".gp,.gpx,.gp5,.gp4,.gp3" hidden>
+
+<div id="start"><div class="box" role="dialog" aria-labelledby="startT">
+  <button id="startX" aria-label="סגירה">✕</button>
+  <h2 id="startT">מה עורכים?</h2>
+  <div class="modes">
+    <button class="mode on" data-mode="tab">🎸 טאבים</button>
+    <button class="mode" data-mode="speech">🎙️ דיבור</button>
+  </div>
+  <div class="drops">
+    <div class="drop" id="dropVideo" tabindex="0" role="button">
+      <div class="ic">🎬</div><div class="nm">וידאו אנכי</div><div class="fn" id="fnVideo">לחצו לבחירה</div>
+    </div>
+    <div class="drop" id="dropGp" tabindex="0" role="button">
+      <div class="ic">🎼</div><div class="nm">טאב Guitar Pro</div><div class="fn" id="fnGp">‎.gp · .gpx · .gp5</div>
+    </div>
+  </div>
+  <div class="info" id="scoreInfo"></div>
+  <button class="btn primary" id="startGo" disabled></button>
+  <div class="by">נוצר על ידי דין קילשטיין</div>
+</div></div>
 <div id="frameM"><div class="box">
   <div class="fh"><b>🖼️ תצוגת פריים</b><button id="frameClose" aria-label="סגירה" style="width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--panel2);color:var(--fg);font-size:18px;cursor:pointer">✕</button></div>
   <canvas id="frameCv" width="1080" height="1920"></canvas>
@@ -423,7 +416,6 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
   </div>
   <button id="fsClose" aria-label="סגירה">✕</button>
 </div></div>
-<div id="peek"><canvas id="peekCv" width="270" height="480"></canvas></div>
 <div id="modal"><div class="box">
   <h3 id="mTitle">מייצא…</h3>
   <div class="bar"><div id="mBar"></div></div>
@@ -444,7 +436,7 @@ footer { text-align:center; color:var(--muted); font-size:13px; padding:10px 0 2
 
 /* ==========================================================================================
    קונפיגורציה של העיצוב (מצב טאבים). כל הערכים כאן; הלוגיקה למטה לא צריכה שינוי.
-   אפשר לשנות כאן, או באפליקציה: ⚙️ הגדרות ← "עיצוב מתקדם" (נשמר בדפדפן ודורס את ברירות המחדל).
+   אפשר לשנות כאן, או באפליקציה: צבעים ← "עיצוב מתקדם" (נשמר בדפדפן ודורס את ברירות המחדל).
    מידות בפיקסלים של פריים 1080×1920. שמות הצבעים: hex כמו '#CD232D', או null = לפי ערכת הצבע (שחור/לבן).
    ========================================================================================== */
 const REELS_CONFIG = {
@@ -549,7 +541,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v37';
+const VERSION = 'v38';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -804,7 +796,7 @@ function buildTimeline(score, trackIdx, useCapo = true) {
 
 /* ---------- קבצים ---------- */
 function setupDrop(el, input, handler) {
-  el.addEventListener('click', () => input.click());
+  el.addEventListener('click', () => { input.value = ''; input.click(); });      // איפוס: אפשר לבחור שוב את אותו קובץ
   el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') input.click(); });
   input.addEventListener('change', () => input.files[0] && handler(input.files[0]));
   ['dragenter', 'dragover'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.add('over'); }));
@@ -820,16 +812,17 @@ document.addEventListener('drop', e => { e.preventDefault(); [...(e.dataTransfer
 
 let vidTok = 0;
 async function onVideo(f) {
+  startTouched = true;
   vidTok++; document.querySelectorAll('.vwarn').forEach(e => e.remove());
   if (S.videoURL) URL.revokeObjectURL(S.videoURL);
   S.videoFile = f; S.videoURL = URL.createObjectURL(f); S.videoName = f.name.replace(/\.[^.]+$/, '');
   $('fnVideo').textContent = f.name; $('dropVideo').classList.add('ok');
   vid.src = S.videoURL;
-  vid.onerror = () => { $('fnVideo').innerHTML = `<span class="err">${STR.videoError}</span>`; };
+  vid.onerror = () => { $('fnVideo').innerHTML = `<span class="err">${STR.videoError}</span>`; startState(); };
   await new Promise(r => vid.addEventListener('loadeddata', r, { once: true }));
   S.offsetSet = false; S.autoOff = null; S.zoom = 1; S.px = 0; S.py = 0; S.tIn = 0; S.tOut = null; S.gainDb = 0; peakCache = null; S.caps = []; if (typeof renderCaps === 'function') renderCaps();
   document.querySelectorAll('.vwarn').forEach(e => e.remove());
-  const tok = ++vidTok; looksExported(f).then(x => { if (x && tok === vidTok) $('dropVideo').insertAdjacentHTML('beforeend', `<div class="vwarn">${STR.exportedWarn}</div>`); }).catch(() => {});
+  const tok = ++vidTok; looksExported(f).then(x => { if (x && tok === vidTok) $('dropVideo').insertAdjacentHTML('beforeend', `<div class="vwarn">${STR.exportedWarn}</div>`); startState(); }).catch(() => {});
   S.audioBusy = true; render(); updateUI(); syncEdit();
   try {
     const ac = () => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
@@ -896,6 +889,7 @@ async function extractAudioWav1(f) {                        // אודיו → WA
   return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
 }
 async function onGp(f) {
+  startTouched = true;
   try {
     S.score = loadScore(await f.arrayBuffer());
     const tracks = guitarTracks(S.score);
@@ -1692,7 +1686,7 @@ function render() {
   const g = ctx, t = vtime();
   g.fillStyle = th().bg; g.fillRect(0, 0, W, H);
   drawVideo(g); MODES[S.mode].draw(g, t); drawTitle(g, t - tIn());
-  drawPeek();
+  if (fsOn) fctx.drawImage(cv, 0, 0, 720, 1280);
 }
 
 /* ---------- נגן תצוגה מקדימה ---------- */
@@ -1711,7 +1705,7 @@ const kick = () => { if (!looping) { looping = true; requestAnimationFrame(loop)
 function resumeAudio() { if (audioGraph && audioGraph.ac.state !== 'running') audioGraph.ac.resume().catch(() => {}); vid.muted = false; if (vid.volume < 1) vid.volume = 1; }
 vid.addEventListener('play', () => { if (S.exporting) return; if (vid.currentTime < tIn() - 0.05 || vid.currentTime >= tOut() - 0.05) vid.currentTime = tIn(); if (S.gainDb) ensureGraph(); resumeAudio(); $('playBtn').textContent = '❚❚'; kick(); });
 vid.addEventListener('pause', () => { $('playBtn').textContent = '▶'; });
-vid.addEventListener('seeked', () => { if (!S.exporting) { if (seekWant != null) { const t = seekWant; seekWant = null; vid.currentTime = t; return; } if (scrubPlay === 'go') { scrubPlay = false; vid.play().catch(() => {}); } render(); drawWaves(); drawTrimBar(); $('tm').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`; } });
+vid.addEventListener('seeked', () => { if (!S.exporting) { if (seekWant != null) { const t = seekWant; seekWant = null; vid.currentTime = t; return; } if (scrubPlay === 'go') { scrubPlay = false; vid.play().catch(() => {}); } if (!$('seek').matches(':active')) $('seek').value = vid.duration ? vid.currentTime / vid.duration * 1000 : 0; render(); drawWaves(); drawTrimBar(); $('tm').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`; } });
 $('playBtn').addEventListener('click', () => { if (!vid.src || S.exporting) return; vid.paused ? vid.play() : vid.pause(); });
 $('seek').addEventListener('input', e => { if (!vid.duration || S.exporting) return; if (!vid.paused) { scrubPlay = true; vid.pause(); } seekSoft(e.target.value / 1000 * vid.duration); });
 $('seek').addEventListener('change', () => { if (!scrubPlay) return; if (vid.seeking) scrubPlay = 'go'; else { scrubPlay = false; vid.play().catch(() => {}); } });      // ממשיך לנגן רק אחרי שהקפיצה האחרונה הסתיימה
@@ -2074,12 +2068,6 @@ document.querySelectorAll('[data-solo]').forEach(b => b.addEventListener('click'
 $('soloText').addEventListener('input', e => { S.soloText = e.target.value; save(); render(); });
 $('namesBtn').addEventListener('click', () => { S.showNames = !S.showNames; save(); syncToggles(); render(); });
 $('blockBtn').addEventListener('click', () => { S.showBlock = !S.showBlock; save(); syncToggles(); render(); });
-const mqWide = matchMedia('(min-width: 1180px)');
-function placeTools() {                    // מסך רחב: עמודה שלישית ליד הווידאו. אחרת: מתחת לתצוגה המקדימה
-  const t = $('vidTools');
-  if (mqWide.matches) document.querySelector('main').appendChild(t); else $('previewCol').insertBefore(t, $('frameBtn'));
-}
-mqWide.addEventListener('change', placeTools); placeTools();
 $('zonesBtn').addEventListener('click', () => { S.social = !S.social; save(); drawZones(); });
 $('tuning').addEventListener('input', () => render());
 $('chordOn').addEventListener('change', e => { S.chordOn = e.target.checked; render(); });
@@ -2090,27 +2078,73 @@ $('capoOn').addEventListener('change', e => {
 });
 $('manualBtn').addEventListener('click', () => { S.manual = !S.manual; syncToggles(); drawWaves(); });
 
-/* ---------- תצוגה מקדימה צפה: רואים את הסרטון בזמן שמזיזים מחוון או מתג ---------- */
-const sheetEl = $('sheet'), sheetOpen = () => !sheetEl.hidden;
-const peekEl = $('peek'), pctx = $('peekCv').getContext('2d'); let peekOn = false, peekTimer = 0;
-function stageVisible() { if (sheetOpen() && innerWidth < 900) return false; const r = $('stage').getBoundingClientRect(); return (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height > 0.7; }
-function drawPeek() { if (peekOn) pctx.drawImage(cv, 0, 0, 270, 480); if (fsOn) fctx.drawImage(cv, 0, 0, 720, 1280); }
-function peekHide() { clearTimeout(peekTimer); peekOn = false; peekEl.style.display = 'none'; }
-function peekShow(anchor, ms) {
-  clearTimeout(peekTimer); if (stageVisible()) return;
-  peekEl.className = !sheetOpen() && anchor.getBoundingClientRect().top < 330 ? 'bottom' : '';      // לא מכסים את המחוון עצמו
-  peekEl.style.display = 'block'; peekOn = true; drawPeek(); setTimeout(drawPeek, 60);
-  if (ms) peekTimer = setTimeout(peekHide, ms);
+/* ---------- קטגוריות: שורת אייקונים, ופאנלים שמחליקים ביניהם. קטגוריה חדשה = section.pan ב-HTML + אייקון ב-CAT_ICONS ---------- */
+const CAT_ICONS = {
+  files: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/>',
+  trim: '<circle cx="6" cy="6" r="2.8"/><circle cx="6" cy="18" r="2.8"/><path d="M8.3 7.7 20 18M8.3 16.3 20 6"/>',
+  sync: '<path d="M3 12h2l2-6 3 13 3-16 3 12 2-3h3"/>',
+  text: '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>',
+  tabs: '<path d="M3 6h18M3 12h5M14 12h7M3 18h18"/><circle cx="11" cy="12" r="2.6" fill="currentColor"/>',
+  box: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M5.5 6H10v12H5.5A2.5 2.5 0 0 1 3 15.5v-7A2.5 2.5 0 0 1 5.500 6z" fill="currentColor"/><path d="M13.500 10.500h4.500M13.500 13.500h3"/>',
+  screen: '<rect x="6" y="2.500" width="12" height="19" rx="2.500"/><path d="M6 13h12"/>',
+  sound: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',
+  color: '<circle cx="12" cy="8.500" r="5"/><circle cx="8.300" cy="15" r="5"/><circle cx="15.700" cy="15" r="5"/>',
+  out: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7.5 5v14M16.500 5v14M3 9.700h4.500M3 14.300h4.500M16.500 9.700H21M16.500 14.300H21"/>',
+  caps: '<path d="M4 5h16a1.500 1.500 0 0 1 1.500 1.500v9A1.500 1.500 0 0 1 20 17h-8l-4.500 3.500V17H4a1.500 1.500 0 0 1-1.500-1.500v-9A1.500 1.500 0 0 1 4 5z"/><path d="M7 9.500h10M7 12.700h6"/>',
+  gfx: '<path d="M5 4h14M5 4v16M9.700 4v16M14.300 4v16M19 4v16M5 9.300h14M5 14.600h14M5 20h14"/><circle cx="9.700" cy="12" r="2" fill="currentColor"/>',
+};
+const app = $('app'), cats = $('cats'), pager = $('pager'), mqDesk = matchMedia('(min-width: 900px)');
+const pans = () => [...document.querySelectorAll('.pan')].filter(p => getComputedStyle(p).display !== 'none');
+let curCat = 'trim', catGo = 0;                                          // catGo: עד מתי להתעלם מאירועי גלילה (מעבר שיזמנו בלחיצה)
+function buildCats() {
+  const mk = (id, name) => { const b = document.createElement('button'); b.className = 'cat'; b.dataset.go = id; b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${CAT_ICONS[id]}</svg><span>${name}</span>`; return b; };
+  cats.replaceChildren(mk('files', 'קבצים'), ...pans().map(p => mk(p.dataset.cat, p.dataset.name)));
+  if (!pans().some(p => p.dataset.cat === curCat)) curCat = 'trim';
+  markCat(); if (isOpen()) goPan(false); startState();
 }
-['pps', 'videoH'].forEach(id => { const el = $(id); el.addEventListener('pointerdown', () => peekShow(el)); ['pointerup', 'pointercancel', 'change'].forEach(ev => el.addEventListener(ev, peekHide)); });
-document.querySelectorAll('#settings button, #zonesBtn, #resetCrop').forEach(b => b.addEventListener('click', () => { if (!sheetOpen()) peekShow(b, 2500); }));
+const isOpen = () => mqDesk.matches || app.classList.contains('open');
+function markCat() {
+  cats.querySelectorAll('.cat').forEach(b => { const on = isOpen() && b.dataset.go === curCat; b.classList.toggle('on', on); b.setAttribute('aria-expanded', on); });
+  const b = cats.querySelector(`[data-go="${curCat}"]`); if (!b || !isOpen()) return;
+  const r = b.getBoundingClientRect(), c = cats.getBoundingClientRect(); cats.scrollBy({ left: (r.left + r.right - c.left - c.right) / 2, behavior: 'smooth' });      // הקטגוריה הפתוחה תמיד באמצע השורה
+}
+function goPan(smooth) {
+  const p = pans().find(x => x.dataset.cat === curCat); if (!p) return;
+  catGo = performance.now() + (smooth ? 700 : 120);
+  pager.scrollTo({ left: pager.scrollLeft + p.getBoundingClientRect().left - pager.getBoundingClientRect().left, behavior: smooth ? 'smooth' : 'instant' });
+}
+function openCat(id) {
+  if (id === 'files') return openStart();
+  const was = isOpen(); if (was && id === curCat && !mqDesk.matches) return closeCat();
+  curCat = id; app.classList.add('open'); goPan(was); markCat(); drawWaves(); drawTrimBar();
+}
+function closeCat() { app.classList.remove('open'); if (document.activeElement) document.activeElement.blur(); markCat(); }
+cats.addEventListener('click', e => { const b = e.target.closest('.cat'); if (b) openCat(b.dataset.go); });
+$('panClose').addEventListener('click', closeCat);
+['pointerdown', 'wheel'].forEach(ev => pager.addEventListener(ev, () => { catGo = 0; }, { passive: true }));
+pager.addEventListener('scroll', () => {                                  // החלקה בין פאנלים: השורה למעלה עוקבת
+  if (performance.now() < catGo || !isOpen()) return;
+  const r = pager.getBoundingClientRect(), mid = r.left + r.width / 2, p = pans().find(x => { const q = x.getBoundingClientRect(); return q.left <= mid && q.right > mid; });
+  if (p && p.dataset.cat !== curCat) { curCat = p.dataset.cat; markCat(); }
+}, { passive: true });
+const relayout = () => { if (isOpen()) goPan(false); markCat(); drawWaves(); drawTrimBar(); };
+mqDesk.addEventListener('change', relayout); addEventListener('resize', () => { if (isOpen()) goPan(false); });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => {      // מקלדת בטלפון: הווידאו והשדה נשארים מעליה
+  const v = visualViewport, kb = !mqDesk.matches && v.scale < 1.01 && innerHeight - v.height > 140 && /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '');
+  app.classList.toggle('kb', kb); if (kb) { app.style.setProperty('--app', v.height + 'px'); scrollTo(0, 0); setTimeout(() => document.activeElement && document.activeElement.scrollIntoView({ block: 'nearest', inline: 'nearest' }), 60); } else app.style.removeProperty('--app');
+});
 
-function setSheet(on) {
-  sheetEl.hidden = !on; $('gearBtn').classList.toggle('on', on);
-  if (on) peekShow(sheetEl, 0); else peekHide();
+/* ---------- חלון הפתיחה: וידאו וטאב. נסגר לבד כששניהם מוכנים ---------- */
+const startEl = $('start'); let startTouched = false, startTimer = 0;
+function openStart() { startTouched = false; startEl.classList.add('show'); startState(); }
+function closeStart() { clearTimeout(startTimer); startEl.classList.remove('show'); }
+function startState() {
+  const bad = !!startEl.querySelector('.vwarn, .err'), hasV = !!vid.src && vid.readyState >= 1, hasT = S.mode === 'speech' || !!S.timeline, go = $('startGo');
+  go.disabled = !hasV; go.textContent = S.audioBusy ? 'קורא את הקול…' : !hasV ? 'בחרו סרטון כדי להתחיל' : hasT ? 'לעריכה' : 'להמשיך בלי טאב';
+  const f = cats.querySelector('[data-go="files"]'); if (f) f.classList.toggle('warn', bad);
+  clearTimeout(startTimer); if (startTouched && hasV && hasT && !S.audioBusy && !bad && startEl.classList.contains('show')) startTimer = setTimeout(closeStart, 500);
 }
-$('gearBtn').addEventListener('click', () => setSheet(!sheetOpen()));
-$('sheetClose').addEventListener('click', () => setSheet(false));
+$('startGo').addEventListener('click', closeStart); $('startX').addEventListener('click', closeStart);
 
 /* ---------- מסך מלא: הרילס כמו בטלפון. עם מצב סושיאל: סימוני טיקטוק ריקים בלבד ---------- */
 const fsEl = $('fs'), fctx = $('fsCv').getContext('2d'); let fsOn = false;
@@ -2161,7 +2195,8 @@ $('resetCrop').addEventListener('click', resetCrop);
 function updateUI() {
   $('exportBtn').disabled = !vid.src || S.exporting || S.audioBusy;      // לא מייצאים לפני שהקול מוכן
   $('frameBtn').disabled = !vid.src || S.exporting;
-  document.querySelectorAll('#controls button, #controls input, #controls select, #controls textarea, #vidTools button, #vidTools input, #sheet button, #sheet input, #sheet textarea, #fsBtn, #editCard button, #editCard input, #gfxCard button, #gfxCard input, #capCard button, #capCard input').forEach(el => el.disabled = S.exporting);
+  document.querySelectorAll('#pager button, #pager input, #pager select, #pager textarea, #fsBtn').forEach(el => { if (el.id !== 'frameBtn') el.disabled = S.exporting; });
+  startState();
 }
 /* ================= מצב דיבור: אקורדים ופריטה ================= */
 const IND = '#4b49b3', INDL = '#ecebfb', INDF = '#c4c2e6', INK = '#111';
@@ -2666,7 +2701,7 @@ $('stOff').addEventListener('click', () => { S.strum = null; renderStrum(); rend
 function setMode(m) {
   S.mode = m; document.body.classList.toggle('speech', m === 'speech');
   document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-  render(); renderChords(); renderStrum();
+  render(); renderChords(); renderStrum(); buildCats();
 }
 document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 let gdrag = null;
@@ -2733,9 +2768,8 @@ load();
 $('ver').textContent = VERSION;
 $('pps').value = S.pps; $('videoH').value = S.videoH; drawZones(); syncToggles();
 renderCaps(); syncStyle(); $('capo').value = S.capo; $('chSize').value = S.chordPos.w; $('stSize').value = S.strumPos.w;
-['song', 'artist', 'tuning'].forEach(id => $(id).closest('label').classList.add('tabonly'));
-$('pps').closest('label').classList.add('tabonly'); $('videoH').closest('label').classList.add('tabonly', 'classicOnly');
-applyTheme(); updateUI();
+$('videoH').closest('label').classList.add('tabonly', 'classicOnly');
+applyTheme(); buildCats(); openStart(); updateUI();
 document.fonts.ready.then(render);
 </script>
 </body>
