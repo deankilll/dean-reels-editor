@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v35</title>
+<title>עורך הרילס של דין · v36</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -549,7 +549,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v35';
+const VERSION = 'v36';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -838,12 +838,12 @@ async function onVideo(f) {
     catch (e0) {                                         // הדפדפן לא מפענח את קודק האודיו של הקובץ (למשל קובץ שנערך בכלי אחר): מחלצים ב-ffmpeg.wasm
       console.warn('native decode failed, ffmpeg fallback', e0);
       $('offsetTxt').innerHTML = `<small>${STR.audioFallback}</small>`;
-      buf = await ac().decodeAudioData(await extractAudioWav(f));
+      buf = wavBuffer(ac(), await extractAudioWav(f));
     }
     if (tok === vidTok && vid.duration - soundEnd(buf) > END_GAP) {          // הקול המפוענח נגמר לפני הווידאו: הדפדפן פענח רק חלק, או שהקול בקובץ באמת קצר. בודקים שוב ב-ffmpeg
       $('offsetTxt').innerHTML = `<small>${STR.audioShort}</small>`;
       let checked = true; try {
-        const b2 = await ac().decodeAudioData(await Promise.race([extractAudioWav(f), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 60000))]));
+        const b2 = wavBuffer(ac(), await Promise.race([extractAudioWav(f), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 60000))]));
         if (soundEnd(b2) > soundEnd(buf) + 0.05) buf = b2;
       } catch (e2) { checked = false; console.warn('audio recheck failed', e2); }
       const e = soundEnd(buf);
@@ -866,6 +866,21 @@ function soundEnd(b) {                                      // השנייה שב
   let e = 0;
   for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); let i = d.length - 1; while (i > e && Math.abs(d[i]) < 1e-5) i--; if (i > e) e = i; }
   return e / b.sampleRate;
+}
+function wavBuffer(ctx, ab) {                               // WAV (pcm_s16le) ישר ל-AudioBuffer, בלי decodeAudioData: שם הקול נחתך בספארי
+  const v = new DataView(ab), id = p => String.fromCharCode(v.getUint8(p), v.getUint8(p + 1), v.getUint8(p + 2), v.getUint8(p + 3)); let ch = 0, sr = 0, p = 12;
+  while (p + 8 <= ab.byteLength) {
+    const t = id(p), n = v.getUint32(p + 4, true); p += 8;
+    if (t === 'fmt ') { ch = v.getUint16(p + 2, true); sr = v.getUint32(p + 4, true); }
+    if (t === 'data') {
+      const d = new Int16Array(ab.slice(p, p + (Math.min(n, ab.byteLength - p) & ~1))), len = ch ? Math.floor(d.length / ch) : 0; if (!len) break;
+      const b = ctx.createBuffer(ch, len, sr);
+      for (let c = 0; c < ch; c++) { const o = b.getChannelData(c); for (let i = 0, j = c; i < len; i++, j += ch) o[i] = d[j] / 32768; }
+      return b;
+    }
+    p += n + (n & 1);
+  }
+  throw new Error('no audio (wav)');
 }
 let ffQueue = Promise.resolve();
 const extractAudioWav = f => (ffQueue = ffQueue.catch(() => {}).then(() => extractAudioWav1(f)));   // בתור: ffmpeg אחד, קבצים בשם קבוע
