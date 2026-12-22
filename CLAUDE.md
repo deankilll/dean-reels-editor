@@ -21,6 +21,12 @@
 - ffmpeg.wasm לא נטען כשהעמוד נפתח כ-file://. בודקים דרך http (שרת מקומי).
 - כשבודקים בלי גישה ל-jsdelivr: מגישים עותקים מ-npm בשרת מקומי ומגדירים `window.REELS_CDN` לפני טעינת העמוד.
 
+## Testing
+- Run the tests for what you changed, once. Run the full suite once at the end.
+- Don't benchmark, compare old and new, or re-run passing tests unless I ask.
+- Do what I asked. If you notice other work worth doing, list it at the end and leave it alone.
+- For a bug that's hard to reproduce, or a risky change like a migration, check as much as you need to.
+
 ## איך מוסיפים אנימציה לכותרת
 - מוסיפים פריט אחד לרשימה `TITLE_ANIMS` בקובץ האפליקציה. לא משנים שום קוד אחר.
 - פריט: `{ id, name, sec, state: (p, from, to) => ({ x, y, m }) }`. `p` מתקדם מ-0 ל-1 במשך `sec` שניות, אחרי ההשהיה. `from` = המקום של הכותרת בהשהיה, `to` = מרכז המלבן בתיבה.
