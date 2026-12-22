@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עורך הרילס של דין · v30</title>
+<title>עורך הרילס של דין · v31</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -546,7 +546,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v30';
+const VERSION = 'v31';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -1472,7 +1472,7 @@ function drawSoloBox(g, tl, beat, R, st, dim) {
     B.rows.forEach(r => { g.font = `800 ${sz}px Heebo, Arial`; g.direction = dirOf(r.txt); g.fillText(r.txt, R.x + R.w / 2 + r.x, R.y + R.h / 2 + r.y); }); g.restore(); return;
   }
   const n = tl.stringCount, ez = p => p * p * (3 - 2 * p), cl = p => Math.max(0, Math.min(1, p));
-  /* תנועת הנקודות, תלויה רק בזמן הסרטון: סלייד = הסריג משתנה בהחלקה ומגיע בדיוק כשהתו הבא מתחיל · בנד = המיתר נמתח למעלה */
+  /* תנועת הנקודות, תלויה רק בזמן הסרטון: סלייד = הסריג משתנה בהחלקה ומגיע בדיוק כשהתו הבא מתחיל · בנד = המיתר נמתח לכיוון המיתרים העבים, כמו ביד (בציור: למטה). בשני המיתרים העבים להפך, כי אין לאן לדחוף */
   let slide = null; const keep = f => Math.max(beat.win.start - 0.2, Math.min(beat.win.start + beat.win.size - 0.8, f));      // סלייד פנימה/החוצה לא יוצא מהצוואר
   const dots = beat.notes.map(nt => { let f = nt.fret, a = 1; const len = Math.max(0.05, beat.end - beat.start);
     if (nt.link && nt.link.kind === 'sl') { const t1 = nt.link.beat.start, e = ez(cl(1 - (t1 - st) / Math.min(0.3, (t1 - beat.start) * 0.6))); f += (nt.link.to.fret - nt.fret) * e; slide = { e, win: nt.link.beat.win }; }
@@ -1486,10 +1486,10 @@ function drawSoloBox(g, tl, beat, R, st, dim) {
   g.save(); g.globalAlpha = 1; g.lineCap = 'butt'; g.lineJoin = 'round';
   for (let f = Math.ceil(ws - 1e-6); f <= ws + N + 1e-6; f++) { const nut = f === 1, x = x0 + (f - ws) * cell; g.strokeStyle = nut ? T.fg : T.line; g.lineWidth = nut ? 8 : 3; g.beginPath(); g.moveTo(x, y0 - 1.5); g.lineTo(x, y0 + nh + 1.5); g.stroke(); }
   if (ws % 1) { g.strokeStyle = T.line; g.lineWidth = 3; for (const x of [x0, x0 + nw]) { g.beginPath(); g.moveTo(x, y0 - 1.5); g.lineTo(x, y0 + nh + 1.5); g.stroke(); } }   // מסגרת בזמן גלילה
-  for (let s = 1; s <= n; s++) { const b = dim ? null : dots.find(d => d.nt.str === s && d.v > 0.05), y = yOf(s); g.strokeStyle = b ? T.fg : T.muted; g.lineWidth = 1.5 + (s - 1) * 0.5 + (b ? 1.5 : 0); g.beginPath(); g.moveTo(x0, y); if (b) g.lineTo(xOf(b.f), y - (b.dy = Math.min(gap * Math.min(1.15, b.v * 0.22), y - R.y - r - 7))); g.lineTo(x0 + nw, y); g.stroke(); }
+  for (let s = 1; s <= n; s++) { const b = dim ? null : dots.find(d => d.nt.str === s && d.v > 0.05), y = yOf(s); g.strokeStyle = b ? T.fg : T.muted; g.lineWidth = 1.5 + (s - 1) * 0.5 + (b ? 1.5 : 0); g.beginPath(); g.moveTo(x0, y); if (b) g.lineTo(xOf(b.f), y + (b.dy = (s > n - 2 ? -1 : 1) * gap * Math.min(1.15, b.v * 0.22))); g.lineTo(x0 + nw, y); g.stroke(); }
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.direction = 'ltr'; const on = new Set(dim ? [] : dots.map(d => Math.round(d.f)));
   for (let f = Math.ceil(ws - 0.3); f <= ws + N - 0.7; f++) { g.font = `${on.has(f) ? 900 : 700} ${Math.min(nf, cell * 0.78)}px Heebo, Arial`; g.fillStyle = on.has(f) ? T.fg : T.muted; g.fillText(f, xOf(f), y0 + nh + 18 + nf * 0.75); }
-  if (!dim) for (const d of dots) { const x = xOf(d.f), y = yOf(d.nt.str) - (d.dy || 0); g.globalAlpha = d.a;     // נקודה אדומה על התו (תו מת: X אדום). לפני התו הראשון הצוואר ריק
+  if (!dim) for (const d of dots) { const x = xOf(d.f), y = yOf(d.nt.str) + (d.dy || 0); g.globalAlpha = d.a;     // נקודה אדומה על התו (תו מת: X אדום). לפני התו הראשון הצוואר ריק
     if (d.nt.dead) { const q = r * 0.7; g.strokeStyle = T.accent; slash(g, x - q, y - q, x + q, y + q, 6); slash(g, x - q, y + q, x + q, y - q, 6); }
     else { g.fillStyle = T.accent; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }
   g.restore();
