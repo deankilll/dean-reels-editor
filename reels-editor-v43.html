@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>עורך הרילס של דין · v42</title>
+<title>עורך הרילס של דין · v43</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -649,7 +649,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v42';
+const VERSION = 'v43';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -1657,9 +1657,9 @@ function drawSoloBox(g, tl, beat, R, st, dim) {
   const w0 = beat.win, w1 = !dim && nx ? nx.win : w0; if (glide == null) glide = nx ? ez(cl(1 - (nx.start - st) / Math.min(0.18, (nx.start - beat.start) * 0.6))) : 0;
   const mix = (a, b) => a + (b - a) * glide, ws = mix(w0.start, w1.start), N = mix(w0.size, w1.size);      // מעבר לאזור אחר: הצוואר גולל לפני התו הבא (בסלייד: יחד עם הנקודה)
   if (glide > 0) dots.forEach(d => { if (d.nt.fret > 0) d.f = Math.max(ws, Math.min(ws + N - 1, d.f)); });      // בזמן הגלילה הנקודה לא יוצאת מהצוואר: היד עוברת עם החלון
-  const open = 30, nf = 28;                                                  // open: מקום לנקודה של מיתר פתוח, משמאל לסריג הראשון
-  const gap = Math.min(34, (R.h - 44 - nf - 18) / (n - 1)), cell = Math.min(58, (R.w - 32 - open) / N), nw = cell * N, x0 = R.x + (R.w - nw - open) / 2 + open;
-  const nh = gap * (n - 1), y0 = R.y + (R.h - nh - 18 - nf * 0.75) / 2, yOf = s => y0 + (s - 1) * gap, xOf = f => f > 0 ? x0 + (f - ws + 0.5) * cell : x0 - open * 0.55, r = Math.min(gap * 0.46, cell * 0.44);
+  const pad = 22, nf = 28;                                                   // pad: שוליים שווים משני הצדדים, כדי שהצוואר יהיה ממורכז במשבצת. נקודה של מיתר פתוח יושבת על קו ההתחלה ונשארת בתוך השוליים
+  const gap = Math.min(34, (R.h - 44 - nf - 18) / (n - 1)), cell = Math.min(58, (R.w - pad * 2) / N), nw = cell * N, x0 = R.x + (R.w - nw) / 2;
+  const nh = gap * (n - 1), y0 = R.y + (R.h - nh - 18 - nf * 0.75) / 2, yOf = s => y0 + (s - 1) * gap, xOf = f => f > 0 ? x0 + (f - ws + 0.5) * cell : x0, r = Math.min(gap * 0.46, cell * 0.44);
   g.save(); g.globalAlpha = 1; g.lineCap = 'butt'; g.lineJoin = 'round';
   for (let f = Math.ceil(ws - 1e-6); f <= ws + N + 1e-6; f++) { const nut = f === 1, x = x0 + (f - ws) * cell; g.strokeStyle = nut ? T.fg : T.line; g.lineWidth = nut ? 8 : 3; g.beginPath(); g.moveTo(x, y0 - 1.5); g.lineTo(x, y0 + nh + 1.5); g.stroke(); }
   if (ws % 1) { g.strokeStyle = T.line; g.lineWidth = 3; for (const x of [x0, x0 + nw]) { g.beginPath(); g.moveTo(x, y0 - 1.5); g.lineTo(x, y0 + nh + 1.5); g.stroke(); } }   // מסגרת בזמן גלילה
