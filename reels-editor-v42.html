@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>עורך הרילס של דין · v41</title>
+<title>עורך הרילס של דין · v42</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -559,9 +559,9 @@ const REELS_CONFIG = {
   /* הידוק הפאנל השחור (קלאסי): הווידאו מקבל גובה, הטאב והכרטיס באותם גדלים. הקיצוץ מהרווח שבין הטאב לכרטיס ומהרווח הריק מתחת לכרטיס */
   tight: {
     enabled: true,
-    tabCardGap: 24,               // הרווח הרצוי בין שורת המיתר התחתונה לכרטיס (קודם כ-63)
+    tabCardGap: 52,               // הרווח הרצוי בין שורת המיתר התחתונה לכרטיס (עד v41 היה 24)
     pmSpace: 8,                   // תוספת מקום מתחת לקו האדום, כדי שסימון ה-P.M. לא ייצמד אליו
-    bottomSpace: 240,             // הרווח הריק מתחת לכרטיס עד קצה המסך (ב-v26 היה 141). קטן יותר = הכרטיס נמוך יותר, קרוב לאזור הכיתוב של האפליקציות
+    bottomSpace: 212,             // הרווח הריק מתחת לכרטיס עד קצה המסך (עד v41 היה 240). קטן יותר = הכרטיס נמוך יותר, קרוב לאזור הכיתוב של האפליקציות
   },
   /* פאנל הטאב */
   panel: {
@@ -649,7 +649,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v41';
+const VERSION = 'v42';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
