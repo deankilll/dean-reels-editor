@@ -2,7 +2,7 @@
   "name": "reels-editor-tests",
   "private": true,
   "description": "בדיקות דפדפן לעורך. התקנה: npm i. הרצה: node regress.js [מסנן]",
-  "scripts": { "test": "node regress.js" },
+  "scripts": { "test": "node regress.js && node save.js && node export.js" },
   "dependencies": {
     "@coderline/alphatab": "1.9.0",
     "@ffmpeg/core": "0.12.10",

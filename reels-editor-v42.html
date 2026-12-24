@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>עורך הרילס של דין · v41</title>
+<title>עורך הרילס של דין · v42</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -187,6 +187,7 @@ input[type=range]::-moz-range-thumb { width:34px; height:34px; border-radius:50%
 .seg4 button { min-height:44px; border-radius:10px; border:2px solid var(--line); background:var(--panel2); color:var(--fg); font-weight:700; cursor:pointer; padding:4px; font-size:13px; }
 .seg4 button.on { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); }
 body.focus .classicOnly { display:none !important; }
+#saveNote { position:fixed; top:64px; left:50%; transform:translateX(-50%); z-index:25; width:max-content; max-width:calc(100% - 24px); font-size:13px; line-height:1.4; color:#fff; background:#c2410c; border-radius:8px; padding:8px 12px; cursor:pointer; } #saveNote[hidden] { display:none; }
 #frameM { position:fixed; inset:0; background:rgba(0,0,0,.82); display:none; z-index:30; overflow:auto; padding:12px; }
 #frameM.show { display:flex; justify-content:center; align-items:flex-start; }
 #frameM .box { background:var(--panel); border:2px solid var(--accent); border-radius:18px; padding:14px; width:min(480px,100%); display:flex; flex-direction:column; gap:10px; }
@@ -465,6 +466,12 @@ body.speech .tabonly, body.speech #dropGp, body.speech #scoreInfo { display:none
   <button class="btn primary" id="startGo" disabled></button>
   <div class="by">נוצר על ידי דין קילשטיין</div>
 </div></div>
+<div id="resume" class="pop" hidden><div class="box" role="dialog" aria-labelledby="resumeT">
+  <div class="shT" id="resumeT">להמשיך מאיפה שעצרת?</div>
+  <div class="info" id="resumeInfo"></div>
+  <div class="row2"><button class="btn primary" id="resumeGo">המשך</button><button class="btn" id="resumeNew">התחל חדש</button></div>
+</div></div>
+<div id="saveNote" role="status" hidden></div>
 <div id="frameM"><div class="box">
   <div class="fh"><b>🖼️ תצוגת פריים</b><button id="frameClose" aria-label="סגירה" style="width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--panel2);color:var(--fg);font-size:18px;cursor:pointer">✕</button></div>
   <canvas id="frameCv" width="1080" height="1920"></canvas>
@@ -608,7 +615,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v41';
+const VERSION = 'v42';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -870,7 +877,7 @@ function setupDrop(el, input, handler) {
   ['dragleave', 'drop'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.remove('over'); }));
 }      // הקובץ עצמו נטען במאזין של כל המסמך (שני מאזינים = טעינה כפולה)
 function routeFile(f) {
-  if (S.exporting) return;                                   // באמצע ייצוא לא מחליפים קובץ
+  if (S.exporting || PR.loading) return; if (!$('resume').hidden) $('resumeNew').click();                                   // באמצע ייצוא לא מחליפים קובץ
   if (/\.(gp|gpx|gp[345])$/i.test(f.name)) onGp(f);
   else if (f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(f.name)) onVideo(f);
 }
@@ -886,16 +893,18 @@ function clearVideoState() {                                 // כל מה ששי
 }
 async function onVideo(f) {
   startTouched = true;
+  const back = PR.want && PR.want.name === f.name && PR.want.size === f.size ? snap() : null; PR.want = null;      // הסרטון שלא היה לו מקום בשמירה: העריכה שלו חוזרת
   const tok = ++vidTok; document.querySelectorAll('.vwarn').forEach(e => e.remove());
   if (S.videoURL) URL.revokeObjectURL(S.videoURL);
   S.videoFile = f; S.videoURL = URL.createObjectURL(f); S.videoName = f.name.replace(/\.[^.]+$/, '');
   $('fnVideo').textContent = f.name; $('dropVideo').classList.add('ok');
   clearVideoState(); S.audioBusy = true; vid.src = S.videoURL; updateUI();
+  let opened; const wait = new Promise(res => { opened = res; }); vid.addEventListener('loadeddata', opened, { once: true });
   vid.onerror = () => {                                      // הקובץ לא נפתח: בלי סרטון, ובלי שאריות מהקודם
-    if (tok !== vidTok) return; vidTok++; S.audioBusy = false; S.videoFile = null; S.videoName = ''; vid.removeAttribute('src'); vid.load();
+    opened(); if (tok !== vidTok) return; vidTok++; S.audioBusy = false; S.videoFile = null; S.videoName = ''; vid.removeAttribute('src'); vid.load();
     $('fnVideo').innerHTML = `<span class="err">${STR.videoError}</span>`; $('dropVideo').classList.remove('ok'); $('tm').textContent = '0:00 / 0:00'; $('seek').value = 0; render(); updateUI(); syncEdit(); histReset();
   };
-  await new Promise(r => vid.addEventListener('loadeddata', r, { once: true }));
+  await wait;
   if (tok !== vidTok) return;                                // בינתיים נבחר סרטון אחר
   looksExported(f).then(x => { if (x && tok === vidTok) $('dropVideo').insertAdjacentHTML('beforeend', `<div class="vwarn">${STR.exportedWarn}</div>`); startState(); }).catch(() => {});
   render(); updateUI(); syncEdit(); histReset();
@@ -926,7 +935,7 @@ async function onVideo(f) {
     S.audioBusy = false; S.audio = null; S.peaks = null; S.env = null;
     $('offsetTxt').innerHTML = `<small>${/no audio/.test(String(e && e.message)) ? STR.noAudio : STR.audioFail}</small>`;
   }
-  drawWaves(); updateUI(); syncEdit(); histReset();
+  drawWaves(); updateUI(); syncEdit(); if (back) applyState(back); histReset();
 }
 
 const END_GAP = 0.3;                                        // שניות: הפרש מותר בין סוף הקול לסוף הווידאו
@@ -979,13 +988,13 @@ async function onGp(f) {
     tracks.forEach(o => sel.add(new Option(o.t.name || ('Track ' + (o.i + 1)), o.i)));
     $('trackWrap').hidden = tracks.length < 2;
     S.trackIdx = tracks[0].i;
-    S.timeline = buildTimeline(S.score, S.trackIdx, S.capoOn);
+    S.timeline = buildTimeline(S.score, S.trackIdx, S.capoOn); S.gpFile = f;
     $('fnGp').textContent = f.name; $('dropGp').classList.add('ok');
     gpName('song', S.score.title); gpName('artist', S.score.artist);
     $('tuning').value = tuningLabel(S.timeline.tuning, S.timeline.tuningNames);
     showScoreInfo();
   } catch (e) {
-    console.error(e); S.score = null; S.timeline = null; $('dropGp').classList.remove('ok'); ['trackWrap', 'capoWrap', 'chordWrap'].forEach(id => { $(id).hidden = true; });
+    console.error(e); S.score = S.timeline = S.gpFile = null; $('dropGp').classList.remove('ok'); ['trackWrap', 'capoWrap', 'chordWrap'].forEach(id => { $(id).hidden = true; });
     $('fnGp').innerHTML = `<span class="err">${STR.gpError}</span>`;
     $('scoreInfo').textContent = '';
   }
@@ -2244,12 +2253,15 @@ const hkeys = () => [...PERSIST.filter(k => !HSKIP.includes(k)), 'zoom', 'px', '
 const snap = () => { const o = {}; hkeys().forEach(k => { o[k] = S[k] === undefined ? null : S[k]; }); return { j: JSON.stringify({ s: o, f: HFIELDS.map(id => $(id).value), c: diffCfg(CFG, REELS_CONFIG) }), req: reqImg, info: $('reqInfo').textContent }; };
 let hist = [], hat = -1, histTimer = 0, histDown = false;
 const histSync = () => { $('undoBtn').disabled = hat < 1 || S.exporting; $('redoBtn').disabled = hat >= hist.length - 1 || S.exporting; };
-function histReset() { clearTimeout(histTimer); hist = [snap()]; hat = 0; histSync(); }
+function histReset() { clearTimeout(histTimer); hist = [snap()]; hat = 0; histSync(); projMark(); }
 function histPush() { clearTimeout(histTimer); if (hat < 0 || S.exporting) return; const n = snap(), c = hist[hat]; if (n.j === c.j && n.req === c.req) return; hist = hist.slice(Math.max(0, hat - 98), hat + 1); hist.push(n); hat = hist.length - 1; histSync(); }
-function histMark() { clearTimeout(histTimer); histTimer = setTimeout(() => histDown ? histMark() : histPush(), 350); }
+function histMark() { clearTimeout(histTimer); histTimer = setTimeout(() => { if (histDown) return histMark(); histPush(); projMark(); }, 350); }
 function histGo(d) {
   if (S.exporting || hat < 0) return; histPush(); if (!hist[hat + d]) return; hat += d;
-  const h = hist[hat], o = JSON.parse(h.j), re = S.score && (o.s.trackIdx !== S.trackIdx || o.s.capoOn !== S.capoOn), off = o.s.offset, moved = off !== S.offset;
+  applyState(hist[hat]); clearTimeout(histTimer); histSync(); projMark();
+}
+function applyState(h) {                                                 // מחזיר תמונת מצב של snap(): ביטול, החזרה, והמשך של פרויקט שמור
+  const o = JSON.parse(h.j), re = S.score && (o.s.trackIdx !== S.trackIdx || o.s.capoOn !== S.capoOn), off = o.s.offset, moved = off !== S.offset;
   Object.assign(S, o.s); setCfgOverride(o.c); save(); applyTheme();
   if (re) { S.timeline = buildTimeline(S.score, S.trackIdx, S.capoOn); $('track').value = S.trackIdx; showScoreInfo(); }
   HFIELDS.forEach((id, i) => { $(id).value = o.f[i]; }); $('capoOn').checked = S.capoOn; $('chordOn').checked = S.chordOn;
@@ -2257,7 +2269,7 @@ function histGo(d) {
   reqImg = h.req; $('reqClear').disabled = !reqImg; $('reqInfo').textContent = h.info; syncDesign();
   if (moved) { setOffset(off); detailCenter = S.offset; }
   if (S.strum) kindSel = S.strum.kind;
-  renderCaps(); renderChords(); renderStrum(); syncEdit(); drawWaves(); render(); clearTimeout(histTimer); histSync();
+  renderCaps(); renderChords(); renderStrum(); syncEdit(); drawWaves(); render();
 }
 $('undoBtn').addEventListener('click', () => histGo(-1)); $('redoBtn').addEventListener('click', () => histGo(1));
 addEventListener('pointerdown', () => { histDown = true; }, true); ['pointerup', 'pointercancel'].forEach(ev => addEventListener(ev, () => { histDown = false; histMark(); }, true));
@@ -2269,6 +2281,75 @@ document.addEventListener('keydown', e => {                               // ל�
 /* בלי הגדלת הדף בצביטה: באייפון ההגדרה בראש הדף לא מספיקה */
 ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+
+/* ---------- שמירה אוטומטית: הפרויקט האחרון ב-IndexedDB של הדפדפן ----------
+   meta = כל העריכה (snap) + אילו קבצים שייכים אליה. כל קובץ (סרטון, Guitar Pro, צילום, תמונות) נשמר פעם אחת לפי מזהה, ונמחק כשהפרויקט כבר לא משתמש בו. */
+const PR = { db: null, live: null, timer: 0, last: '', busy: false, hold: true, loading: false, want: null, full: null, told: false };      // hold: לא שומרים (לפני הבחירה בפתיחה ובזמן טעינה) · want: סרטון שלא נשמר ומחכים שיבחרו שוב · full: מזהה הסרטון שלא נכנס
+const fileIds = new WeakMap(), fileId = f => { if (!fileIds.has(f)) fileIds.set(f, Date.now().toString(36) + Math.random().toString(36).slice(2, 8)); return fileIds.get(f); };
+const projOpen = () => PR.db || (PR.db = new Promise((ok, no) => {
+  const q = indexedDB.open('deanReelsProject', 1); q.onupgradeneeded = () => q.result.createObjectStore('p'); q.onerror = () => no(q.error); q.onsuccess = () => { q.result.onclose = q.result.onversionchange = () => { q.result.close(); PR.db = PR.live = null; }; ok(PR.live = q.result); };
+}).catch(e => { PR.db = null; throw e; }));
+async function projTx(mode, fn) {                                        // פעולה אחת שלמה: או שהכול נכתב או כלום
+  const db = await projOpen(); return new Promise((ok, no) => { const tx = db.transaction('p', mode), out = {}; tx.oncomplete = () => ok(out.v); tx.onabort = tx.onerror = () => no(tx.error || new Error('aborted')); fn(tx.objectStore('p'), out); });
+}
+const projHas = () => !!(S.videoFile || S.gpFile || PR.want);
+function projMark() { if (PR.hold || !projHas()) return; clearTimeout(PR.timer); PR.timer = setTimeout(projSave, 400); }
+function projNote(t) { const n = $('saveNote'); n.textContent = t; n.hidden = false; clearTimeout(n.t); n.t = setTimeout(() => { n.hidden = true; }, 12000); }
+$('saveNote').addEventListener('click', () => { $('saveNote').hidden = true; });
+function projMeta() {                                                    // מה לשמור עכשיו: העריכה, ואילו קבצים שייכים אליה
+  const sn = snap(), used = [S.strum, ...Object.values(S.shapes)].map(x => x && x.img).filter(id => id && S.imgs[id]), ref = f => f ? { id: fileId(f), name: f.name, type: f.type, size: f.size } : null;
+  const src = { gp: S.gpFile, req: reqImg && reqImg.file }, files = { video: S.videoFile ? ref(S.videoFile) : PR.want, gp: ref(src.gp), req: ref(src.req), imgs: {} }, put = [];
+  for (const k in src) if (src[k]) put.push([files[k].id, () => src[k]]);
+  used.forEach(id => { const c = S.imgs[id]; files.imgs[id] = fileId(c); put.push([fileId(c), () => new Promise(r => c.toBlob(r))]); });
+  const meta = { v: 1, j: sn.j, info: sn.info, mode: S.mode, kind: kindSel, capoSet: !!S.capoSet, t: vid.currentTime || 0, files };
+  return { meta, j: JSON.stringify(meta), put, video: S.videoFile, vidId: files.video && files.video.id };
+}
+async function projSave() {
+  clearTimeout(PR.timer); if (PR.hold || !projHas()) return;
+  if (PR.busy || S.audioBusy || S.exporting) { PR.timer = setTimeout(projSave, 1000); return; }
+  PR.busy = true;
+  try {
+    const { meta, j, put, video, vidId } = projMeta(), keep = new Set(['meta', vidId, ...put.map(x => x[0])]);
+    if (j !== PR.last) {
+      const have = new Set(await projTx('readwrite', (st, out) => { st.put(meta, 'meta'); const q = st.getAllKeys(); q.onsuccess = () => { out.v = q.result; q.result.forEach(k => { if (!keep.has(k)) st.delete(k); }); }; }));      // קודם מפנים את הפרויקט הקודם, כדי שיהיה מקום
+      for (const [id, get] of put) if (!have.has(id)) { const b = await get(); await projTx('readwrite', st => st.put(b, id)); }
+      if (video && !have.has(vidId) && PR.full !== vidId) {
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});      // מבקש מהדפדפן לא לפנות את השמירה
+        try { await projTx('readwrite', st => st.put(video, vidId)); } catch (e) { console.warn('video not saved', e); PR.full = vidId; projNote('אין מקום בדפדפן לסרטון. כל השאר נשמר'); }
+      }
+      PR.last = j;
+    }
+  } catch (e) { console.warn('autosave failed', e); if (!PR.told) { PR.told = true; projNote('השמירה האוטומטית לא עובדת בדפדפן הזה'); } }
+  PR.busy = false;
+}
+function projLast() {                                                    // הדף נסגר: כותבים את העריכה מיד, בלי לחכות (הקבצים כבר נשמרו קודם)
+  if (PR.hold || !PR.live || !projHas() || S.audioBusy) return;
+  try { const { meta, j } = projMeta(); if (j === PR.last) return; const tx = PR.live.transaction('p', 'readwrite'); tx.objectStore('p').put(meta, 'meta'); if (tx.commit) tx.commit(); PR.last = ''; } catch (e) { console.warn('last save failed', e); }
+}
+addEventListener('pagehide', projLast); document.addEventListener('visibilitychange', () => { if (document.hidden) projLast(); });
+async function projOffer() {                                             // בפתיחה: יש פרויקט שמור?
+  let m = null; try { m = await projTx('readonly', (st, out) => { const q = st.get('meta'); q.onsuccess = () => { out.v = q.result; }; }); } catch (e) { console.warn('autosave unavailable', e); }
+  if (!m || m.v !== 1 || projHas()) { PR.hold = false; return projMark(); }
+  $('resumeInfo').textContent = [JSON.parse(m.j).f[0], (m.files.video || m.files.gp || {}).name].filter(Boolean).join(' · '); $('resume').hidden = false; closeStart(); $('resumeGo').focus();
+  $('resumeNew').onclick = () => { $('resume').hidden = true; PR.hold = false; openStart(); };                    // השמירה הישנה נמחקת רק כשנטען קובץ חדש
+  $('resumeGo').onclick = async () => {
+    $('resumeGo').disabled = $('resumeNew').disabled = true; $('resumeGo').textContent = 'טוען…'; PR.loading = true;
+    try { await projLoad(m); } catch (e) { console.error('restore failed', e); projNote('חלק מהפרויקט לא נטען'); }
+    $('resume').hidden = true; PR.loading = PR.hold = false; projMark();
+  };
+}
+async function projLoad(m) {
+  const F = m.files, need = { video: F.video && F.video.id, gp: F.gp && F.gp.id, req: F.req && F.req.id }, got = {};
+  await projTx('readonly', st => { const rd = (k, id) => { if (id) { const q = st.get(id); q.onsuccess = () => { got[k] = q.result; }; } }; for (const k in need) rd(k, need[k]); for (const k in F.imgs) rd('img' + k, F.imgs[k]); });
+  const mk = k => { if (!got[k]) return null; const f = new File([got[k]], F[k].name, { type: F[k].type }); fileIds.set(f, F[k].id); return f; };      // אותו מזהה: לא נכתב שוב
+  for (const k in F.imgs) if (got['img' + k]) { S.imgs[k] = await loadImg(got['img' + k]); fileIds.set(S.imgs[k], F.imgs[k]); }
+  let req = null; if (got.req) { req = new Image(); req.file = mk('req'); req.src = URL.createObjectURL(req.file); await req.decode().catch(() => { req = null; }); }
+  setMode(m.mode); const gpf = mk('gp'), vf = mk('video'); if (gpf) await onGp(gpf); if (vf) await onVideo(vf);
+  const ok = !!S.videoFile, st = JSON.parse(m.j); for (const k in st.s.shapes) if (st.s.shapes[k].img && !S.imgs[st.s.shapes[k].img]) delete st.s.shapes[k];
+  applyState({ j: JSON.stringify(st), req, info: m.info }); kindSel = S.strum ? S.strum.kind : m.kind; renderStrum(); S.capoSet = m.capoSet; capId = Math.max(capId, 0, ...S.caps.map(c => c.id));
+  if (ok) await seekTo(Math.min(m.t, vid.duration)); render(); updateUI(); histReset();
+  if (F.video && !ok) { PR.want = F.video; openStart(); $('fnVideo').textContent = `הסרטון לא נשמר. בחרו שוב: ${F.video.name}`; } else if (!ok) openStart(); else closeStart();
+}
 
 /* ---------- חלון הפתיחה: וידאו וטאב. נסגר לבד כששניהם מוכנים ---------- */
 const startEl = $('start'); let startTouched = false, startTimer = 0;
@@ -2719,14 +2800,14 @@ renderCaps();
 /* ---- ממשק ---- */
 let AN = null; const GFX_HINT = $('gfxInfo').textContent;
 function gfxInfo(t) { $('gfxInfo').textContent = t; }
-async function runAnalyze() {
+async function runAnalyze(keep) {                             // keep: רק זיהוי פריטה, בלי להחליף אקורדים קיימים
   if (!S.audio) { gfxInfo('אין אודיו בווידאו'); return; }
   $('gfxAnalyze').disabled = true; gfxInfo('מנתח את האודיו… 0%'); const buf = S.audio;
   try {
     const an = await analyzeAudio(buf, p => { if (S.audio === buf) gfxInfo(`מנתח את האודיו… ${Math.round(p * 100)}%`); });
     if (S.audio !== buf) { $('gfxAnalyze').disabled = false; return; }      // הסרטון הוחלף באמצע הניתוח
     AN = an; pickOnsets(AN, +$('stSens').value);
-    S.chords = suggestChords(AN);
+    if (!keep || !S.chords.length) S.chords = suggestChords(AN);
     const st = detectStrum(AN, kindSel); if (st) S.strum = st;
     renderChords(); renderStrum(); render();
     gfxInfo(`נמצאו ${AN.onsets.length} מכות, ${S.chords.length} אקורדים${st ? ' וזוהתה פריטה' : ''}. ההצעות לא מושלמות: בדקו ותקנו`);
@@ -2750,7 +2831,7 @@ function renderChords() { histMark();
 }
 $('chAdd').addEventListener('click', () => { const c = { t0: +vid.currentTime.toFixed(2), t1: vid.currentTime + 2, name: 'Am' }; S.chords.push(c); renderChords(); listPage('chordList', S.chords.indexOf(c)); render(); });
 $('chClear').addEventListener('click', () => { S.chords = []; renderChords(); render(); });
-$('gfxAnalyze').addEventListener('click', runAnalyze);
+$('gfxAnalyze').addEventListener('click', () => runAnalyze());
 $('capo').addEventListener('input', e => {
   S.capo = Math.max(0, Math.min(12, +e.target.value || 0)); S.capoSet = true; save();
   S.chords.forEach(c => { if (c.root != null) c.name = nameOf(c.root, c.q, S.capo); }); renderChords(); render();
@@ -2839,7 +2920,7 @@ document.querySelectorAll('#strumKinds button').forEach(b => b.addEventListener(
   document.querySelectorAll('#strumKinds button').forEach(x => x.classList.toggle('on', x === b)); renderStrum(); render();
 }));
 $('stDetect').addEventListener('click', async () => {
-  if (!AN) await runAnalyze(); if (!AN) return;
+  if (!AN) await runAnalyze(true); if (!AN) return;      // בפרויקט שהמשכנו אין ניתוח שמור
   const st = detectStrum(AN, kindSel);
   if (st) { S.strum = st; renderStrum(); render(); gfxInfo('זוהתה פריטה. בדקו את התבנית ותקנו אם צריך'); } else gfxInfo('לא נמצאו מספיק מכות בקטע הנבחר');
 });
@@ -2942,7 +3023,7 @@ $('frameSave').addEventListener('click', () => {
 });
 
 ['reqBtn', 'reqBtn2'].forEach(id => $(id).addEventListener('click', () => $('inReq').click()));
-$('inReq').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { reqImg = im; $('reqClear').disabled = false; $('reqInfo').textContent = `${f.name} · ${im.naturalWidth}×${im.naturalHeight}`; render(); syncDesign(); histMark(); }; im.onerror = () => { $('reqInfo').textContent = 'לא ניתן לקרוא את התמונה'; }; im.src = URL.createObjectURL(f); e.target.value = ''; });
+$('inReq').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.onload = () => { im.file = f; reqImg = im; $('reqClear').disabled = false; $('reqInfo').textContent = `${f.name} · ${im.naturalWidth}×${im.naturalHeight}`; render(); syncDesign(); histMark(); }; im.onerror = () => { $('reqInfo').textContent = 'לא ניתן לקרוא את התמונה'; }; im.src = URL.createObjectURL(f); e.target.value = ''; });
 $('reqClear').addEventListener('click', () => { reqImg = null; $('reqClear').disabled = true; $('reqInfo').textContent = 'בלי קובץ, התיבה לא מופיעה'; syncDesign(); render(); });
 setupDrop($('dropVideo'), $('inVideo'), onVideo);
 setupDrop($('dropGp'), $('inGp'), onGp);
@@ -2953,7 +3034,7 @@ $('ver').textContent = VERSION;
 $('pps').value = S.pps; $('videoH').value = S.videoH; drawZones(); syncToggles();
 renderCaps(); syncStyle(); $('capo').value = S.capo; $('chSize').value = S.chordPos.w; $('stSize').value = S.strumPos.w;
 $('videoH').closest('label').classList.add('tabonly', 'classicOnly');
-applyTheme(); buildCats(); openStart(); updateUI();
+applyTheme(); buildCats(); openStart(); updateUI(); projOffer();
 document.fonts.ready.then(render);
 </script>
 </body>
