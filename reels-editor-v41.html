@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>עורך הרילס של דין · v40</title>
+<title>עורך הרילס של דין · v41</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -608,7 +608,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v40';
+const VERSION = 'v41';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -864,13 +864,13 @@ function buildTimeline(score, trackIdx, useCapo = true) {
 /* ---------- קבצים ---------- */
 function setupDrop(el, input, handler) {
   el.addEventListener('click', () => { input.value = ''; input.click(); });      // איפוס: אפשר לבחור שוב את אותו קובץ
-  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') input.click(); });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); el.click(); } });      // בלי זה רווח גם מפעיל את הנגן
   input.addEventListener('change', () => input.files[0] && handler(input.files[0]));
   ['dragenter', 'dragover'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.remove('over'); }));
-  el.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; f && routeFile(f); });
-}
+}      // הקובץ עצמו נטען במאזין של כל המסמך (שני מאזינים = טעינה כפולה)
 function routeFile(f) {
+  if (S.exporting) return;                                   // באמצע ייצוא לא מחליפים קובץ
   if (/\.(gp|gpx|gp[345])$/i.test(f.name)) onGp(f);
   else if (f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(f.name)) onVideo(f);
 }
@@ -878,19 +878,27 @@ document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => { e.preventDefault(); [...(e.dataTransfer?.files || [])].forEach(routeFile); });
 
 let vidTok = 0;
+function clearVideoState() {                                 // כל מה ששייך לסרטון הקודם: סאונד, מדידות, סנכרון, חיתוך, כתוביות, אקורדים ופריטה
+  S.audio = S.peaks = S.env = S.autoOff = null; S.offsetSet = false; S.offset = 0; detailCenter = 0; peakCache = lufsCache = AN = null;
+  S.zoom = 1; S.px = 0; S.py = 0; S.tIn = 0; S.tOut = null; S.gainDb = 0; S.caps = []; S.chords = [];
+  S.strum = S.strum && S.strum.img ? { ...S.strum, a: 0, b: 999, hits: [], cells: [] } : null;      // כרטיס פריטה מתמונה לא תלוי בסרטון
+  $('offsetTxt').textContent = '—'; gfxInfo(GFX_HINT); renderCaps(); renderChords(); renderStrum();
+}
 async function onVideo(f) {
   startTouched = true;
-  vidTok++; document.querySelectorAll('.vwarn').forEach(e => e.remove());
+  const tok = ++vidTok; document.querySelectorAll('.vwarn').forEach(e => e.remove());
   if (S.videoURL) URL.revokeObjectURL(S.videoURL);
   S.videoFile = f; S.videoURL = URL.createObjectURL(f); S.videoName = f.name.replace(/\.[^.]+$/, '');
   $('fnVideo').textContent = f.name; $('dropVideo').classList.add('ok');
-  vid.src = S.videoURL;
-  vid.onerror = () => { $('fnVideo').innerHTML = `<span class="err">${STR.videoError}</span>`; startState(); };
+  clearVideoState(); S.audioBusy = true; vid.src = S.videoURL; updateUI();
+  vid.onerror = () => {                                      // הקובץ לא נפתח: בלי סרטון, ובלי שאריות מהקודם
+    if (tok !== vidTok) return; vidTok++; S.audioBusy = false; S.videoFile = null; S.videoName = ''; vid.removeAttribute('src'); vid.load();
+    $('fnVideo').innerHTML = `<span class="err">${STR.videoError}</span>`; $('dropVideo').classList.remove('ok'); $('tm').textContent = '0:00 / 0:00'; $('seek').value = 0; render(); updateUI(); syncEdit(); histReset();
+  };
   await new Promise(r => vid.addEventListener('loadeddata', r, { once: true }));
-  S.offsetSet = false; S.autoOff = null; S.zoom = 1; S.px = 0; S.py = 0; S.tIn = 0; S.tOut = null; S.gainDb = 0; peakCache = null; S.caps = []; if (typeof renderCaps === 'function') renderCaps();
-  document.querySelectorAll('.vwarn').forEach(e => e.remove());
-  const tok = ++vidTok; looksExported(f).then(x => { if (x && tok === vidTok) $('dropVideo').insertAdjacentHTML('beforeend', `<div class="vwarn">${STR.exportedWarn}</div>`); startState(); }).catch(() => {});
-  S.audioBusy = true; render(); updateUI(); syncEdit(); histReset();
+  if (tok !== vidTok) return;                                // בינתיים נבחר סרטון אחר
+  looksExported(f).then(x => { if (x && tok === vidTok) $('dropVideo').insertAdjacentHTML('beforeend', `<div class="vwarn">${STR.exportedWarn}</div>`); startState(); }).catch(() => {});
+  render(); updateUI(); syncEdit(); histReset();
   try {
     const ac = () => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
     let buf;
@@ -977,7 +985,7 @@ async function onGp(f) {
     $('tuning').value = tuningLabel(S.timeline.tuning, S.timeline.tuningNames);
     showScoreInfo();
   } catch (e) {
-    console.error(e); S.score = null; S.timeline = null;
+    console.error(e); S.score = null; S.timeline = null; $('dropGp').classList.remove('ok'); ['trackWrap', 'capoWrap', 'chordWrap'].forEach(id => { $(id).hidden = true; });
     $('fnGp').innerHTML = `<span class="err">${STR.gpError}</span>`;
     $('scoreInfo').textContent = '';
   }
@@ -1719,7 +1727,7 @@ function syncEdit() {
   if (S.audio && vid.duration) { const l = measureLUFS(S.audio, tIn(), tOut()); $('lufsInfo').textContent = isFinite(l) ? `עוצמה נמדדת: \u2066${l.toFixed(1)} LUFS\u2069 · אחרי ההגברה: \u2066${(l + db).toFixed(1)} LUFS\u2069` : ''; } else $('lufsInfo').textContent = '';
   if (audioGraph) audioGraph.vol.gain.value = Math.pow(10, db / 20);
 }
-$('trimReset').addEventListener('click', () => { S.tIn = 0; S.tOut = null; syncEdit(); });
+$('trimReset').addEventListener('click', () => { S.tIn = 0; S.tOut = null; syncEdit(); render(); });
 $('normBtn').addEventListener('click', () => {
   if (!S.audio) return; const l = measureLUFS(S.audio, tIn(), tOut()); if (!isFinite(l)) { $('lufsInfo').textContent = 'הקטע שקט מדי למדידה'; return; }
   const pk = trimPeak(), need = -14 - l, cap = pk > 0 ? -1 - 20 * Math.log10(pk) : 12;      // שיא דגימה לא יעבור 1- dBFS
@@ -1821,12 +1829,18 @@ async function getFFmpeg() {
   }
   return ffmpeg;
 }
+let stopConvert = null;                                      // ביטול באמצע ההמרה
 async function toMp4(webmBlob, totalDur) {
+  let dead = false; const stop = new Promise((_, no) => { stopConvert = () => { dead = true; no(new Error(STR.cancel)); }; }), job = toMp4Run(webmBlob, totalDur, () => dead); job.catch(() => {});
+  try { return await Promise.race([job, stop]); }
+  finally { stopConvert = null; if (dead && ffmpeg) { ffmpeg.terminate(); ffmpeg = null; } }
+}
+async function toMp4Run(webmBlob, totalDur, dead) {
   modal(true, STR.converting, STR.convertLoad, 0);
-  await getFFmpeg();
+  await getFFmpeg(); if (dead()) return null;
   const onProg = ({ message }) => {           // התקדמות לפי time= בלוג (ב-WebM מהדפדפן אין משך ידוע)
     const m = /time=(\d+):(\d+):([\d.]+)/.exec(message || '');
-    if (m) modal(true, null, STR.converting, Math.min(1, (+m[1] * 3600 + +m[2] * 60 + +m[3]) / totalDur));
+    if (m && !dead()) modal(true, null, STR.converting, Math.min(1, (+m[1] * 3600 + +m[2] * 60 + +m[3]) / totalDur));
   };
   ffmpeg.on('log', onProg);
   modal(true, null, STR.converting, 0);
@@ -2054,10 +2068,11 @@ async function exportOffline(cfg) {
 
 async function exportReel() {
   if (!vid.src || S.exporting) return;
+  S.exporting = true;                                        // לפני ההמתנה, כדי שלחיצה כפולה לא תפעיל שני ייצואים
   const cfg = await offlineCfg();
   if (cfg) return exportOffline(cfg);
   const mime = pickMime();
-  if (!mime) { alert(STR.failed); return; }
+  if (!mime) { S.exporting = false; alert(STR.failed); return; }
   S.exporting = true; cancelReq = false; updateUI();
   $('mDownload').hidden = true; $('mShare').hidden = true; $('mCancel').textContent = STR.cancel;
   modal(true, STR.exporting, STR.exportKeep, 0);
@@ -2093,6 +2108,7 @@ async function exportReel() {
     if (!mime.startsWith('video/mp4')) blob = await toMp4(blob, total);
     deliver(blob, total);
   } catch (e) {
+    if (cancelReq) { modal(false); return; }
     console.error(e); modal(true, STR.failed, String(e && e.message || e), 0); $('mCancel').textContent = STR.close;
   } finally {
     if (audioGraph) audioGraph.mon.gain.value = 1;
@@ -2100,7 +2116,7 @@ async function exportReel() {
   }
 }
 $('exportBtn').addEventListener('click', exportReel);
-$('mCancel').addEventListener('click', () => { if (S.exporting) cancelReq = true; else modal(false); });
+$('mCancel').addEventListener('click', () => { if (S.exporting) { cancelReq = true; if (stopConvert) stopConvert(); } else modal(false); });
 
 /* ---------- UI כללי ---------- */
 function applyTheme() {
@@ -2240,6 +2256,7 @@ function histGo(d) {
   $('pps').value = S.pps; $('videoH').value = S.videoH; $('capo').value = S.capo; $('chSize').value = S.chordPos.w; $('stSize').value = S.strumPos.w;
   reqImg = h.req; $('reqClear').disabled = !reqImg; $('reqInfo').textContent = h.info; syncDesign();
   if (moved) { setOffset(off); detailCenter = S.offset; }
+  if (S.strum) kindSel = S.strum.kind;
   renderCaps(); renderChords(); renderStrum(); syncEdit(); drawWaves(); render(); clearTimeout(histTimer); histSync();
 }
 $('undoBtn').addEventListener('click', () => histGo(-1)); $('redoBtn').addEventListener('click', () => histGo(1));
@@ -2311,11 +2328,13 @@ pad.addEventListener('dblclick', () => resetCrop());
 function resetCrop() { S.zoom = 1; S.px = 0; S.py = 0; render(); }
 $('resetCrop').addEventListener('click', resetCrop);
 ['song', 'artist', 'title'].forEach(id => $(id).addEventListener('input', () => render()));
+let expLock = [];                            // מה שננעל בזמן ייצוא. רק הוא משתחרר בסוף (מה שהיה כבוי נשאר כבוי)
 function updateUI() {
   $('exportBtn').disabled = !vid.src || S.exporting || S.audioBusy;      // לא מייצאים לפני שהקול מוכן
   $('frameBtn').disabled = !vid.src || S.exporting;
   if (vid.duration && !S.exporting) $('tm').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`;
-  document.querySelectorAll('#pager button, #pager input, #pager select, #pager textarea, #fsBtn').forEach(el => { if (el.id !== 'frameBtn') el.disabled = S.exporting; });
+  if (S.exporting && !expLock.length) { expLock = [...document.querySelectorAll('#pager button, #pager input, #pager select, #pager textarea, #fsBtn')].filter(el => el.id !== 'frameBtn' && !el.disabled); expLock.forEach(el => { el.disabled = true; }); }
+  else if (!S.exporting) { expLock.forEach(el => { el.disabled = false; }); expLock = []; }
   startState(); histSync(); if (mqDesk.matches && curPg) relayout();
 }
 /* ================= מצב דיבור: אקורדים ופריטה ================= */
@@ -2528,7 +2547,7 @@ function drawStrumCard(g, st, lit, pos, alpha) {
 function curChord(t) { for (let i = S.chords.length - 1; i >= 0; i--) if (t >= S.chords[i].t0 && t < S.chords[i].t1) return S.chords[i]; return null; }
 let gfxBoxes = { chord: null, strum: null, cap: null };
 function drawGfx(g, t) {
-  const ghost = !S.exporting && vid.paused; gfxBoxes = { chord: null, strum: null, cap: null };
+  const ghost = !S.exporting && !S.still && vid.paused; gfxBoxes = { chord: null, strum: null, cap: null };
   let seg = curChord(t), a = 1;
   if (!seg && ghost && S.chords.length) { seg = S.chords[0]; a = 0.45; }
   if (seg) gfxBoxes.chord = drawChordCard(g, seg.name, S.shapes[seg.name], S.chordPos, a);
@@ -2591,7 +2610,7 @@ const curCap = t => { for (const p of S.caps) if (t >= p.t0 - 0.02 && t < p.t1) 
 function drawCaps(g, t) {
   gfxBoxes.cap = null;
   if (!S.capsOn || !S.caps.length) return;
-  const ghost = !S.exporting && vid.paused; let p = curCap(t), a = 1;
+  const ghost = !S.exporting && !S.still && vid.paused; let p = curCap(t), a = 1;
   if (!p) { if (!ghost) return; p = S.caps.filter(c => c.t0 <= t).pop() || S.caps[0]; a = 0.45; }
   const size = S.capPos.size, lh = size * 1.22, cx = S.capPos.x, cy = S.capPos.y;
   g.save(); g.globalAlpha = a; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.miterLimit = 2;
@@ -2637,7 +2656,8 @@ function renderCaps() { histMark();
     const ct = row.querySelector('.ct'), c0 = row.querySelector('.c0'), c1 = row.querySelector('.c1');
     ct.value = p.words.map(o => o.w).join(' '); c0.value = f1(p.t0); c1.value = f1(p.t1);
     ct.addEventListener('input', () => { setCapText(p, ct.value); if (vid.paused) render(); });
-    const tm = () => { const a = parseFloat(c0.value.replace(',', '.')), b = parseFloat(c1.value.replace(',', '.')); if (isFinite(a) && isFinite(b)) setCapTimes(p, Math.max(0, a), b); c0.value = f1(p.t0); c1.value = f1(p.t1); if (vid.paused) render(); };
+    const tm = () => { const a = parseFloat(c0.value.replace(',', '.')), b = parseFloat(c1.value.replace(',', '.')); if (isFinite(a) && isFinite(b)) setCapTimes(p, Math.max(0, a), b); c0.value = f1(p.t0); c1.value = f1(p.t1);
+      const at = S.caps.indexOf(p); S.caps.sort((x, y) => x.t0 - y.t0); if (S.caps.indexOf(p) !== at) { renderCaps(); listPage('capList', S.caps.indexOf(p)); } if (vid.paused) render(); };
     c0.addEventListener('change', tm); c1.addEventListener('change', tm);
     row.querySelector('.go').addEventListener('click', () => { vid.pause(); vid.currentTime = Math.min(vid.duration || 0, p.t0 + 0.05); });
     row.querySelector('.del').addEventListener('click', () => { S.caps.splice(S.caps.indexOf(p), 1); renderCaps(); render(); });
@@ -2676,7 +2696,7 @@ $('capTranscribe').addEventListener('click', async () => {
   if (!S.audio) { info.textContent = 'אין אודיו לתמלול — בחרו וידאו עם קול'; return; }
   if (!/^https?:\/\//i.test(url)) { info.textContent = 'חסרה כתובת שרת — הדביקו אותה כאן בלשונית "שרת"'; goPage($('capSrv'), true); return; }
   if (S.caps.length && !confirm('להחליף את הכתוביות הקיימות?')) return;
-  const t0 = tIn(), t1 = tOut(), btn = $('capTranscribe'); btn.disabled = true;
+  const t0 = tIn(), t1 = tOut(), buf = S.audio, btn = $('capTranscribe'); btn.disabled = true;
   try {
     info.textContent = 'מכין אודיו…'; const wav = await makeWav16k(t0, t1);
     info.textContent = `שולח לתמלול (${(wav.size / 1048576).toFixed(1)}MB)… זה יכול לקחת כדקה בהפעלה ראשונה`;
@@ -2686,6 +2706,7 @@ $('capTranscribe').addEventListener('click', async () => {
     if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'מפתח הגישה לא התקבל' : 'השרת החזיר שגיאה ' + r.status);
     const j = await r.json(), raw = j.words || (j.segments || []).flatMap(sg => sg.words || []);
     const ws = raw.map(o => { const s = +(o.s ?? o.start) + t0; return { w: String(o.w ?? o.word ?? o.text ?? '').trim(), s, e: Math.max(s + 0.05, +(o.e ?? o.end) + t0) }; }).filter(o => o.w && isFinite(o.s) && isFinite(o.e)).sort((a, b) => a.s - b.s);
+    if (S.audio !== buf) throw new Error('הסרטון הוחלף בינתיים');
     if (!ws.length) throw new Error('לא זוהו מילים');
     S.caps = groupWords(ws); renderCaps(); render();
     info.textContent = `${ws.length} מילים ב-${S.caps.length} כתוביות. תקנו טקסט וזמנים ברשימה`;
@@ -2696,13 +2717,15 @@ renderCaps();
 
 
 /* ---- ממשק ---- */
-let AN = null;
+let AN = null; const GFX_HINT = $('gfxInfo').textContent;
 function gfxInfo(t) { $('gfxInfo').textContent = t; }
 async function runAnalyze() {
   if (!S.audio) { gfxInfo('אין אודיו בווידאו'); return; }
-  $('gfxAnalyze').disabled = true; gfxInfo('מנתח את האודיו… 0%');
+  $('gfxAnalyze').disabled = true; gfxInfo('מנתח את האודיו… 0%'); const buf = S.audio;
   try {
-    AN = await analyzeAudio(S.audio, p => gfxInfo(`מנתח את האודיו… ${Math.round(p * 100)}%`)); pickOnsets(AN, +$('stSens').value);
+    const an = await analyzeAudio(buf, p => { if (S.audio === buf) gfxInfo(`מנתח את האודיו… ${Math.round(p * 100)}%`); });
+    if (S.audio !== buf) { $('gfxAnalyze').disabled = false; return; }      // הסרטון הוחלף באמצע הניתוח
+    AN = an; pickOnsets(AN, +$('stSens').value);
     S.chords = suggestChords(AN);
     const st = detectStrum(AN, kindSel); if (st) S.strum = st;
     renderChords(); renderStrum(); render();
@@ -2820,8 +2843,8 @@ $('stDetect').addEventListener('click', async () => {
   const st = detectStrum(AN, kindSel);
   if (st) { S.strum = st; renderStrum(); render(); gfxInfo('זוהתה פריטה. בדקו את התבנית ותקנו אם צריך'); } else gfxInfo('לא נמצאו מספיק מכות בקטע הנבחר');
 });
-$('stIn').addEventListener('click', () => { S.strum = S.strum || { on: true, kind: kindSel, hits: [], pat: new Array(KINDS[kindSel].len).fill('-'), cells: [], phase: 0, h0: 0, u: .2, a: 0, b: 999 }; S.strum.a = vid.currentTime; if (S.strum.b < S.strum.a) S.strum.b = S.strum.a + 5; $('stInfo').textContent = `התחלה ${S.strum.a.toFixed(1)}`; });
-$('stOut').addEventListener('click', () => { S.strum = S.strum || { on: true, kind: kindSel, hits: [], pat: new Array(KINDS[kindSel].len).fill('-'), cells: [], phase: 0, h0: 0, u: .2, a: 0, b: 999 }; S.strum.b = Math.max(vid.currentTime, S.strum.a + 1); $('stInfo').textContent = `סוף ${S.strum.b.toFixed(1)}`; });
+$('stIn').addEventListener('click', () => { S.strum = S.strum || { on: true, kind: kindSel, hits: [], pat: new Array(KINDS[kindSel].len).fill('-'), cells: [], phase: 0, h0: 0, u: .2, a: 0, b: 999 }; S.strum.a = vid.currentTime; if (S.strum.b < S.strum.a) S.strum.b = S.strum.a + 5; renderStrum(); render(); $('stInfo').textContent = `התחלה ${S.strum.a.toFixed(1)}`; });
+$('stOut').addEventListener('click', () => { S.strum = S.strum || { on: true, kind: kindSel, hits: [], pat: new Array(KINDS[kindSel].len).fill('-'), cells: [], phase: 0, h0: 0, u: .2, a: 0, b: 999 }; S.strum.b = Math.max(vid.currentTime, S.strum.a + 1); renderStrum(); render(); $('stInfo').textContent = `סוף ${S.strum.b.toFixed(1)}`; });
 $('stPhM').addEventListener('click', () => { if (S.strum) { S.strum.phase--; remap(); } });
 $('stPhP').addEventListener('click', () => { if (S.strum) { S.strum.phase++; remap(); } });
 $('stU').addEventListener('change', e => { if (S.strum && +e.target.value > 20) { S.strum.u = +e.target.value / 1000; remap(); } });
@@ -2841,8 +2864,6 @@ pad.addEventListener('pointerdown', e => { if (S.mode !== 'speech') return; cons
 pad.addEventListener('pointermove', e => { if (!gdrag || e.pointerId !== gdrag.id) return; e.stopImmediatePropagation(); const p = canvasPt(e), pos = gPos(gdrag.k); pos.x = Math.max(0, Math.min(W, p.x - gdrag.dx)); pos.y = Math.max(0, Math.min(H, p.y - gdrag.dy)); if (vid.paused) render(); }, true);
 const gUp = e => { if (gdrag && e.pointerId === gdrag.id) { gdrag = null; save(); } };
 pad.addEventListener('pointerup', gUp, true); pad.addEventListener('pointercancel', gUp, true);
-
-Object.keys(S.shapes).forEach(k => { if (S.shapes[k] && S.shapes[k].img) delete S.shapes[k]; });
 
 
 /* ---------- עיצוב: החלפת סגנון, עריכת קונפיגורציה, תצוגת פריים ---------- */
@@ -2899,7 +2920,7 @@ function frameOverlay() {
 async function showFrame(rel) {
   if (!vid.duration || S.exporting) return; if (fbusy) { fpend = rel; return; }
   fbusy = true; vid.pause(); const len = Math.max(0.1, tOut() - tIn()); rel = Math.max(0, Math.min(len - 0.05, rel));
-  $('frameT').max = len.toFixed(2); $('frameT').value = rel; await seekTo(tIn() + rel); render();
+  $('frameT').max = len.toFixed(2); $('frameT').value = rel; await seekTo(tIn() + rel); S.still = true; render(); S.still = false;      // כמו בייצוא: בלי כרטיסים חצי-שקופים
   fbmp = await createImageBitmap(cv); frameOverlay();
   const rp = safeReport(), el = $('frameSafe');
   if (!rp) el.textContent = 'בדיקת אזורי בטיחות זמינה בעיצוב החדש';
@@ -2927,6 +2948,7 @@ setupDrop($('dropVideo'), $('inVideo'), onVideo);
 setupDrop($('dropGp'), $('inGp'), onGp);
 
 load();
+Object.keys(S.shapes).forEach(k => { if (S.shapes[k] && S.shapes[k].img) delete S.shapes[k]; });      // התמונות עצמן לא נשמרות בהגדרות. חייב לבוא אחרי load
 $('ver').textContent = VERSION;
 $('pps').value = S.pps; $('videoH').value = S.videoH; drawZones(); syncToggles();
 renderCaps(); syncStyle(); $('capo').value = S.capo; $('chSize').value = S.chordPos.w; $('stSize').value = S.strumPos.w;
