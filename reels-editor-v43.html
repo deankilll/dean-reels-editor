@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>עורך הרילס של דין · v42</title>
+<title>עורך הרילס של דין · v43</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -398,7 +398,9 @@ body.speech .tabonly, body.speech #dropGp, body.speech #scoreInfo { display:none
         <div class="hint">גררו את הווידאו לשינוי מיקום · צבטו (או גלגלת) להגדלה והקטנה</div>
     </div>
     <div class="pg tabonly" data-sub="סיום">
-        <label class="chk"><input type="checkbox" id="endOn"> <span>אחרי התו האחרון הטאב יורד והווידאו נפתח לכל המסך</span></label>
+        <div class="f">מה קורה אחרי התו האחרון
+          <div class="seg2" style="grid-template-columns:repeat(3,1fr)"><button data-end="video">וידאו גדול</button><button data-end="run">הסמן ממשיך</button><button data-end="off">בלי</button></div>
+        </div>
         <div class="info" id="endInfo"></div>
         <button class="btn" id="endPlay">▶ לראות את הסיום</button>
     </div>
@@ -613,7 +615,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v42';
+const VERSION = 'v43';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -645,17 +647,17 @@ const S = {
   exporting: false, tIn: 0, tOut: null, gainDb: 0,   // חיתוך (שניות במקור) ועוצמה (dB), לכל וידאו מחדש
   mode: 'tab',
   titleHold: true, titleHoldSec: 1, titleAnim: 'fly',      // כניסת הכותרת: השהיה למעלה (שניות), ושם האנימציה (id מתוך TITLE_ANIMS)
-  endFull: true,                                             // סיום: אחרי התו האחרון הטאב יורד והווידאו נפתח לכל המסך
+  endMode: 'video',                                          // סיום, אחרי התו האחרון: 'video' = הטאב יורד והווידאו נפתח עד מעל הטקסט של האפליקציה · 'run' = הטאב נשאר והסמן ממשיך ימינה · 'off' = הטאב עומד
   readyOn: true,                                             // "מוכנים?" בתיבה האדומה עד התו הראשון
   soloBox: 'neck', soloText: '',                             // סרטון סולו, המשבצת ליד התיבה האדומה: 'neck' = מיני צוואר · 'text' = טקסט חופשי
 };
 const MODES = {
-  tab: { draw: (ctx, t) => { if (LY.focus) { drawPanelBg(ctx); drawTab(ctx, t); drawTuningFocus(ctx); drawChip(ctx, t); pinned(ctx, () => drawRequest(ctx, t - tIn())); drawTitleIn(ctx, t - tIn()); } else { drawTab(ctx, t); drawCard(ctx, t); pinned(ctx, () => drawRequest(ctx, t - tIn())); drawTitleIn(ctx, t - tIn()); } } },
+  tab: { draw: (ctx, t) => { if (LY.focus) { pinned(ctx, () => { ctx.translate(0, endVy); drawPanelBg(ctx); }); drawTab(ctx, t); drawTuningFocus(ctx); drawChip(ctx, t); pinned(ctx, () => drawRequest(ctx, t - tIn())); drawTitleIn(ctx, t - tIn()); } else { drawTab(ctx, t); drawCard(ctx, t); pinned(ctx, () => drawRequest(ctx, t - tIn())); drawTitleIn(ctx, t - tIn()); } } },
   speech: null, // שלב 2: חיתוך שקטים לפי סף עוצמה + כתוביות עבריות (Whisper — רק אחרי אישור דין)
 };
-const PERSIST = ['theme', 'pps', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle', 'titleHold', 'titleHoldSec', 'titleAnim', 'soloBox', 'soloText', 'readyOn', 'endFull'];
+const PERSIST = ['theme', 'pps', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle', 'titleHold', 'titleHoldSec', 'titleAnim', 'soloBox', 'soloText', 'readyOn', 'endMode'];
 function save() { try { const o = {}; PERSIST.forEach(k => o[k] = S[k]); o.v = 29; localStorage.setItem('deanReels', JSON.stringify(o)); } catch (e) {} }
-function load() { try { const o = JSON.parse(localStorage.getItem('deanReels') || '{}'); if (!(o.v >= 29)) delete o.titleAnim;   /* ב-v28 נשמר 'none' בלי שנבחר */ PERSIST.forEach(k => { if (o[k] != null) S[k] = o[k]; }); } catch (e) {} }
+function load() { try { const o = JSON.parse(localStorage.getItem('deanReels') || '{}'); if (!(o.v >= 29)) delete o.titleAnim;   /* ב-v28 נשמר 'none' בלי שנבחר */ if (o.endFull === false && !o.endMode) o.endMode = 'off';   /* v42 */ PERSIST.forEach(k => { if (o[k] != null) S[k] = o[k]; }); } catch (e) {} }
 
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), vid = $('vid');
@@ -1155,42 +1157,50 @@ function videoBox() {                      // גודל ומיקום הווידא
   if (mx === 0) S.px = 0; if (my === 0) S.py = 0;
   return { x: (W - dw) / 2 + S.px, y: (VH - dh) / 2 + S.py, w: dw, h: dh };
 }
-/* ---------- סיום: אחרי התו האחרון הטאב יורד והווידאו נפתח לכל המסך ---------- */
-const END = { move: 0.7, minHold: 0.8, minLeft: 1.5 };                 // שניות: משך התנועה, כמה התו האחרון נשאר לפחות, וכמה צריך להישאר בקטע כדי שהסיום יופעל
-let endP = 0, endDy = 0;
+/* ---------- סיום: אחרי התו האחרון הטאב יורד והווידאו נפתח ---------- */
+const END = { move: 0.7, minHold: 0.8, minLeft: 1.5, minRun: 0.5 };    // שניות: משך התנועה, כמה התו האחרון נשאר לפחות, וכמה צריך להישאר בקטע כדי שהסיום יופעל
+let endP = 0, endDy = 0, endVy = 0;                                   // endDy: כמה הטאב ירד (עד מחוץ למסך) · endVy: כמה ירד הקצה התחתון של הווידאו (עד מעל הטקסט של האפליקציה)
+const endBottom = () => Math.max(LY.videoH, Math.round(safeBox().b));
 function endPlan() {                                                   // { at: מתי הטאב מתחיל לרדת } או { why: למה הסיום לא מופעל }
-  const tl = S.timeline; if (!S.endFull) return { why: 'off' }; if (S.mode !== 'tab' || !tl || !tl.beats.length || !vid.videoWidth) return { why: 'none' };
-  if (vid.videoWidth / vid.videoHeight > 0.8) return { why: 'wide' };
+  const tl = S.timeline; if (S.endMode === 'off') return { why: 'off' }; if (S.mode !== 'tab' || !tl || !tl.beats.length || !vid.videoWidth) return { why: 'none' };
+  const run = S.endMode === 'run'; if (!run && vid.videoWidth / vid.videoHeight > 0.8) return { why: 'wide' };
   const sh = S.offset - tl.firstSec, a = tl.beats[tl.beats.length - 1].start + sh, left = tOut() - a, at = a + Math.max(END.minHold, Math.min(tl.ringEnd + sh - a, left - END.minLeft));
-  return a <= tIn() || tOut() - at < END.minLeft - 1e-6 ? { why: 'short', left } : { at };
+  if (run) return a <= tIn() || left < END.minRun ? { why: 'short', need: END.minRun } : { at: a, run: true };
+  return a <= tIn() || tOut() - at < END.minLeft - 1e-6 ? { why: 'short', need: END.minHold + END.minLeft } : { at };
 }
-function endState(t) { const e = endPlan(), u = e.why ? 0 : Math.max(0, Math.min(1, (t - e.at) / END.move)); endP = u * u * u * (u * (6 * u - 15) + 10); endDy = endP * (H - LY.videoH + 8); showEnd(e); }
+function endState(t) { const e = endPlan(), u = e.why || e.run ? 0 : Math.max(0, Math.min(1, (t - e.at) / END.move)); endP = u * u * u * (u * (6 * u - 15) + 10); endDy = endP * (H - LY.videoH + 8); endVy = endP * (endBottom() - LY.videoH); showEnd(e); }
+function endBox(b) {                                                   // מהחיתוך של המשתמש לכל רוחב הסרטון, בלי להזיז את מי שבמרכז התמונה אלא אם חייבים
+  const vw = vid.videoWidth, vh = vid.videoHeight, B = endBottom(), sc = Math.max(W / vw, B / vh), w = vw * sc, h = vh * sc, mid = (LY.videoH / 2 - b.y) / b.h;
+  const f = { w, h, x: (W - w) / 2, y: Math.max(B - h, Math.min(0, LY.videoH / 2 - mid * h)) }, m = k => b[k] + (f[k] - b[k]) * endP;
+  return { x: m('x'), y: m('y'), w: m('w'), h: m('h') };
+}
+function runShift(t, x0, x1) {                                          // "הסמן ממשיך": כמה הסמן כבר זז ימינה מהתו האחרון. יוצא לאט, ואז קצב קבוע עד סוף הקטע
+  const e = endPlan(); if (!e.run || t <= e.at) return 0; const D = tOut() - e.at, r = Math.min(0.5, D * 0.3), u = Math.min(D, t - e.at);
+  return Math.max(0, Math.min(x1 - x0, S.pps * 0.8 * D)) * (u < r ? u * u / (2 * r) : u - r / 2) / (D - r / 2);
+}
 function pinned(g, fn) { g.save(); g.translate(0, -endDy); fn(); g.restore(); }      // צילום הבקשה שייך לווידאו ולא יורד עם הטאב
 let endTxt = null;
 function showEnd(e) {
-  if (S.exporting) return; const txt = { off: 'כבוי: הטאב נשאר על התו האחרון עד הסוף', none: 'יופעל אחרי שטוענים סרטון וטאב', wide: 'לא מופעל: הסרטון לא צולם לאורך', short: `לא מופעל: אין מספיק זמן אחרי התו האחרון (צריך ${(END.minHold + END.minLeft).toFixed(1)} שניות)` }[e.why] || `הטאב יורד ב-${fmtS(e.at)}, והווידאו מלא עד הסוף`;
+  if (S.exporting) return; const txt = { off: 'כבוי: הטאב נשאר על התו האחרון עד הסוף', none: 'יופעל אחרי שטוענים סרטון וטאב', wide: 'לא מופעל: הסרטון לא צולם לאורך', short: `לא מופעל: אין מספיק זמן אחרי התו האחרון (צריך ${(e.need || 0).toFixed(1)} שניות)` }[e.why] || (e.run ? `הטאב נעצר ב-${fmtS(e.at)}, והסמן ממשיך עד הסוף` : '') || `הטאב יורד ב-${fmtS(e.at)}, והווידאו גדל עד מעל הטקסט`;
   if (txt === endTxt) return; endTxt = txt; $('endInfo').textContent = txt; $('endPlay').disabled = !!e.why;
 }
 const fmtS = s => Math.floor(s / 60) + ':' + (s % 60).toFixed(1).padStart(4, '0');
 function drawVideo(g) {
-  const T = th(), VH = Math.min(H, LY.videoH + endDy);
+  const T = th(), VH = LY.videoH + endVy;
   g.fillStyle = '#000'; g.fillRect(0, 0, W, VH);
   if (vid.readyState >= 2 && vid.videoWidth) {
     let b = videoBox();
-    if (endP > 0) {                                                       // מהחיתוך הנוכחי לפריים המלא
-      const vw = vid.videoWidth, vh = vid.videoHeight, sc = Math.max(W / vw, H / vh), f = { w: vw * sc, h: vh * sc, x: (W - vw * sc) / 2, y: (H - vh * sc) / 2 }, q = Math.min(1, endDy / (H - LY.videoH)), m = k => b[k] + (f[k] - b[k]) * q;
-      b = { x: m('x'), y: m('y'), w: m('w'), h: m('h') };
-    }
+    if (endP > 0) b = endBox(b);
     g.save(); g.beginPath(); g.rect(0, 0, W, VH); g.clip();
     g.drawImage(S.vsrc || vid, b.x, b.y, b.w, b.h);
     g.restore();
   }
   if (S.mode !== 'tab') return;
-  if (LY.focus || endP >= 1) return;
-  g.fillStyle = T.accent; g.fillRect(0, LY.videoH + endDy - 6, W, 6);
+  if (LY.focus) return;
+  g.fillStyle = T.accent; g.fillRect(0, VH - 6, W, 6);
   const txt = pillText();                                                 // תווית כיוון הגיטרה והקאפו
   if (txt) {
-    g.save(); g.translate(0, endDy); g.globalAlpha = Math.max(0, 1 - endP * 2.5); g.direction = dirOf(txt); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.save(); g.translate(0, endVy); g.globalAlpha = Math.max(0, 1 - endP * 2.5); g.direction = dirOf(txt); g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '900 34px Heebo, Arial'; const w = g.measureText(txt).width + 44;
     rr(g, 64, LY.videoH - 36 - 56, w, 56, 28); g.fillStyle = T.accent; g.fill();
     g.fillStyle = T.accentFg; g.fillText(txt, 64 + w / 2, LY.videoH - 36 - 28 + 2); g.restore();
@@ -1479,7 +1489,7 @@ function drawTab(g, t) {
   g.save(); g.beginPath(); if (F) g.rect(P.x, P.y, P.w, P.h); else g.rect(z.l, LY.videoH, z.r - z.l, bandH); g.clip();
   g.strokeStyle = C.line; g.lineWidth = F ? 3.5 : 3;
   for (let s = 1; s <= n; s++) { g.beginPath(); g.moveTo(z.l, yOf(s)); g.lineTo(z.r, yOf(s)); g.stroke(); }
-  tabShift = markShift = 0;
+  tabShift = markShift = 0; let runK = 0;
   if (tl) {
     const st = tl.beats.length ? Math.min(scoreTime(t), tl.beats[tl.beats.length - 1].start) : scoreTime(t), ci = litBeatIdx(st), pps = S.pps;   // אחרי הצליל האחרון הטאב נעצר עליו (בלי מסך טאבים ריק)
     const cur = ci >= 0 && st < tl.beats[ci].end + 0.05 ? ci : -1;
@@ -1487,10 +1497,11 @@ function drawTab(g, t) {
       const last = tl.beats[tl.beats.length - 1].start, mf = (z.l + z.r) / 2 - LY.cursorX;
       if (mf > 0) { const D = Math.max(0.3, 2 * mf / pps), u = Math.max(0, Math.min(1, (scoreTime(t) - (last - D)) / D)); tabShift = mf * u * u; markShift = mf * u * u * (3 - 2 * u); }   // התווים מאטים עד עצירה; המחוון בהאצה והאטה חלקות (סטייה של פחות מ-80ms מהסנכרון בזמן ההגעה)
     }
+    const run = runShift(t, LY.cursorX + markShift, F ? z.r - 60 * k : Math.min(z.r - 130 * k, 900)); markShift += run; runK = Math.min(1, run / 40);      // בקלאסי: עוצר לפני עמודת האייקונים של האפליקציות
     const fit = tabFit(g, tl, pps, k, F, fz), base = LY.cursorX + tabShift - fit.px(st), X = s => base + fit.px(s), BX = b => base + fit.at(b);
     if (F && S.markStyle !== 'column') drawMarkerLine(g, C.mark, y0 + 8, y0 + bandH - 8);
     if (cur >= 0 && S.markStyle !== 'line') {           // עמודה בהירה דרך הצליל הנוכחי (לא במצב "קו בלבד")
-      const xc = BX(tl.beats[cur]), hw = (tl.beats[cur].grace ? 28 : 38) * k, top = (S.showNames ? LY.nameY - 30 * k : LY.str0 - 34 * k);
+      const xc = BX(tl.beats[cur]) + run, hw = (tl.beats[cur].grace ? 28 : 38) * k, top = (S.showNames ? LY.nameY - 30 * k : LY.str0 - 34 * k);
       const col = S.markStyle === 'column', top2 = top - (col ? 6 * k : 0);
       g.fillStyle = C.mark; g.globalAlpha = F ? CFG.marker.columnAlpha : (col ? 0.2 : 0.17); g.fillRect(xc - hw, top2, 2 * hw, yLast + (col ? 36 : 26) * k - top2); g.globalAlpha = 1;
     }
@@ -1559,8 +1570,8 @@ function drawTab(g, t) {
   const names = tl ? tl.tuningNames : ['e', 'B', 'G', 'D', 'A', 'E'];
   g.font = `700 ${fz(30 * k)}px Heebo, Arial`; g.fillStyle = C.muted; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
   names.forEach((nm, i) => g.fillText(nm, z.l + (F ? 34 : 40) * k, yOf(i + 1)));
-  g.fillStyle = T.accent; g.globalAlpha = 0.5;
-  const cy0 = S.showNames ? LY.nameY + 30 * k : LY.str0 - 24 * k; if (!F && S.markStyle !== 'column') g.fillRect(LY.cursorX + markShift - 1.5, cy0, 3, yLast + 8 * k - cy0);   // סמן דק קבוע
+  g.fillStyle = T.accent; g.globalAlpha = 0.5 + 0.5 * runK; const lw0 = 3 + 3 * runK;      // כשהסמן ממשיך לבד בסיום הוא בולט יותר
+  const cy0 = S.showNames ? LY.nameY + 30 * k : LY.str0 - 24 * k; if (!F && S.markStyle !== 'column') g.fillRect(LY.cursorX + markShift - lw0 / 2, cy0, lw0, yLast + 8 * k - cy0);   // סמן דק קבוע
   g.globalAlpha = 1; g.restore();
 }
 // ♭ / ♯ מצוירים כצורה (בכל טלפון הגופן החלופי של הסימנים שונה, ובאייפון הוא רחב מאוד)
@@ -2214,13 +2225,13 @@ function syncToggles() {
   set('zonesBtn', S.social, '📱 סושיאל');
   document.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('on', +b.dataset.fps === S.fps));
   document.querySelectorAll('[data-mark]').forEach(b => b.classList.toggle('on', b.dataset.mark === S.markStyle));
-  $('readyOn').checked = S.readyOn; $('endOn').checked = S.endFull;
+  $('readyOn').checked = S.readyOn; document.querySelectorAll('[data-end]').forEach(b => b.classList.toggle('on', b.dataset.end === S.endMode));
   $('holdOn').checked = S.titleHold; $('holdSec').value = S.titleHoldSec; $('holdWrap').hidden = $('animWrap').hidden = !S.titleHold; document.querySelectorAll('[data-anim]').forEach(b => b.classList.toggle('on', b.dataset.anim === titleAnim().id)); $('holdLbl').textContent = `משך ההשהיה: ${(+S.titleHoldSec).toFixed(1)} שניות`;
   document.querySelectorAll('[data-solo]').forEach(b => b.classList.toggle('on', b.dataset.solo === S.soloBox)); $('soloText').hidden = S.soloBox !== 'text'; if ($('soloText').value !== S.soloText) $('soloText').value = S.soloText;
   syncDesign();
 }
 TITLE_ANIMS.forEach(a => { const b = document.createElement('button'); b.dataset.anim = a.id; b.textContent = a.name; b.addEventListener('click', () => { S.titleAnim = a.id; save(); syncToggles(); render(); }); $('animSeg').appendChild(b); });   // הבחירה נבנית מהרשימה
-$('endOn').addEventListener('change', e => { S.endFull = e.target.checked; save(); syncToggles(); render(); });
+document.querySelectorAll('[data-end]').forEach(b => b.addEventListener('click', () => { S.endMode = b.dataset.end; save(); syncToggles(); render(); }));
 $('endPlay').addEventListener('click', async () => { const e = endPlan(); if (e.why) return; vid.pause(); await seekTo(Math.max(tIn(), e.at - 1.5)); vid.play(); });
 $('readyOn').addEventListener('change', e => { S.readyOn = e.target.checked; save(); syncToggles(); render(); });
 $('holdOn').addEventListener('change', e => { S.titleHold = e.target.checked; save(); syncToggles(); render(); });
