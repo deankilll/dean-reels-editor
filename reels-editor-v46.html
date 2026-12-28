@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>עורך הרילס של דין · v45</title>
+<title>עורך הרילס של דין · v46</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -604,9 +604,9 @@ const REELS_CONFIG = {
   safe: {
     left: 48,                     // שוליים בצד שמאל
     pad: 10,                      // מרווח נוסף מהאזורים המכוסים
-    zones: {                      // top/bottom = כמה מכוסה מלמעלה/מלמטה; right = רוחב עמודת האייקונים, מ-rightFromY עד rightToY
-      ig: { top: 170, bottom: 290, right: 150, rightFromY: 1000, rightToY: 1640 },
-      tt: { top: 150, bottom: 350, right: 170, rightFromY: 880, rightToY: 1640 },
+    zones: {                      // top/bottom = כמה מכוסה מלמעלה/מלמטה; right = רוחב עמודת האייקונים, מ-rightFromY עד rightToY · head = כמה מכוסה מלמעלה כשהטאב למעלה (טיקטוק: נמדד מצילום מסך באייפון 16 פרו מקס, 214)
+      ig: { top: 170, head: 220, bottom: 290, right: 150, rightFromY: 1000, rightToY: 1640 },
+      tt: { top: 150, head: 215, bottom: 350, right: 170, rightFromY: 880, rightToY: 1640 },
     },
   },
 
@@ -630,7 +630,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v45';
+const VERSION = 'v46';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -683,7 +683,8 @@ const W = 1080, H = 1920;
    SAFE_L/SAFE_T: הפלטפורמות מגדילות את הסרטון קצת (במסכים גבוהים נחתך ~6% מכל צד), ובראש יש סרגל. */
 const PLAT = { ig: { r: 150, b: 290 }, tt: { r: 170, b: 350 }, both: { r: 170, b: 350 } };
 const SAFE_L = 70, SAFE_T = 180;
-const zoneRects = z => [{ x: 0, y: 0, w: 1080, h: z.top }, { x: 1080 - z.right, y: z.rightFromY, w: z.right, h: z.rightToY - z.rightFromY }, { x: 0, y: 1920 - z.bottom, w: 1080 - z.right, h: z.bottom }];
+const zoneTop = z => S.tabTop && z.head || z.top;
+const zoneRects = z => [{ x: 0, y: 0, w: 1080, h: zoneTop(z) }, { x: 1080 - z.right, y: z.rightFromY, w: z.right, h: z.rightToY - z.rightFromY }, { x: 0, y: 1920 - z.bottom, w: 1080 - z.right, h: z.bottom }];
 const ZR = {   // מלבני ממשק האפליקציה (מתוך CFG.safe.zones): לתצוגה המקדימה ולבדיקת האזור הבטוח (לא נכנסים לייצוא)
   get ig() { return zoneRects(CFG.safe.zones.ig); }, get tt() { return zoneRects(CFG.safe.zones.tt); },
 };
@@ -693,7 +694,7 @@ const CURSOR_X = 430;                                                  // עיצ
 const STRIP = { l: 0, r: 1080 };                                       // רצועת הטאב לרוחב מלא
 function safeBox() {                                                   // האזור שבו מותר לשים אלמנטים חשובים, לפי האפליקציה שנבחרה
   const zs = (S.platform === 'both' ? ['ig', 'tt'] : [S.platform]).map(p => CFG.safe.zones[p] || CFG.safe.zones.ig), pd = CFG.safe.pad;
-  return { l: CFG.safe.left, r: W - Math.max(...zs.map(z => z.right)) - 0, t: Math.max(...zs.map(z => z.top)) + pd, b: H - Math.max(...zs.map(z => z.bottom)) - pd };
+  return { l: CFG.safe.left, r: W - Math.max(...zs.map(z => z.right)) - 0, t: Math.max(...zs.map(zoneTop)) + pd, b: H - Math.max(...zs.map(z => z.bottom)) - pd };
 }
 function layoutFocus() {                                               // מסך מפוצל: וידאו למעלה (נקי), פאנל טאב למטה שנגמר מעל כיתוב האפליקציה
   const sb = safeBox(), SP = CFG.split, PN = CFG.panel, T = CFG.tab, lw = SP.lineWidth;
@@ -704,11 +705,19 @@ function layoutFocus() {                                               // מסך
   const cTop = hdr.y + hdr.h, cBot = cTop + cH;
   const cw = Math.min(T.widthPct * (sb.r - sb.l), sb.r - sb.l), cx0 = sb.l + (sb.r - sb.l - cw) / 2, span = T.stringsPct * cH;
   const k = Math.min(T.fontScale, span / 5 / 40);
-  return { focus: true, z: zone(), k, top: S.tabTop, videoY, videoH: S.tabTop ? H - videoY : edge, splitY: edge, nameY: cTop + cH * 0.085, str0: cTop + cH * 0.27, strSpan: span,
+  const L = { focus: true, z: zone(), k, top: S.tabTop, videoY, videoH: S.tabTop ? H - videoY : edge, splitY: edge, nameY: cTop + cH * 0.085, str0: cTop + cH * 0.27, strSpan: span,
     cursorX: cx0 + T.cursorPct * cw, cardTop: cBot, cardBot: cBot, panel: { x: cx0, y: cTop, w: cw, h: cH }, hdr, sb };
+  if (S.tabTop && hdr.h === 12 && !pillText()) { const d = Math.max(0, Math.round(inkTop(L) - sb.t)); ['splitY', 'videoY', 'nameY', 'str0', 'cardTop', 'cardBot'].forEach(q => { L[q] -= d; }); L.videoH += d; L.panel.y -= d; hdr.y -= d; L.markTop = sb.t + 6; }      // בלי שורת כותרת: הטאב עולה עד לשורה של האפליקציה
+  return L;
 }
 const hasSong = () => S.showSong && !!($('song').value.trim() || $('artist').value.trim());
 const hasCard = () => S.showBlock || S.showSide || hasSong();          // בלי אף חלק של הכרטיס, הכרטיס נעלם והווידאו מקבל את המקום
+function inkTop(L) {                                                   // הנקודה הכי גבוהה שהטאב מצייר: שמות תווים, P.M. או בנד על המיתר הראשון
+  const k = L.k, tl = S.timeline; let y = S.showNames ? L.nameY - 27 * k : L.str0 - 34 * k; if (!tl) return y;
+  if (tl.pm && tl.pm.length) y -= 28 * k;
+  if (tl.bend1 == null) tl.bend1 = Math.max(0, ...tl.beats.flatMap(b => b.notes).filter(q => q.str === 1).flatMap(q => [q.bend, ...(q.tied || []).map(x => x.bend)]).filter(Boolean).map(b => 69 + Math.min(b.max, 8) * 4.5));
+  return tl.bend1 ? Math.min(y, L.str0 - tl.bend1 * k) : y;
+}
 function layout() { const L = layoutBase(); L.videoY = L.videoY || 0; if (L.bandY == null) L.bandY = L.videoH; return L; }      // videoY/videoH: אזור הווידאו · bandY: ראש רצועת הטאב · top: הטאב מעל הווידאו
 function layoutBase() {                                                    // ברירת מחדל (וידאו 1000) = המידות של v1
   if (S.mode === 'speech') return { z: zone(), k: 1, videoH: H, nameY: 0, str0: 0, strSpan: 0, cursorX: 330, cardTop: 0, cardBot: 0 };
@@ -722,7 +731,7 @@ function layoutBase() {                                                    // ב
   const L = { z, k, videoH: vh + d1 + d2 - (tg && tg.enabled ? tg.pmSpace || 0 : 0), nameY: vh + R * 0.075 + d1 + d2, str0: str0 + d1 + d2, strSpan: span, cursorX: CURSOR_X, cardTop: cardTop + d2, cardBot: cardBot + d2 };
   const move = d => ['videoH', 'nameY', 'str0', 'cardTop', 'cardBot'].forEach(q => { L[q] += d; });
   if (!hasCard()) { L.cardTop = L.cardBot = Math.round(L.str0 + span + 44 * k); move(H - (tg && tg.enabled ? tg.bottomSpace : 240) - L.cardBot); }
-  if (S.tabTop) { move(safeBox().t - L.videoH); L.top = true; L.bandY = L.videoH; L.videoY = L.cardBot + (hasCard() ? 28 : 0); L.videoH = H - L.videoY; }
+  if (S.tabTop) { move(Math.round(safeBox().t - inkTop(L))); L.top = true; L.bandY = 0; L.videoY = L.cardBot + (hasCard() ? 28 : 0); L.videoH = H - L.videoY; }
   return L;
 }
 let LY = null;
@@ -1529,7 +1538,7 @@ function drawTab(g, t) {
     }
     const run = runShift(t, LY.cursorX + markShift, F ? z.r - 60 * k : Math.min(z.r - 130 * k, 900)); markShift += run; runK = Math.min(1, run / 40);      // בקלאסי: עוצר לפני עמודת האייקונים של האפליקציות
     const fit = tabFit(g, tl, pps, k, F, fz), base = LY.cursorX + tabShift - fit.px(st), X = s => base + fit.px(s), BX = b => base + fit.at(b);
-    if (F && S.markStyle !== 'column') drawMarkerLine(g, C.mark, y0 + 8, y0 + bandH - 8);
+    if (F && S.markStyle !== 'column') drawMarkerLine(g, C.mark, Math.max(y0 + 8, LY.markTop || 0), y0 + bandH - 8);
     if (cur >= 0 && S.markStyle !== 'line') {           // עמודה בהירה דרך הצליל הנוכחי (לא במצב "קו בלבד")
       const xc = BX(tl.beats[cur]) + run, hw = (tl.beats[cur].grace ? 28 : 38) * k, top = (S.showNames ? LY.nameY - 30 * k : LY.str0 - 34 * k);
       const col = S.markStyle === 'column', top2 = top - (col ? 6 * k : 0);
@@ -2270,7 +2279,7 @@ $('cleanBtn').addEventListener('click', () => {                         // רק 
   if (SHOW.some(k => S[k])) { showPrev = SHOW.map(k => S[k]); SHOW.forEach(k => { S[k] = false; }); } else SHOW.forEach((k, i) => { S[k] = showPrev ? showPrev[i] : true; });
   save(); syncToggles(); render();
 });
-document.querySelectorAll('[data-pos]').forEach(b => b.addEventListener('click', () => { S.tabTop = b.dataset.pos === 'top'; endTxt = null; save(); syncToggles(); render(); }));
+document.querySelectorAll('[data-pos]').forEach(b => b.addEventListener('click', () => { S.tabTop = b.dataset.pos === 'top'; endTxt = null; save(); drawZones(); render(); }));
 $('endPlay').addEventListener('click', async () => { const e = endPlan(); if (e.why) return; vid.pause(); await seekTo(Math.max(tIn(), e.at - 1.5)); vid.play(); });
 $('readyOn').addEventListener('change', e => { S.readyOn = e.target.checked; save(); syncToggles(); render(); });
 $('holdOn').addEventListener('change', e => { S.titleHold = e.target.checked; save(); syncToggles(); render(); });
