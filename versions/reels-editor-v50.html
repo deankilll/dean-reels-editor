@@ -937,7 +937,7 @@ function buildTimeline(score, trackIdx, useCapo = true) {
 /* ---------- קבצים ---------- */
 function setupDrop(el, input, handler) {
   el.addEventListener('click', () => { input.value = ''; input.click(); });      // איפוס: אפשר לבחור שוב את אותו קובץ
-  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') input.click(); });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); el.click(); } });      // בלי זה רווח גם מפעיל את הנגן
   input.addEventListener('change', () => input.files[0] && handler(input.files[0]));
   ['dragenter', 'dragover'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.remove('over'); }));

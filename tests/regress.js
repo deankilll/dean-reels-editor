@@ -81,6 +81,9 @@ test('ביטול של סוג הפריטה מחזיר גם את הסוג לזיה
 test('צורת אקורד מתמונה לא חוזרת ריקה אחרי רענון', async p => {
   await p.evaluate(() => { S.shapes = { Am: { img: 'i1' }, G: newShape() }; save(); }); await p.reload(); eq(await p.evaluate('Object.keys(S.shapes)'), ['G']);
 });
+test('רווח על תיבת הקובץ פותח בחירה ולא מנגן', async p => {
+  await L.video(p, 'silent.mp4'); await p.evaluate('window.n = 0, vid.addEventListener("play", () => n++), $("inVideo").click = () => {}, $("dropVideo").focus()'); await p.keyboard.press(' '); await p.waitForTimeout(150); eq(await p.evaluate('n'), 0);
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {
