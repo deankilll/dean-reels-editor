@@ -2529,7 +2529,10 @@ async function projSave() {
       for (const [id, get] of put) if (!have.has(id)) { const b = await get(); await projTx('readwrite', st => st.put(b, id)); }
       if (video && !have.has(vidId) && PR.full !== vidId) {
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});      // מבקש מהדפדפן לא לפנות את השמירה
-        try { await projTx('readwrite', st => st.put(video, vidId)); } catch (e) { console.warn('video not saved', e); PR.full = vidId; projNote('אין מקום בדפדפן לסרטון. כל השאר נשמר'); }
+        try { await projTx('readwrite', st => st.put(video, vidId)); } catch (e) {
+          console.warn('video not saved', e); PR.full = vidId; projNote('אין מקום בדפדפן לסרטון. כל השאר נשמר');
+          await projTx('readwrite', st => st.delete(vidId)).catch(() => {});      // Chrome סופר את הקובץ החלקי עד פעולת מחיקה, ובלי זה גם השמירות הקטנות נכשלות
+        }
       }
       PR.last = j;
     }

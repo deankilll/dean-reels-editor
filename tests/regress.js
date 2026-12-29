@@ -84,10 +84,10 @@ test('צורת אקורד מתמונה לא חוזרת ריקה אחרי רענ�
 test('רווח על תיבת הקובץ פותח בחירה ולא מנגן', async p => {
   await L.video(p, 'silent.mp4'); await p.evaluate('window.n = 0, vid.addEventListener("play", () => n++), $("inVideo").click = () => {}, $("dropVideo").focus()'); await p.keyboard.press(' '); await p.waitForTimeout(150); eq(await p.evaluate('n'), 0);
 });
-module.exports = { T, test, eq, near, hash, dropOn };
-
-if (require.main === module) (async () => {
+async function run(T) {                      // שלוש בדיקות במקביל, כל אחת בדפדפן נקי
   await media(); const b = await L.launch(), f = process.argv[2] || '', list = T.filter(t => t.name.includes(f)); let bad = 0, i = 0;
   await Promise.all([0, 1, 2].map(async () => { while (i < list.length) { const t = list[i++], p = await b.page(t.o); let e = null; try { await t.fn(p, b); if (p.errs.length) throw new Error('שגיאת עמוד: ' + p.errs[0]); } catch (x) { e = x; bad++; } console.log(e ? '✗' : '✓', t.name, e ? '\n    ' + String(e.message).slice(0, 300).split('\n')[0] : ''); await p.context().close(); } }));
   console.log(`${list.length - bad}/${list.length}`); await b.close(); process.exit(bad ? 1 : 0);
-})();
+}
+module.exports = { run, eq, near, hash, dropOn };
+if (require.main === module) run(T);
