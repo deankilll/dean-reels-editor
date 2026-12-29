@@ -71,6 +71,9 @@ test('שינוי זמן של כתובית מסדר מחדש את הרשימה', 
   await p.evaluate(() => { S.caps = [[1, 'א'], [3, 'ב']].map(([t, w], i) => { const c = { id: i + 1, t0: t, t1: t + 1, words: [] }; setCapText(c, w); return c; }); renderCaps(); const r = $('capList').children[0]; r.querySelector('.c1').value = '5.5'; r.querySelector('.c0').value = '4.5'; r.querySelector('.c0').dispatchEvent(new Event('change')); });
   eq(await p.evaluate('S.caps.map(c => c.t0)'), [3, 4.5]); eq(await p.evaluate('[...document.querySelectorAll("#capList .ct")].map(e => e.value)'), ['ב', 'א']);
 });
+test('"התחלה כאן" בפריטה מציג את הכרטיס מיד', async p => {
+  await p.evaluate('setMode("speech")'); await L.video(p, 'silent.mp4'); await L.start(p); await p.evaluate('$("stIn").click()'); eq(await p.evaluate('[!!gfxBoxes.strum, $("stCells").children.length]'), [true, 8]);
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {

@@ -3050,8 +3050,8 @@ $('stDetect').addEventListener('click', async () => {
   const st = detectStrum(AN, kindSel);
   if (st) { S.strum = st; renderStrum(); render(); gfxInfo('זוהתה פריטה. בדקו את התבנית ותקנו אם צריך'); } else gfxInfo('לא נמצאו מספיק מכות בקטע הנבחר');
 });
-$('stIn').addEventListener('click', () => { S.strum = S.strum || { on: true, kind: kindSel, hits: [], pat: new Array(KINDS[kindSel].len).fill('-'), cells: [], phase: 0, h0: 0, u: .2, a: 0, b: 999 }; S.strum.a = vid.currentTime; if (S.strum.b < S.strum.a) S.strum.b = S.strum.a + 5; $('stInfo').textContent = `התחלה ${S.strum.a.toFixed(1)}`; });
-$('stOut').addEventListener('click', () => { S.strum = S.strum || { on: true, kind: kindSel, hits: [], pat: new Array(KINDS[kindSel].len).fill('-'), cells: [], phase: 0, h0: 0, u: .2, a: 0, b: 999 }; S.strum.b = Math.max(vid.currentTime, S.strum.a + 1); $('stInfo').textContent = `סוף ${S.strum.b.toFixed(1)}`; });
+$('stIn').addEventListener('click', () => { S.strum = S.strum || { on: true, kind: kindSel, hits: [], pat: new Array(KINDS[kindSel].len).fill('-'), cells: [], phase: 0, h0: 0, u: .2, a: 0, b: 999 }; S.strum.a = vid.currentTime; if (S.strum.b < S.strum.a) S.strum.b = S.strum.a + 5; renderStrum(); render(); $('stInfo').textContent = `התחלה ${S.strum.a.toFixed(1)}`; });
+$('stOut').addEventListener('click', () => { S.strum = S.strum || { on: true, kind: kindSel, hits: [], pat: new Array(KINDS[kindSel].len).fill('-'), cells: [], phase: 0, h0: 0, u: .2, a: 0, b: 999 }; S.strum.b = Math.max(vid.currentTime, S.strum.a + 1); renderStrum(); render(); $('stInfo').textContent = `סוף ${S.strum.b.toFixed(1)}`; });
 $('stPhM').addEventListener('click', () => { if (S.strum) { S.strum.phase--; remap(); } });
 $('stPhP').addEventListener('click', () => { if (S.strum) { S.strum.phase++; remap(); } });
 $('stU').addEventListener('change', e => { if (S.strum && +e.target.value > 20) { S.strum.u = +e.target.value / 1000; remap(); } });
