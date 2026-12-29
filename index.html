@@ -3,11 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>עורך הרילס של דין · v48</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/alphaTab.min.js"></script>
+<title>עורך הרילס של דין · v49</title>
+<script>
+/* הספריות והפונט נטענים מ-lib/ שליד הדף, בכתובות מוחלטות (ה-workers נוצרים מ-blob, ושם אין כתובת יחסית). עותק ב-versions/ משתמש באותה lib/.
+   קובץ שנפתח לבד, בלי lib/ לידו (file:// או claude.ai), טוען מהרשת כמו עד v48. window.REELS_CDN עוקף לבדיקות. */
+(() => {
+  const site = /^https?:$/.test(location.protocol) && !/claude\.ai|claudeusercontent/.test(location.host);
+  const dir = site ? new URL('.', location.href).href : null, base = site ? dir.replace(/versions\/$/, '') : null;
+  window.REELS_LIB = window.REELS_CDN || (site ? base + 'lib' : 'https://cdn.jsdelivr.net/npm');
+  window.REELS_SW = location.protocol === 'https:' && site && dir === base && !/githack/.test(location.host) ? base + 'sw.js' : null;   // אופליין: רק באתר עצמו
+  if (site) document.write(`<link rel="manifest" href="${base}manifest.webmanifest"><link rel="icon" type="image/png" href="${base}icon-192.png"><link rel="apple-touch-icon" href="${base}icon-180.png">`);
+  document.write(`<link rel="stylesheet" href="${site ? base + 'lib/heebo@v28/heebo.css' : 'https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap'}">`);
+  document.write(`<script src="${window.REELS_LIB}/@coderline/alphatab@1.9.0/dist/alphaTab.min.js"><\/script>`);
+})();
+</script>
 <style>
 /* ===== ערכות צבע ===== */
 :root, [data-theme="dark"] {
@@ -458,6 +467,7 @@ body.speech .tabonly, body.speech #dropGp, body.speech #scoreInfo { display:none
           <div class="seg2"><button data-fps="30">30</button><button data-fps="60">60</button></div>
         </div>
         <button class="btn" id="frameBtn" disabled>🖼️ תצוגת פריים לפני רינדור</button>
+        <div class="hint" id="offReady" hidden>מוכן לאופליין</div>
     </div>
   </section>
   </div>
@@ -636,7 +646,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v48';
+const VERSION = 'v49';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -656,6 +666,7 @@ const STR = {
   done: 'מוכן!', failed: 'הייצוא נכשל', cancel: 'ביטול', close: 'סגירה',
   sec: 'ש׳',
   convertTimeout: 'הממיר לא נטען. פתחו את העורך מהקישור (לא כקובץ מקומי) ונסו שוב',
+  capOffline: 'אין רשת. תמלול אוטומטי צריך חיבור', capNoNet: 'אין תשובה מהשרת. בדקו את הרשת ואת כתובת השרת',
 };
 
 /* ---------- מצב ---------- */
@@ -1966,7 +1977,7 @@ $('seek').addEventListener('change', () => { if (!scrubPlay) return; if (vid.see
 document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(e.target.tagName)) { e.preventDefault(); $('playBtn').click(); } });
 
 /* ---------- ייצוא ---------- */
-const CDN = window.REELS_CDN || 'https://cdn.jsdelivr.net/npm'; // ניתן לעקוף לבדיקות מקומיות
+const CDN = window.REELS_LIB;   // נקבע בראש הקובץ: lib/ שליד הדף, או window.REELS_CDN לבדיקות
 const FF = CDN + '/@ffmpeg/ffmpeg@0.12.15/dist';
 const FFCORE = CDN + '/@ffmpeg/core@0.12.10/dist/esm';
 // MP4 ישיר רק עם H.264 (אחרת אינסטגרם עלול לדחות) — אחרת WebM ואז המרה
@@ -2870,6 +2881,7 @@ async function makeWav16k(t0, t1) {
 $('capTranscribe').addEventListener('click', async () => {
   const info = $('capInfo'), url = $('capUrl').value.trim(); capCfgSave();
   if (!S.audio) { info.textContent = 'אין אודיו לתמלול — בחרו וידאו עם קול'; return; }
+  if (!navigator.onLine) { info.textContent = STR.capOffline; return; }
   if (!/^https?:\/\//i.test(url)) { info.textContent = 'חסרה כתובת שרת — הדביקו אותה כאן בלשונית "שרת"'; goPage($('capSrv')); return; }
   if (S.caps.length && !confirm('להחליף את הכתוביות הקיימות?')) return;
   const t0 = tIn(), t1 = tOut(), btn = $('capTranscribe'); btn.disabled = true;
@@ -2885,7 +2897,7 @@ $('capTranscribe').addEventListener('click', async () => {
     if (!ws.length) throw new Error('לא זוהו מילים');
     S.caps = groupWords(ws); renderCaps(); render();
     info.textContent = `${ws.length} מילים ב-${S.caps.length} כתוביות. תקנו טקסט וזמנים ברשימה`;
-  } catch (e) { info.textContent = 'התמלול נכשל: ' + (e.name === 'AbortError' ? 'השרת לא ענה בזמן' : e.message); }
+  } catch (e) { info.textContent = 'התמלול נכשל: ' + (e.name === 'AbortError' ? 'השרת לא ענה בזמן' : e instanceof TypeError ? STR.capNoNet : e.message); }
   btn.disabled = false;
 });
 renderCaps();
@@ -3129,6 +3141,33 @@ renderCaps(); syncStyle(); $('capo').value = S.capo; $('chSize').value = S.chord
 $('videoH').closest('label').classList.add('tabonly', 'classicOnly');
 applyTheme(); buildCats(); openStart(); updateUI();
 document.fonts.ready.then(render);
+
+/* ---------- אופליין ----------
+   sw.js שומר את הדף ואת הספריות הקטנות בהתקנה. מה שחסר (ffmpeg core, בערך 31MB) יורד מכאן ברקע, כי ל-service worker יש הגבלת זמן ריצה.
+   "מוכן לאופליין" מוצג רק אחרי ש-sw.js של אותה גרסה בדק שכל קובץ באמת שמור. */
+if (window.REELS_SW && 'serviceWorker' in navigator) {
+  let filling = false;
+  const status = async () => {
+    const sw = (await navigator.serviceWorker.ready).active;
+    return new Promise((res, rej) => { const ch = new MessageChannel(); ch.port1.onmessage = e => res(e.data); setTimeout(rej, 10000, new Error('sw status')); sw.postMessage('status', [ch.port2]); });
+  };
+  const fill = async () => {
+    if (filling) return; filling = true;
+    try {
+      let st = await status();
+      if (st.version === VERSION && st.missing.length) {
+        const c = await caches.open(st.cache);
+        for (const u of st.missing) { try { const r = await fetch(u); if (r.ok) await c.put(u, r); } catch (e) { console.warn('offline: ' + u, e); } }
+        st = await status();
+      }
+      $('offReady').hidden = !(st.version === VERSION && st.app && !st.missing.length); fitPans();
+    } catch (e) { console.warn('offline', e); }
+    filling = false;
+  };
+  addEventListener('load', () => { navigator.serviceWorker.register(window.REELS_SW).catch(() => {}); setTimeout(fill, 1500); });
+  navigator.serviceWorker.addEventListener('controllerchange', fill);      // גרסה חדשה של sw.js נכנסה לפעולה
+  addEventListener('online', fill);
+}
 </script>
 </body>
 </html>
