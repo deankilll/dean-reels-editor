@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>עורך הרילס של דין · v46</title>
+<title>עורך הרילס של דין · v47</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -364,8 +364,13 @@ body.speech .tabonly, body.speech #dropGp, body.speech #scoreInfo { display:none
     </div>
   </section>
   <section class="pan tabonly" data-cat="tabs" data-name="טאבים">
+    <div class="pg" data-sub="תנועה">
+        <div class="f">מה זז בזמן הנגינה
+          <div class="seg2"><button data-move="scroll">הטאב זז</button><button data-move="pages">רק הסימון זז</button></div>
+        </div>
+        <label class="f"><span id="ppsName"></span><input type="range" id="pps" min="200" max="800" step="20" value="420"></label>
+    </div>
     <div class="pg" data-sub="תצוגה">
-        <label class="f">מהירות גלילת הטאב<input type="range" id="pps" min="200" max="800" step="20" value="420"></label>
         <div class="f">סימון הצליל הנוכחי
           <div class="seg3"><button data-mark="both">עמודה + קו</button><button data-mark="column">עמודה בלבד</button><button data-mark="line">קו בלבד</button></div>
         </div>
@@ -630,7 +635,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v46';
+const VERSION = 'v47';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -664,6 +669,7 @@ const S = {
   titleHold: true, titleHoldSec: 1, titleAnim: 'fly',      // כניסת הכותרת: השהיה למעלה (שניות), ושם האנימציה (id מתוך TITLE_ANIMS)
   endMode: 'run',                                            // סיום, אחרי התו האחרון: 'video' = הטאב יורד והווידאו נפתח עד מעל הטקסט של האפליקציה · 'run' = הטאב נשאר והסמן ממשיך ימינה · 'off' = הטאב עומד
   showSide: true, showSong: true, showPill: true,            // מה מוצג: משבצת הצוואר/הטקסט, שם השיר והאמן, תווית הכיוון והקאפו (וגם showNames, showBlock, titleHold)
+  tabMove: 'scroll',                                         // 'scroll' = הטאב זז מתחת לסמן · 'pages' = הטאב עומד ורק הסימון זז, שורה אחרי שורה
   tabTop: false,                                             // הטאב מעל הווידאו
   readyOn: true,                                             // "מוכנים?" בתיבה האדומה עד התו הראשון
   soloBox: 'neck', soloText: '',                             // סרטון סולו, המשבצת ליד התיבה האדומה: 'neck' = מיני צוואר · 'text' = טקסט חופשי
@@ -672,7 +678,7 @@ const MODES = {
   tab: { draw: (ctx, t) => { if (LY.focus) { pinned(ctx, () => { ctx.translate(0, endVy); drawPanelBg(ctx); }); drawTab(ctx, t); drawTuningFocus(ctx); drawChip(ctx, t); pinned(ctx, () => drawRequest(ctx, t - tIn())); drawTitleIn(ctx, t - tIn()); } else { drawTab(ctx, t); drawCard(ctx, t); pinned(ctx, () => drawRequest(ctx, t - tIn())); drawTitleIn(ctx, t - tIn()); } } },
   speech: null, // שלב 2: חיתוך שקטים לפי סף עוצמה + כתוביות עבריות (Whisper — רק אחרי אישור דין)
 };
-const PERSIST = ['theme', 'pps', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle', 'titleHold', 'titleHoldSec', 'titleAnim', 'soloBox', 'soloText', 'readyOn', 'endMode', 'showSide', 'showSong', 'showPill', 'tabTop'];
+const PERSIST = ['theme', 'pps', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle', 'titleHold', 'titleHoldSec', 'titleAnim', 'soloBox', 'soloText', 'readyOn', 'endMode', 'showSide', 'showSong', 'showPill', 'tabTop', 'tabMove'];
 function save() { try { const o = {}; PERSIST.forEach(k => o[k] = S[k]); o.v = 44; localStorage.setItem('deanReels', JSON.stringify(o)); } catch (e) {} }
 function load() { try { const o = JSON.parse(localStorage.getItem('deanReels') || '{}'); if (!(o.v >= 29)) delete o.titleAnim;   /* ב-v28 נשמר 'none' בלי שנבחר */ if (o.endFull === false && !o.endMode) o.endMode = 'off';   /* v42 */ if (!(o.v >= 44) && o.endMode === 'video') delete o.endMode;   /* ב-v43 נשמר 'video' בלי שנבחר */ PERSIST.forEach(k => { if (o[k] != null) S[k] = o[k]; }); } catch (e) {} }
 
@@ -1174,7 +1180,7 @@ function wrap(g, text, maxW) {
 }
 // זמן בווידאו → זמן בתווים
 const scoreTime = t => t - S.offset + (S.timeline ? S.timeline.firstSec : 0);
-const firstLead = () => !LY.focus && S.showBlock && readyGap() ? Math.min(0.1, 30 * LY.k / S.pps) : 0;      // אחרי "מוכנים?": התו הראשון נדלק כשהקצה שלו נוגע בסמן (כ-0.07 שניות), ולא רק כשמרכזו מגיע. אחרת "מוכנים?" נראה כאילו הוא מאחר
+const firstLead = () => S.tabMove !== 'pages' && !LY.focus && S.showBlock && readyGap() ? Math.min(0.1, 30 * LY.k / S.pps) : 0;      // אחרי "מוכנים?": התו הראשון נדלק כשהקצה שלו נוגע בסמן (כ-0.07 שניות), ולא רק כשמרכזו מגיע. אחרת "מוכנים?" נראה כאילו הוא מאחר
 const litBeatIdx = st => { const i = curBeatIdx(st), b = S.timeline.beats; return i < 0 && b.length && st >= b[0].start - firstLead() ? 0 : i; };      // התו המואר: בטאב, בתיבה האדומה ובצוואר יחד
 function curBeatIdx(st) {
   const b = S.timeline.beats; let lo = 0, hi = b.length - 1, r = -1;
@@ -1459,14 +1465,15 @@ function safeReport() {                                                // בוד
   }));
   return { boxes: bx, bad, overlap };
 }
-function drawPalm(g, tl, X, z, y0, st, C, k) {                        // פאלם מיוט: "P.M." מעל התו הראשון וקו מקווקו עד התו האחרון בקטע. מעל שורת שמות התווים, כך שלא נוגע במספרים ובסימוני הטכניקה
+function drawPalm(g, tl, X, z, y0, st, C, k, pg) {                        // פאלם מיוט: "P.M." מעל התו הראשון וקו מקווקו עד התו האחרון בקטע. מעל שורת שמות התווים, כך שלא נוגע במספרים ובסימוני הטכניקה
   let top = y0, room = (S.showNames ? LY.nameY - 27 * k : LY.str0 - 34 * k) - y0;
   if (room < 18 * k) { top = LY.nameY + 27 * k; room = LY.str0 - 22 * k - top; }     // מסך מפוצל: אין מקום מעל השמות, אז בין השמות למיתרים
   const fs = Math.min(28 * k, room * 1.17), y = top + Math.max(room / 2, room - 4 * k - fs * 0.36), xe = z.r - 10;   // צמוד לשורת השמות ולא לקו האדום
   g.save(); g.font = `800 ${fs}px Heebo, Arial`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.direction = 'ltr'; g.fillStyle = g.strokeStyle = C.fg; g.lineWidth = 3 * k;
   const w = g.measureText(STR.pm).width, cap = fs * 0.36, ci = litBeatIdx(st), cs = ci >= 0 ? tl.beats[ci].start : -1;
   for (const r of tl.pm) {
-    const xa = X(r.t0) - 19 * k, xb = X(r.t1) + 19 * k; if (xb < z.l - 100 || xa > xe) continue;
+    if (pg && (r.t1 < pg.t0 - 0.002 || r.t0 >= pg.t1 - 0.002)) continue;      // קטע שנמשך משורה לשורה מסומן בכל אחת מהן
+    const xa = (pg && !pg.has(r.t0) ? pg.xs[0] : X(r.t0)) - 19 * k, xb = (pg && !pg.has(r.t1) ? pg.end : X(r.t1)) + 19 * k; if (xb < z.l - 100 || xa > xe) continue;
     g.globalAlpha = r.t1 < cs - 0.001 ? 0.35 : 1;                              // קטע שעבר: חלש כמו התווים שלו
     g.fillText(STR.pm, xa, y + cap);
     if (r.n > 1 && xb > xa + w + 14 * k) {
@@ -1477,8 +1484,8 @@ function drawPalm(g, tl, X, z, y0, st, C, k) {                        // פאל�
   g.restore();
 }
 const GRACE = 0.7;                                                     // צליל חן: קטן יותר, וצמוד משמאל לתו שלו
-function tabFit(g, tl, pps, k, F, fz) {                                // מקום לסימונים: איפה עוברים קווי התיבה, איפה יושבים צלילי החן, והרחבה חלקה של הטאב במקומות צפופים. מחושב פעם אחת ונשמר
-  g.font = `900 38px Heebo, Arial`; const key = [pps, k, F, S.showNames, S.markStyle, CFG.marker.curScale, LY.str0, LY.strSpan, g.measureText('10').width].join();
+function tabFit(g, tl, pps, k, F, fz, area) {                                // מקום לסימונים: איפה עוברים קווי התיבה, איפה יושבים צלילי החן, והרחבה חלקה של הטאב במקומות צפופים. מחושב פעם אחת ונשמר
+  g.font = `900 38px Heebo, Arial`; const key = [pps, k, F, S.showNames, S.markStyle, CFG.marker.curScale, LY.str0, LY.strSpan, g.measureText('10').width, area].join();
   if (tl.fit && tl.fit.key === key) return tl.fit;
   const n = tl.stringCount, gap = LY.strSpan / (n - 1), B = tl.beats, curF = (F ? 38 * CFG.marker.curScale : 42), gr = b => b.grace ? GRACE : 1, fb = (px, b) => fz(px) * gr(b);
   const half = (b, px, par) => Math.max(...b.notes.map(q => noteBox(g, q, fb(px * k, b), par).w)) / 2;
@@ -1495,11 +1502,12 @@ function tabFit(g, tl, pps, k, F, fz) {                                // מקו
     }
     run = [];
     for (const q of b.notes) if (q.bend) { R = Math.max(R, bendR(q.bend, q.str, h)); }
-    pts.push({ t: b.start, L, R, mark, wide: R > h });
+    pts.push({ t: b.start, t0: Math.min(b.start, ...B.slice(0, i).reverse().slice(0, 8).filter(q => anchor[q.i] && anchor[q.i].t === b.start).map(q => q.start)), L, R, mark, wide: R > h, nm: nameHalf(b, true) });
     const T = {}; for (const q of b.notes) for (const x of q.tied) { const hp = noteBox(g, q, fz(38 * k), true).w / 2, o = T[x.t] = T[x.t] || { t: x.t, L: hp, R: hp, mark: true, wide: true }; o.L = Math.max(o.L, hp); o.R = Math.max(o.R, bendR(x.bend, q.str, hp)); }
     pts.push(...Object.values(T));
   });
   pts.sort((a, b) => a.t - b.t);
+  if (area) return tl.fit = { key, pages: tabPages(tl, pts, anchor, pps * 0.42, k, area) };
   const cdf = z => z <= -1 ? 0 : z >= 1 ? 1 : (1 + z + Math.sin(Math.PI * z) / Math.PI) / 2, bumps = [];
   const wide = s => { let v = 0; for (const u of bumps) if (s > u.c - u.H) v += u.A * cdf((s - u.c) / u.H); return v; };
   const px = s => s * pps + wide(s), end = B.length ? B[B.length - 1].start : 0;
@@ -1517,11 +1525,39 @@ function tabFit(g, tl, pps, k, F, fz) {                                // מקו
   });
   return tl.fit = { key, px, bars, at: (b) => anchor[b.i] ? px(anchor[b.i].t) - anchor[b.i].d : px(b.start), barAfter: x => { const v = bars.find(q => q > x); return v == null ? Infinity : v; } };
 }
+function tabPages(tl, pts, anchor, pps, k, [x0, x1, spare]) {                 // "רק הסימון זז": מחלק את הטאב לשורות קבועות. כל שורה נגמרת בקו תיבה אם אפשר, ונפרסת לרוחב
+  const barIn = i => i + 1 < pts.length && tl.bars.some(x => x > pts[i].t + 0.003 && x <= pts[i + 1].t + 0.003), out = [], N = pts.length, tail = 44 * k;
+  const gapOf = i => { const a = pts[i], b = pts[i + 1], dt = b.t - a.t; return dt < 0.003 ? 0 : Math.max(a.R + b.L + (barIn(i) ? 30 : 12) * k, (a.nm || 0) + (b.nm || 0) + 6 * k, Math.min(dt * pps, 240 * k)); };
+  const gaps = pts.map((_, i) => i + 1 < N ? gapOf(i) : 0), best = Array(N + 1).fill(Infinity), cut = []; best[N] = 0;
+  for (let i = N - 1; i >= 0; i--) for (let j = i, w = pts[i].L; j < N; w += gaps[j++]) {       // החלוקה המאוזנת ביותר: שורות מלאות, עדיפות לסיום בקו תיבה, ובלי שורה של תו או שניים
+    const full = (w + pts[j].R + tail + (j === N - 1 ? spare : 0)) / (x1 - x0); if (full > 1 && j > i) break;
+    const c = best[j + 1] + 0.15 + (1 - Math.min(1, full)) ** 2 + (barIn(j) || j === N - 1 ? 0 : 0.15) + (j - i < 2 ? 0.5 : 0); if (c < best[i]) { best[i] = c; cut[i] = j; }
+  }
+  for (let i = 0; i < N;) {
+    const e = cut[i]; let sum = 0; for (let q = i; q < e; q++) sum += gaps[q];
+    const f = sum ? Math.min(2.2, Math.max(0.5, (x1 - x0 - pts[i].L - pts[e].R - tail - (e === N - 1 ? spare : 0)) / sum)) : 1, ts = [], xs = []; let x = x0 + pts[i].L;
+    for (let q = i; q <= e; q++) { ts.push(pts[q].t); xs.push(x); if (q < e) x += gaps[q] * f; }
+    const bars = []; for (let q = i; q < e; q++) if (barIn(q)) { const a = xs[q - i] + pts[q].R, b = xs[q - i + 1] - pts[q + 1].L; bars.push(Math.max((a + b) / 2, b - 26 * k)); }
+    if (barIn(e) || e === N - 1) bars.push(x + pts[e].R + tail - 4 * k);
+    out.push({ t0: pts[i].t, first: Math.min(...pts.slice(i, e + 1).map(q => q.t0 == null ? q.t : q.t0)), prev: i ? pts[i - 1].t : null, t1: e + 1 < N ? pts[e + 1].t : Infinity, ts, xs, bars, end: x + pts[e].R + tail / 2 }); i = e + 1;
+  }
+  out.forEach((p, n) => {
+    p.flip = n ? p.first - Math.min(0.3, (p.first - p.prev) * 0.4) : -Infinity;                      // השורה מתחלפת רגע לפני התו הראשון שלה
+    p.has = s => s >= p.t0 - 0.002 && s < p.t1 - 0.002;
+    p.px = s => { const i = p.ts.findIndex(v => v > s + 1e-6), T = p.ts, X = p.xs, n = T.length - 1; return i === 0 ? X[0] : i < 0 ? X[n] : X[i - 1] + (X[i] - X[i - 1]) * (s - T[i - 1]) / (T[i] - T[i - 1]); };
+    p.on = b => p.has(anchor[b.i] ? anchor[b.i].t : b.start);
+    p.at = b => p.on(b) ? anchor[b.i] ? p.px(anchor[b.i].t) - anchor[b.i].d : p.px(b.start) : (anchor[b.i] ? anchor[b.i].t : b.start) < p.t0 ? -1e4 : p.end + 70 * k;      // תו בשורה הבאה: הקשת או הסלייד יוצאים החוצה מימין
+    p.barAfter = x => { const v = p.bars.find(q => q > x); return v == null ? Infinity : v; };
+  });
+  out.forEach((p, n) => { const nx = out[n + 1], last = p.ts[p.ts.length - 1];
+    p.line = s => s < p.t0 ? Math.max(x0, p.xs[0] - (p.t0 - s) * 300 * k) : s <= last || !nx ? p.px(s) : p.px(last) + (p.end - p.px(last)) * Math.min(1, (s - last) / Math.max(0.05, nx.flip - last)); });
+  return out;
+}
 function drawTab(g, t) {
   const T = th(), tl = S.timeline, k = LY.k, F = !!LY.focus, P = LY.panel;
   const z = F ? { l: P.x, r: P.x + P.w } : STRIP, y0 = F ? P.y : LY.bandY, bandH = F ? P.h : LY.cardTop - LY.bandY;
   const C = F ? focusColors(T) : { mask: T.bg, fg: T.fg, line: T.line, mark: T.accent, muted: T.muted }, MF = F ? minFont() : 0, fz = px => Math.max(px, MF);
-  const edge = F ? (x => Math.max(0, Math.min(1, (x - z.l - 24) / (110 * k), (z.r - 24 - x) / (90 * k)))) : (() => 1);
+  const PG = S.tabMove === 'pages', edge = F && !PG ? (x => Math.max(0, Math.min(1, (x - z.l - 24) / (110 * k), (z.r - 24 - x) / (90 * k)))) : (() => 1);
   if (!F) { g.fillStyle = T.bg; g.fillRect(0, LY.bandY, W, bandH); }
   const n = tl ? tl.stringCount : 6, gap = LY.strSpan / (n - 1);
   const yOf = s => LY.str0 + (s - 1) * gap, yLast = yOf(n);
@@ -1534,32 +1570,36 @@ function drawTab(g, t) {
     const cur = ci >= 0 && st < tl.beats[ci].end + 0.05 ? ci : -1;
     if (tl.beats.length) {                              // הצליל האחרון נעצר במרכז בהאטה רציפה: הסטת הטאב מתחילה לפני שהוא מגיע, כך שמהירותו יורדת לאפס בדיוק כשהוא מתחיל
       const last = tl.beats[tl.beats.length - 1].start, mf = (z.l + z.r) / 2 - LY.cursorX;
-      if (mf > 0) { const D = Math.max(0.3, 2 * mf / pps), u = Math.max(0, Math.min(1, (scoreTime(t) - (last - D)) / D)); tabShift = mf * u * u; markShift = mf * u * u * (3 - 2 * u); }   // התווים מאטים עד עצירה; המחוון בהאצה והאטה חלקות (סטייה של פחות מ-80ms מהסנכרון בזמן ההגעה)
+      if (mf > 0 && !PG) { const D = Math.max(0.3, 2 * mf / pps), u = Math.max(0, Math.min(1, (scoreTime(t) - (last - D)) / D)); tabShift = mf * u * u; markShift = mf * u * u * (3 - 2 * u); }   // התווים מאטים עד עצירה; המחוון בהאצה והאטה חלקות (סטייה של פחות מ-80ms מהסנכרון בזמן ההגעה)
     }
+    const spare = S.endMode === 'run' ? 170 * k : 0, area = PG && (F ? [z.l + 34 * k + 40, z.r - 6, spare] : [z.l + 112 * k, S.tabTop ? 1000 : safeBox().r - 10, spare]);      // למטה: התווים לא נכנסים מתחת לעמודת האייקונים של האפליקציות
+    const fit0 = tabFit(g, tl, pps, k, F, fz, area), pg = PG && fit0.pages.length ? fit0.pages.reduce((r, p) => st >= p.flip ? p : r) : null, fit = pg || fit0;
+    if (pg) markShift = pg.line(st) - LY.cursorX;
     const run = runShift(t, LY.cursorX + markShift, F ? z.r - 60 * k : Math.min(z.r - 130 * k, 900)); markShift += run; runK = Math.min(1, run / 40);      // בקלאסי: עוצר לפני עמודת האייקונים של האפליקציות
-    const fit = tabFit(g, tl, pps, k, F, fz), base = LY.cursorX + tabShift - fit.px(st), X = s => base + fit.px(s), BX = b => base + fit.at(b);
+    const base = pg ? 0 : LY.cursorX + tabShift - (fit.px ? fit.px(st) : 0), X = s => pg && !pg.has(s) ? 1e5 : base + fit.px(s), BX = b => base + fit.at(b);
     if (F && S.markStyle !== 'column') drawMarkerLine(g, C.mark, Math.max(y0 + 8, LY.markTop || 0), y0 + bandH - 8);
-    if (cur >= 0 && S.markStyle !== 'line') {           // עמודה בהירה דרך הצליל הנוכחי (לא במצב "קו בלבד")
+    if (cur >= 0 && S.markStyle !== 'line' && (!pg || pg.on(tl.beats[cur]))) {           // עמודה בהירה דרך הצליל הנוכחי (לא במצב "קו בלבד")
       const xc = BX(tl.beats[cur]) + run, hw = (tl.beats[cur].grace ? 28 : 38) * k, top = (S.showNames ? LY.nameY - 30 * k : LY.str0 - 34 * k);
       const col = S.markStyle === 'column', top2 = top - (col ? 6 * k : 0);
       g.fillStyle = C.mark; g.globalAlpha = F ? CFG.marker.columnAlpha : (col ? 0.2 : 0.17); g.fillRect(xc - hw, top2, 2 * hw, yLast + (col ? 36 : 26) * k - top2); g.globalAlpha = 1;
     }
     g.strokeStyle = C.line; g.lineWidth = 4;
-    for (const bx of fit.bars) { const x = base + bx; if (x < z.l - 10 || x > z.r + 10) continue; g.beginPath(); g.moveTo(x, yOf(1)); g.lineTo(x, yLast); g.stroke(); }
+    for (const bx of fit.bars || []) { const x = base + bx; if (x < z.l - 10 || x > z.r + 10) continue; g.beginPath(); g.moveTo(x, yOf(1)); g.lineTo(x, yLast); g.stroke(); }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
     tl.beats.forEach((b, i) => {
-      const x = BX(b), gz = b.grace ? GRACE : 1; if (x < z.l - 200 || x > z.r + 120) return;
-      const isCur = i === cur, past = !isCur && b.start < st, fs = fz((isCur ? (F ? 38 * CFG.marker.curScale : 42) : 38) * k) * gz, ef = edge(x);
+      const off = pg && !pg.on(b); if (off && !b.notes.some(q => q.tied.some(v => pg.has(v.t)))) return;      // off: התו עצמו בשורה הקודמת, ורק ההמשך שלו כאן
+      const x = BX(b), gz = b.grace ? GRACE : 1; if (!off && (x < z.l - 200 || x > z.r + 120)) return;
+      const isCur = i === cur, past = !isCur && b.start < st, fs = fz((isCur ? (F ? 38 * CFG.marker.curScale : 42) : 38) * k) * gz, ef = off ? 1 : edge(x);
       if (ef <= 0.01) return;
       g.globalAlpha = (past ? 0.35 : 1) * ef;
       const nm = b.notes.map(nt => pretty(nt.name)).join(' ');            // שורת שמות התווים (אופציונלית)
       g.font = `900 ${fz((isCur ? 40 : 34) * k) * gz}px Heebo, Arial`;
-      if (!S.showNames) {} else if (isCur) {
+      if (!S.showNames || off) {} else if (isCur) {
         const tw = g.measureText(nm).width + 30 * gz * k;
         rr(g, x - tw / 2, LY.nameY - 27 * gz * k, tw, 54 * gz * k, (S.markStyle === 'column' ? 4 : 12) * k); g.fillStyle = C.mark; g.fill(); g.fillStyle = T.accentFg;
       } else g.fillStyle = C.fg;
-      if (S.showNames) g.fillText(nm, x, LY.nameY + 2 * k);
-      for (const nt of b.notes) {                       // מספרי סריג ישר על המיתר
+      if (S.showNames && !off) g.fillText(nm, x, LY.nameY + 2 * k);
+      if (!off) for (const nt of b.notes) {             // מספרי סריג ישר על המיתר
         const y = yOf(nt.str), bx = noteBox(g, nt, fs);
         if (isCur) { rr(g, x - bx.w / 2, y - bx.h / 2, bx.w, bx.h, (S.markStyle === 'column' ? 4 : 10) * k); g.fillStyle = C.mark; g.fill(); g.fillStyle = T.accentFg; }
         else { g.fillStyle = C.mask; g.fillRect(x - bx.w / 2, y - bx.h * 0.45, bx.w, bx.h * 0.9); g.fillStyle = C.fg; }
@@ -1569,13 +1609,14 @@ function drawTab(g, t) {
         const y = yOf(nt.str), bxa = noteBox(g, nt, fs), wa = bxa.w, lw = 5 * k, d = 11 * k, L = 26 * k;
         const toCur = nt.link && nt.link.beat.i === cur, col = isCur || toCur ? C.mark : C.fg;
         g.strokeStyle = col; g.globalAlpha = (past && !toCur ? 0.35 : 1) * ef;
-        if (nt.bend) bendArrow(g, x, y, bxa, nt.bend, col, k);
-        if (nt.vib) vibWave(g, x, y, bxa, nt.vib === 2, col, k, nt.str > 1 ? base + fit.barAfter(x - base) - 6 * k : Infinity);
+        if (nt.bend && !off) bendArrow(g, x, y, bxa, nt.bend, col, k);
+        if (nt.vib && !off) vibWave(g, x, y, bxa, nt.vib === 2, col, k, nt.str > 1 ? base + fit.barAfter(x - base) - 6 * k : Infinity);
         for (const q of nt.tied) {                       // בנד על המשך של צליל קשור: המספר בסוגריים והחץ, במקום שבו הבנד קורה
           const xt = X(q.t), et = edge(xt), bt = noteBox(g, nt, fz(38 * k), true), a0 = g.globalAlpha; if (et <= 0.01 || xt > z.r + 60) continue;
           g.globalAlpha = (past ? 0.35 : 1) * et; g.fillStyle = C.mask; g.fillRect(xt - bt.w / 2, y - bt.h * 0.45, bt.w, bt.h * 0.9); g.fillStyle = col; g.fillText(bt.lbl, xt, y + 2 * k);
           bendArrow(g, xt, y, bt, q.bend, col, k); g.globalAlpha = a0; g.textAlign = 'center'; g.textBaseline = 'middle';
         }
+        if (off) continue;
         if (nt.link) {
           const to = nt.link.to, xb = BX(nt.link.beat), fb = fz((toCur ? (F ? 38 * CFG.marker.curScale : 42) : 38) * k) * (nt.link.beat.grace ? GRACE : 1), wb = noteBox(g, to, fb).w, yb = yOf(to.str);
           if (nt.link.kind === 'hp') {                   // האמר-און / פול-אוף: קשת מעל שני הצלילים
@@ -1597,7 +1638,7 @@ function drawTab(g, t) {
       }
       g.globalAlpha = 1;
     });
-    drawPalm(g, tl, X, z, y0, st, C, k);
+    drawPalm(g, tl, X, z, y0, st, C, k, pg);
   }
   if (!F) {
     const gl = g.createLinearGradient(z.l, 0, z.l + 110 * k, 0);
@@ -2265,6 +2306,7 @@ function syncToggles() {
   document.querySelectorAll('[data-fps]').forEach(b => b.classList.toggle('on', +b.dataset.fps === S.fps));
   document.querySelectorAll('[data-mark]').forEach(b => b.classList.toggle('on', b.dataset.mark === S.markStyle));
   document.querySelectorAll('[data-show]').forEach(b => { b.classList.toggle('on', !!S[b.dataset.show]); b.setAttribute('aria-pressed', !!S[b.dataset.show]); }); $('cleanBtn').textContent = SHOW.some(k => S[k]) ? 'רק טאבים' : 'להחזיר את התצוגה';
+  document.querySelectorAll('[data-move]').forEach(b => b.classList.toggle('on', b.dataset.move === S.tabMove)); $('ppsName').textContent = S.tabMove === 'pages' ? 'מרווח בין התווים' : 'מהירות גלילת הטאב';
   document.querySelectorAll('[data-pos]').forEach(b => b.classList.toggle('on', (b.dataset.pos === 'top') === S.tabTop)); document.body.classList.toggle('tabtop', S.tabTop);
   $('readyOn').checked = S.readyOn; document.querySelectorAll('[data-end]').forEach(b => b.classList.toggle('on', b.dataset.end === S.endMode));
   $('holdOn').checked = S.titleHold; $('holdSec').value = S.titleHoldSec; $('holdWrap').hidden = $('animWrap').hidden = !S.titleHold; document.querySelectorAll('[data-anim]').forEach(b => b.classList.toggle('on', b.dataset.anim === titleAnim().id)); $('holdLbl').textContent = `משך ההשהיה: ${(+S.titleHoldSec).toFixed(1)} שניות`;
@@ -2279,6 +2321,7 @@ $('cleanBtn').addEventListener('click', () => {                         // רק 
   if (SHOW.some(k => S[k])) { showPrev = SHOW.map(k => S[k]); SHOW.forEach(k => { S[k] = false; }); } else SHOW.forEach((k, i) => { S[k] = showPrev ? showPrev[i] : true; });
   save(); syncToggles(); render();
 });
+document.querySelectorAll('[data-move]').forEach(b => b.addEventListener('click', () => { S.tabMove = b.dataset.move; save(); syncToggles(); render(); }));
 document.querySelectorAll('[data-pos]').forEach(b => b.addEventListener('click', () => { S.tabTop = b.dataset.pos === 'top'; endTxt = null; save(); drawZones(); render(); }));
 $('endPlay').addEventListener('click', async () => { const e = endPlan(); if (e.why) return; vid.pause(); await seekTo(Math.max(tIn(), e.at - 1.5)); vid.play(); });
 $('readyOn').addEventListener('change', e => { S.readyOn = e.target.checked; save(); syncToggles(); render(); });
