@@ -36,6 +36,10 @@ test('לחיצה כפולה על ייצוא מפעילה ייצוא אחד', asy
   await p.evaluate(() => { S.fps = 30; S.tOut = 1; window.n = 0; const V = VideoEncoder; window.VideoEncoder = class extends V { constructor(o) { super(o); window.n++; } }; $('exportBtn').click(); $('exportBtn').click(); });
   await p.waitForFunction('!$("mDownload").hidden && !S.exporting', null, { timeout: 60000 }); await p.waitForTimeout(500); eq(await p.evaluate('n'), 1, 'מספר הייצואים:');
 });
+test('קובץ שנגרר באמצע ייצוא לא מחליף את הסרטון', async p => {
+  await L.video(p, 'silent.mp4'); await L.start(p); await p.evaluate('S.fps = 30'); await p.click('#exportBtn'); await p.waitForFunction('S.exporting && S.forceT > 0.2');
+  await dropOn(p, null, 'land.mp4'); await p.waitForFunction('!S.exporting', null, { timeout: 60000 }); eq(await p.evaluate('S.videoName'), 'silent');
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {

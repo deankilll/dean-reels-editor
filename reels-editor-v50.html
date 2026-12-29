@@ -944,6 +944,7 @@ function setupDrop(el, input, handler) {
   el.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; f && routeFile(f); });
 }
 function routeFile(f) {
+  if (S.exporting) return;                                   // באמצע ייצוא לא מחליפים קובץ
   if (/\.(gp|gpx|gp[345])$/i.test(f.name)) onGp(f);
   else if (f.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(f.name)) onVideo(f);
 }
