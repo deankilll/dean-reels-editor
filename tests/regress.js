@@ -5,6 +5,23 @@ const near = (a, b, d, m = '') => { if (!(Math.abs(a - b) <= d)) throw new Error
 const hash = p => p.evaluate(() => { const d = ctx.getImageData(0, 0, W, H).data; let h = 0; for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; return h; });
 const dropOn = (p, sel, name) => p.evaluate(async ([sel, b64, name]) => { const f = new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], name, { type: 'video/mp4' }), dt = new DataTransfer(); dt.items.add(f); (sel ? document.querySelector(sel) : document.body).dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); }, [sel, require('fs').readFileSync(M(name)).toString('base64'), name]);
 
+test('החלפה לסרטון בלי סאונד: הסנכרון של הקודם לא נשאר', async p => { await L.video(p, 'port.mp4'); near(await p.evaluate('S.offset'), 1, 0.02); await L.video(p, 'silent.mp4'); eq(await p.evaluate('S.offset'), 0); });
+test('החלפת סרטון: העוצמה נמדדת על הסאונד החדש', async p => {
+  await L.video(p, 'port.mp4'); await L.video(p, 'quiet.mp4'); const [pk, real, l] = await p.evaluate(() => { let m = 0; for (const v of S.audio.getChannelData(0)) m = Math.max(m, Math.abs(v)); return [trimPeak(), m, measureLUFS(S.audio, tIn(), tOut())]; });
+  near(pk, real, 0.001, 'שיא:'); const l2 = await p.evaluate('(lufsCache = null, measureLUFS(S.audio, tIn(), tOut()))'); near(l, l2, 0.01, 'LUFS:');
+});
+test('החלפת סרטון: האקורדים, הפריטה והניתוח של הקודם נמחקים', async p => {
+  await p.evaluate('setMode("speech")'); await L.video(p, 'port.mp4'); await p.evaluate('runAnalyze()'); await p.evaluate(() => { S.chords = [{ t0: 1, t1: 2, name: 'Am' }]; renderChords(); });
+  if (!await p.evaluate('!!AN && !!S.strum')) throw new Error('הניתוח לא רץ'); await L.video(p, 'land.mp4'); eq(await p.evaluate('[!!AN, S.chords.length, !!S.strum, $("chordList").children.length]'), [false, 0, false, 0]);
+});
+test('החלפת סרטון באמצע ניתוח: התוצאות של הקודם לא נכנסות', async p => {
+  await p.evaluate('setMode("speech")'); await L.video(p, 'port.mp4'); await p.evaluate('window.job = runAnalyze(), 0'); await L.video(p, 'silent.mp4'); await p.evaluate('job'); eq(await p.evaluate('[!!AN, S.chords.length, $("gfxAnalyze").disabled]'), [false, 0, false]);
+});
+test('החלפת סרטון באמצע תמלול: הכתוביות של הקודם לא נכנסות', async p => {
+  await p.evaluate('setMode("speech")'); await L.video(p, 'port.mp4');
+  await p.evaluate(() => { window.fetch = () => new Promise(r => { window.answer = () => r(new Response(JSON.stringify({ words: [{ w: 'שלום', s: 0, e: 1 }] }))); }); $('capUrl').value = 'https://x.invalid'; $('capTranscribe').click(); });
+  await p.waitForFunction('!!window.answer'); await L.video(p, 'land.mp4'); await p.evaluate('answer()'); await p.waitForFunction('!$("capTranscribe").disabled'); eq(await p.evaluate('S.caps.length'), 0);
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {

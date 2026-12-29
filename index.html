@@ -951,19 +951,24 @@ document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => { e.preventDefault(); [...(e.dataTransfer?.files || [])].forEach(routeFile); });
 
 let vidTok = 0;
+function clearVideoState() {                                 // כל מה ששייך לסרטון הקודם: סאונד, מדידות, סנכרון, חיתוך, כתוביות, אקורדים ופריטה
+  S.audio = S.peaks = S.env = S.autoOff = null; S.offsetSet = false; S.offset = 0; detailCenter = 0; peakCache = lufsCache = AN = null;
+  S.zoom = 1; S.px = 0; S.py = 0; S.tIn = 0; S.tOut = null; S.gainDb = 0; S.caps = []; S.chords = [];
+  S.strum = S.strum && S.strum.img ? { ...S.strum, a: 0, b: 999, hits: [], cells: [] } : null;      // כרטיס פריטה מתמונה לא תלוי בסרטון
+  $('offsetTxt').textContent = '—'; gfxInfo(GFX_HINT); renderCaps(); renderChords(); renderStrum();
+}
 async function onVideo(f) {
   startTouched = true;
-  vidTok++; document.querySelectorAll('.vwarn').forEach(e => e.remove());
+  const tok = ++vidTok; document.querySelectorAll('.vwarn').forEach(e => e.remove());
   if (S.videoURL) URL.revokeObjectURL(S.videoURL);
   S.videoFile = f; S.videoURL = URL.createObjectURL(f); S.videoName = f.name.replace(/\.[^.]+$/, '');
   $('fnVideo').textContent = f.name; $('dropVideo').classList.add('ok');
-  vid.src = S.videoURL;
+  clearVideoState(); S.audioBusy = true; vid.src = S.videoURL; updateUI();
   vid.onerror = () => { $('fnVideo').innerHTML = `<span class="err">${STR.videoError}</span>`; startState(); };
   await new Promise(r => vid.addEventListener('loadeddata', r, { once: true }));
-  S.offsetSet = false; S.autoOff = null; S.zoom = 1; S.px = 0; S.py = 0; S.tIn = 0; S.tOut = null; S.gainDb = 0; peakCache = null; S.caps = []; if (typeof renderCaps === 'function') renderCaps();
-  document.querySelectorAll('.vwarn').forEach(e => e.remove());
-  const tok = ++vidTok; looksExported(f).then(x => { if (x && tok === vidTok) $('dropVideo').insertAdjacentHTML('beforeend', `<div class="vwarn">${STR.exportedWarn}</div>`); startState(); }).catch(() => {});
-  S.audioBusy = true; render(); updateUI(); syncEdit(); histReset();
+  if (tok !== vidTok) return;                                // בינתיים נבחר סרטון אחר
+  looksExported(f).then(x => { if (x && tok === vidTok) $('dropVideo').insertAdjacentHTML('beforeend', `<div class="vwarn">${STR.exportedWarn}</div>`); startState(); }).catch(() => {});
+  render(); updateUI(); syncEdit(); histReset();
   try {
     const ac = () => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100);
     let buf;
@@ -2884,7 +2889,7 @@ $('capTranscribe').addEventListener('click', async () => {
   if (!navigator.onLine) { info.textContent = STR.capOffline; return; }
   if (!/^https?:\/\//i.test(url)) { info.textContent = 'חסרה כתובת שרת — הדביקו אותה כאן בלשונית "שרת"'; goPage($('capSrv')); return; }
   if (S.caps.length && !confirm('להחליף את הכתוביות הקיימות?')) return;
-  const t0 = tIn(), t1 = tOut(), btn = $('capTranscribe'); btn.disabled = true;
+  const t0 = tIn(), t1 = tOut(), buf = S.audio, btn = $('capTranscribe'); btn.disabled = true;
   try {
     info.textContent = 'מכין אודיו…'; const wav = await makeWav16k(t0, t1);
     info.textContent = `שולח לתמלול (${(wav.size / 1048576).toFixed(1)}MB)… זה יכול לקחת כדקה בהפעלה ראשונה`;
@@ -2894,6 +2899,7 @@ $('capTranscribe').addEventListener('click', async () => {
     if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'מפתח הגישה לא התקבל' : 'השרת החזיר שגיאה ' + r.status);
     const j = await r.json(), raw = j.words || (j.segments || []).flatMap(sg => sg.words || []);
     const ws = raw.map(o => { const s = +(o.s ?? o.start) + t0; return { w: String(o.w ?? o.word ?? o.text ?? '').trim(), s, e: Math.max(s + 0.05, +(o.e ?? o.end) + t0) }; }).filter(o => o.w && isFinite(o.s) && isFinite(o.e)).sort((a, b) => a.s - b.s);
+    if (S.audio !== buf) throw new Error('הסרטון הוחלף בינתיים');
     if (!ws.length) throw new Error('לא זוהו מילים');
     S.caps = groupWords(ws); renderCaps(); render();
     info.textContent = `${ws.length} מילים ב-${S.caps.length} כתוביות. תקנו טקסט וזמנים ברשימה`;
@@ -2904,13 +2910,15 @@ renderCaps();
 
 
 /* ---- ממשק ---- */
-let AN = null;
+let AN = null; const GFX_HINT = $('gfxInfo').textContent;
 function gfxInfo(t) { $('gfxInfo').textContent = t; }
 async function runAnalyze() {
   if (!S.audio) { gfxInfo('אין אודיו בווידאו'); return; }
-  $('gfxAnalyze').disabled = true; gfxInfo('מנתח את האודיו… 0%');
+  $('gfxAnalyze').disabled = true; gfxInfo('מנתח את האודיו… 0%'); const buf = S.audio;
   try {
-    AN = await analyzeAudio(S.audio, p => gfxInfo(`מנתח את האודיו… ${Math.round(p * 100)}%`)); pickOnsets(AN, +$('stSens').value);
+    const an = await analyzeAudio(buf, p => { if (S.audio === buf) gfxInfo(`מנתח את האודיו… ${Math.round(p * 100)}%`); });
+    if (S.audio !== buf) { $('gfxAnalyze').disabled = false; return; }      // הסרטון הוחלף באמצע הניתוח
+    AN = an; pickOnsets(AN, +$('stSens').value);
     S.chords = suggestChords(AN);
     const st = detectStrum(AN, kindSel); if (st) S.strum = st;
     renderChords(); renderStrum(); render();
