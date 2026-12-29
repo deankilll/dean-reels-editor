@@ -45,6 +45,11 @@ test('ביטול בזמן ההמרה ל-MP4 עוצר את הייצוא', async p
   await p.click('#mCancel'); await p.waitForFunction('!S.exporting', null, { timeout: 60000 }); eq(await p.evaluate('[$("mDownload").hidden, $("modal").classList.contains("show")]'), [true, false]);
   await p.click('#exportBtn'); await p.waitForFunction('!$("mDownload").hidden', null, { timeout: 60000 });                                       // ואפשר לייצא שוב
 }, { q: '?realtime=1&forceWebm=1' });
+test('כפתורים כבויים נשארים כבויים אחרי רענון וייצוא', async p => {
+  const st = () => p.evaluate('[$("reqClear").disabled, $("capClear").disabled, document.querySelector("[data-list=capList] .lp").disabled]'); eq(await st(), [true, true, true], 'בפתיחה:');
+  await L.video(p, 'silent.mp4'); await L.start(p); await p.evaluate('S.fps = 30, S.tOut = 1'); await p.click('#exportBtn'); await p.waitForFunction('!$("mDownload").hidden && !S.exporting', null, { timeout: 60000 }); eq(await st(), [true, true, true], 'אחרי ייצוא:');
+  eq(await p.evaluate('$("trimReset").disabled'), false, 'שאר הכפתורים חוזרים:');
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {

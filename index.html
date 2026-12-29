@@ -2535,11 +2535,13 @@ pad.addEventListener('dblclick', () => resetCrop());
 function resetCrop() { S.zoom = 1; S.px = 0; S.py = 0; render(); }
 $('resetCrop').addEventListener('click', resetCrop);
 ['song', 'artist', 'title'].forEach(id => $(id).addEventListener('input', () => render()));
+let expLock = [];                            // מה שננעל בזמן ייצוא. רק הוא משתחרר בסוף (מה שהיה כבוי נשאר כבוי)
 function updateUI() {
   $('exportBtn').disabled = !vid.src || S.exporting || S.audioBusy;      // לא מייצאים לפני שהקול מוכן
   $('frameBtn').disabled = !vid.src || S.exporting;
   if (vid.duration && !S.exporting) $('tm').textContent = `${fmt(vid.currentTime)} / ${fmt(vid.duration)}`;
-  document.querySelectorAll('#pager button, #pager input, #pager select, #pager textarea, #fsBtn').forEach(el => { if (el.id !== 'frameBtn') el.disabled = S.exporting; });
+  if (S.exporting && !expLock.length) { expLock = [...document.querySelectorAll('#pager button, #pager input, #pager select, #pager textarea, #fsBtn')].filter(el => el.id !== 'frameBtn' && !el.disabled); expLock.forEach(el => { el.disabled = true; }); }
+  else if (!S.exporting) { expLock.forEach(el => { el.disabled = false; }); expLock = []; }
   startState(); histSync(); if (mqDesk.matches && curPg) relayout();
 }
 /* ================= מצב דיבור: אקורדים ופריטה ================= */
