@@ -964,7 +964,10 @@ async function onVideo(f) {
   S.videoFile = f; S.videoURL = URL.createObjectURL(f); S.videoName = f.name.replace(/\.[^.]+$/, '');
   $('fnVideo').textContent = f.name; $('dropVideo').classList.add('ok');
   clearVideoState(); S.audioBusy = true; vid.src = S.videoURL; updateUI();
-  vid.onerror = () => { $('fnVideo').innerHTML = `<span class="err">${STR.videoError}</span>`; startState(); };
+  vid.onerror = () => {                                      // הקובץ לא נפתח: בלי סרטון, ובלי שאריות מהקודם
+    if (tok !== vidTok) return; vidTok++; S.audioBusy = false; S.videoFile = null; S.videoName = ''; vid.removeAttribute('src'); vid.load();
+    $('fnVideo').innerHTML = `<span class="err">${STR.videoError}</span>`; $('dropVideo').classList.remove('ok'); $('tm').textContent = '0:00 / 0:00'; $('seek').value = 0; render(); updateUI(); syncEdit(); histReset();
+  };
   await new Promise(r => vid.addEventListener('loadeddata', r, { once: true }));
   if (tok !== vidTok) return;                                // בינתיים נבחר סרטון אחר
   looksExported(f).then(x => { if (x && tok === vidTok) $('dropVideo').insertAdjacentHTML('beforeend', `<div class="vwarn">${STR.exportedWarn}</div>`); startState(); }).catch(() => {});

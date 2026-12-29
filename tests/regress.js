@@ -22,6 +22,15 @@ test('החלפת סרטון באמצע תמלול: הכתוביות של הקו�
   await p.evaluate(() => { window.fetch = () => new Promise(r => { window.answer = () => r(new Response(JSON.stringify({ words: [{ w: 'שלום', s: 0, e: 1 }] }))); }); $('capUrl').value = 'https://x.invalid'; $('capTranscribe').click(); });
   await p.waitForFunction('!!window.answer'); await L.video(p, 'land.mp4'); await p.evaluate('answer()'); await p.waitForFunction('!$("capTranscribe").disabled'); eq(await p.evaluate('S.caps.length'), 0);
 });
+test('סרטון פגום אחרי סרטון תקין: אין ייצוא ואין שאריות', async p => {
+  await L.video(p, 'port.mp4'); await p.setInputFiles('#inVideo', M('bad.mp4')); await p.waitForSelector('#fnVideo .err'); await p.waitForTimeout(200);
+  eq(await p.evaluate('[$("exportBtn").disabled, S.audio, $("startGo").disabled]'), [true, null, true]);
+});
+test('סרטון פגום באמצע קריאת הקול: לא נתקע על "קורא את הקול"', async p => {
+  await p.evaluate(() => { const d = OfflineAudioContext.prototype.decodeAudioData; OfflineAudioContext.prototype.decodeAudioData = async function (b) { await new Promise(r => setTimeout(r, 1200)); return d.call(this, b); }; });
+  await p.setInputFiles('#inVideo', M('port.mp4')); await p.waitForFunction('S.audioBusy'); await p.setInputFiles('#inVideo', M('bad.mp4')); await p.waitForTimeout(1800); eq(await p.evaluate('!!S.audioBusy'), false);
+  await L.video(p, 'land.mp4'); eq(await p.evaluate('$("exportBtn").disabled'), false);
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {
