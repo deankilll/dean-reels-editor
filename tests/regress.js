@@ -74,6 +74,10 @@ test('שינוי זמן של כתובית מסדר מחדש את הרשימה', 
 test('"התחלה כאן" בפריטה מציג את הכרטיס מיד', async p => {
   await p.evaluate('setMode("speech")'); await L.video(p, 'silent.mp4'); await L.start(p); await p.evaluate('$("stIn").click()'); eq(await p.evaluate('[!!gfxBoxes.strum, $("stCells").children.length]'), [true, 8]);
 });
+test('ביטול של סוג הפריטה מחזיר גם את הסוג לזיהוי הבא', async p => {
+  await p.evaluate('setMode("speech")'); await L.video(p, 'silent.mp4'); await L.start(p); await p.evaluate('$("stIn").click()'); await p.waitForTimeout(450);
+  await p.evaluate('document.querySelector("[data-k=\'16\']").click()'); await p.waitForTimeout(450); await p.evaluate('histGo(-1)'); eq(await p.evaluate('[S.strum.kind, kindSel]'), ['8', '8']);
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {

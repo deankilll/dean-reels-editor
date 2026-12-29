@@ -2463,6 +2463,7 @@ function histGo(d) {
   $('pps').value = S.pps; $('videoH').value = S.videoH; $('capo').value = S.capo; $('chSize').value = S.chordPos.w; $('stSize').value = S.strumPos.w;
   reqImg = h.req; $('reqClear').disabled = !reqImg; $('reqInfo').textContent = h.info; syncDesign();
   if (moved) { setOffset(off); detailCenter = S.offset; }
+  if (S.strum) kindSel = S.strum.kind;
   renderCaps(); renderChords(); renderStrum(); syncEdit(); drawWaves(); render(); clearTimeout(histTimer); histSync();
 }
 $('undoBtn').addEventListener('click', () => histGo(-1)); $('redoBtn').addEventListener('click', () => histGo(1));
