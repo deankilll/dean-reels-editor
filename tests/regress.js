@@ -66,6 +66,11 @@ test('"בלי חיתוך" מרענן את התמונה', async p => {
   await L.video(p, 'silent.mp4'); await L.gp(p, 'solo.gp'); await L.start(p); await p.evaluate(async () => { S.tIn = 2; syncEdit(); await seekTo(2.3); await new Promise(r => setTimeout(r, 200)); render(); $('trimReset').click(); });
   const a = await hash(p); await p.evaluate('render()'); eq(a === await hash(p), true, 'התמונה מעודכנת:');
 });
+test('שינוי זמן של כתובית מסדר מחדש את הרשימה', async p => {
+  await p.evaluate('setMode("speech")'); await L.video(p, 'silent.mp4'); await L.start(p);
+  await p.evaluate(() => { S.caps = [[1, 'א'], [3, 'ב']].map(([t, w], i) => { const c = { id: i + 1, t0: t, t1: t + 1, words: [] }; setCapText(c, w); return c; }); renderCaps(); const r = $('capList').children[0]; r.querySelector('.c1').value = '5.5'; r.querySelector('.c0').value = '4.5'; r.querySelector('.c0').dispatchEvent(new Event('change')); });
+  eq(await p.evaluate('S.caps.map(c => c.t0)'), [3, 4.5]); eq(await p.evaluate('[...document.querySelectorAll("#capList .ct")].map(e => e.value)'), ['ב', 'א']);
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {
