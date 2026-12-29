@@ -1058,7 +1058,7 @@ async function onGp(f) {
     $('tuning').value = tuningLabel(S.timeline.tuning, S.timeline.tuningNames);
     showScoreInfo();
   } catch (e) {
-    console.error(e); S.score = null; S.timeline = null;
+    console.error(e); S.score = null; S.timeline = null; $('dropGp').classList.remove('ok'); ['trackWrap', 'capoWrap', 'chordWrap'].forEach(id => { $(id).hidden = true; });
     $('fnGp').innerHTML = `<span class="err">${STR.gpError}</span>`;
     $('scoreInfo').textContent = '';
   }

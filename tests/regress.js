@@ -54,6 +54,9 @@ test('גרירת סרטון לתיבה טוענת אותו פעם אחת', async
   await p.evaluate(() => { window.n = 0; const u = URL.createObjectURL; URL.createObjectURL = f => { if (f instanceof File) window.n++; return u.call(URL, f); }; });
   await dropOn(p, '#dropVideo', 'port.mp4'); await L.ready(p); eq(await p.evaluate('n'), 1, 'מספר הטעינות:');
 });
+test('Guitar Pro פגום אחרי תקין: הערוץ והקאפו של הקודם נעלמים', async p => {
+  await L.gp(p, 'two.gp'); eq(await p.evaluate('[$("trackWrap").hidden, $("capoWrap").hidden]'), [false, false]); await L.gp(p, 'bad.gp'); eq(await p.evaluate('[$("trackWrap").hidden, $("capoWrap").hidden, $("chordWrap").hidden]'), [true, true, true]);
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {
