@@ -3073,8 +3073,6 @@ pad.addEventListener('pointermove', e => { if (!gdrag || e.pointerId !== gdrag.i
 const gUp = e => { if (gdrag && e.pointerId === gdrag.id) { gdrag = null; save(); } };
 pad.addEventListener('pointerup', gUp, true); pad.addEventListener('pointercancel', gUp, true);
 
-Object.keys(S.shapes).forEach(k => { if (S.shapes[k] && S.shapes[k].img) delete S.shapes[k]; });
-
 
 /* ---------- עיצוב: החלפת סגנון, עריכת קונפיגורציה, תצוגת פריים ---------- */
 function syncStyle() {
@@ -3158,6 +3156,7 @@ setupDrop($('dropVideo'), $('inVideo'), onVideo);
 setupDrop($('dropGp'), $('inGp'), onGp);
 
 load();
+Object.keys(S.shapes).forEach(k => { if (S.shapes[k] && S.shapes[k].img) delete S.shapes[k]; });      // התמונות עצמן לא נשמרות בהגדרות. חייב לבוא אחרי load
 $('ver').textContent = VERSION;
 $('pps').value = S.pps; $('videoH').value = S.videoH; drawZones(); syncToggles();
 renderCaps(); syncStyle(); $('capo').value = S.capo; $('chSize').value = S.chordPos.w; $('stSize').value = S.strumPos.w;

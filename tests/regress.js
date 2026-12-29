@@ -78,6 +78,9 @@ test('ביטול של סוג הפריטה מחזיר גם את הסוג לזיה
   await p.evaluate('setMode("speech")'); await L.video(p, 'silent.mp4'); await L.start(p); await p.evaluate('$("stIn").click()'); await p.waitForTimeout(450);
   await p.evaluate('document.querySelector("[data-k=\'16\']").click()'); await p.waitForTimeout(450); await p.evaluate('histGo(-1)'); eq(await p.evaluate('[S.strum.kind, kindSel]'), ['8', '8']);
 });
+test('צורת אקורד מתמונה לא חוזרת ריקה אחרי רענון', async p => {
+  await p.evaluate(() => { S.shapes = { Am: { img: 'i1' }, G: newShape() }; save(); }); await p.reload(); eq(await p.evaluate('Object.keys(S.shapes)'), ['G']);
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {
