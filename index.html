@@ -1914,7 +1914,7 @@ function syncEdit() {
   if (S.audio && vid.duration) { const l = measureLUFS(S.audio, tIn(), tOut()); $('lufsInfo').textContent = isFinite(l) ? `עוצמה נמדדת: \u2066${l.toFixed(1)} LUFS\u2069 · אחרי ההגברה: \u2066${(l + db).toFixed(1)} LUFS\u2069` : ''; } else $('lufsInfo').textContent = '';
   if (audioGraph) audioGraph.vol.gain.value = Math.pow(10, db / 20);
 }
-$('trimReset').addEventListener('click', () => { S.tIn = 0; S.tOut = null; syncEdit(); });
+$('trimReset').addEventListener('click', () => { S.tIn = 0; S.tOut = null; syncEdit(); render(); });
 $('normBtn').addEventListener('click', () => {
   if (!S.audio) return; const l = measureLUFS(S.audio, tIn(), tOut()); if (!isFinite(l)) { $('lufsInfo').textContent = 'הקטע שקט מדי למדידה'; return; }
   const pk = trimPeak(), need = -14 - l, cap = pk > 0 ? -1 - 20 * Math.log10(pk) : 12;      // שיא דגימה לא יעבור 1- dBFS

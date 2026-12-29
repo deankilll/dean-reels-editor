@@ -62,6 +62,10 @@ test('תצוגת פריים בלי כתובית וכרטיסים חצי-שקופ
   const shot = () => p.evaluate(async () => { await showFrame(0.5); const d = fcv.getContext('2d').getImageData(0, 1100, 1080, 300).data; let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0; return h; });
   await p.evaluate('$("zIg").checked = $("zTt").checked = false'); const a = await shot(); await p.evaluate(() => { const c = { id: 1, t0: 3, t1: 4, words: [] }; setCapText(c, 'שלום לכולם'); S.caps = [c]; }); eq(await shot(), a);
 });
+test('"בלי חיתוך" מרענן את התמונה', async p => {
+  await L.video(p, 'silent.mp4'); await L.gp(p, 'solo.gp'); await L.start(p); await p.evaluate(async () => { S.tIn = 2; syncEdit(); await seekTo(2.3); await new Promise(r => setTimeout(r, 200)); render(); $('trimReset').click(); });
+  const a = await hash(p); await p.evaluate('render()'); eq(a === await hash(p), true, 'התמונה מעודכנת:');
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {
