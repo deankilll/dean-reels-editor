@@ -2017,12 +2017,18 @@ async function getFFmpeg() {
   }
   return ffmpeg;
 }
+let stopConvert = null;                                      // ביטול באמצע ההמרה
 async function toMp4(webmBlob, totalDur) {
+  let dead = false; const stop = new Promise((_, no) => { stopConvert = () => { dead = true; no(new Error(STR.cancel)); }; }), job = toMp4Run(webmBlob, totalDur, () => dead); job.catch(() => {});
+  try { return await Promise.race([job, stop]); }
+  finally { stopConvert = null; if (dead && ffmpeg) { ffmpeg.terminate(); ffmpeg = null; } }
+}
+async function toMp4Run(webmBlob, totalDur, dead) {
   modal(true, STR.converting, STR.convertLoad, 0);
-  await getFFmpeg();
+  await getFFmpeg(); if (dead()) return null;
   const onProg = ({ message }) => {           // התקדמות לפי time= בלוג (ב-WebM מהדפדפן אין משך ידוע)
     const m = /time=(\d+):(\d+):([\d.]+)/.exec(message || '');
-    if (m) modal(true, null, STR.converting, Math.min(1, (+m[1] * 3600 + +m[2] * 60 + +m[3]) / totalDur));
+    if (m && !dead()) modal(true, null, STR.converting, Math.min(1, (+m[1] * 3600 + +m[2] * 60 + +m[3]) / totalDur));
   };
   ffmpeg.on('log', onProg);
   modal(true, null, STR.converting, 0);
@@ -2290,6 +2296,7 @@ async function exportReel() {
     if (!mime.startsWith('video/mp4')) blob = await toMp4(blob, total);
     deliver(blob, total);
   } catch (e) {
+    if (cancelReq) { modal(false); return; }
     console.error(e); modal(true, STR.failed, String(e && e.message || e), 0); $('mCancel').textContent = STR.close;
   } finally {
     if (audioGraph) audioGraph.mon.gain.value = 1;
@@ -2297,7 +2304,7 @@ async function exportReel() {
   }
 }
 $('exportBtn').addEventListener('click', exportReel);
-$('mCancel').addEventListener('click', () => { if (S.exporting) cancelReq = true; else modal(false); });
+$('mCancel').addEventListener('click', () => { if (S.exporting) { cancelReq = true; if (stopConvert) stopConvert(); } else modal(false); });
 
 /* ---------- UI כללי ---------- */
 function applyTheme() {

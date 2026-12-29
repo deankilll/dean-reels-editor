@@ -40,6 +40,11 @@ test('קובץ שנגרר באמצע ייצוא לא מחליף את הסרטו�
   await L.video(p, 'silent.mp4'); await L.start(p); await p.evaluate('S.fps = 30'); await p.click('#exportBtn'); await p.waitForFunction('S.exporting && S.forceT > 0.2');
   await dropOn(p, null, 'land.mp4'); await p.waitForFunction('!S.exporting', null, { timeout: 60000 }); eq(await p.evaluate('S.videoName'), 'silent');
 });
+test('ביטול בזמן ההמרה ל-MP4 עוצר את הייצוא', async p => {
+  await L.video(p, 'silent.mp4'); await L.start(p); await p.evaluate('S.fps = 30, S.tOut = 1.5'); await p.click('#exportBtn'); await p.waitForFunction('$("mTitle").textContent === STR.converting', null, { timeout: 30000 });
+  await p.click('#mCancel'); await p.waitForFunction('!S.exporting', null, { timeout: 60000 }); eq(await p.evaluate('[$("mDownload").hidden, $("modal").classList.contains("show")]'), [true, false]);
+  await p.click('#exportBtn'); await p.waitForFunction('!$("mDownload").hidden', null, { timeout: 60000 });                                       // ואפשר לייצא שוב
+}, { q: '?realtime=1&forceWebm=1' });
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {
