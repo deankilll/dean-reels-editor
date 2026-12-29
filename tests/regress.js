@@ -31,6 +31,11 @@ test('סרטון פגום באמצע קריאת הקול: לא נתקע על "ק
   await p.setInputFiles('#inVideo', M('port.mp4')); await p.waitForFunction('S.audioBusy'); await p.setInputFiles('#inVideo', M('bad.mp4')); await p.waitForTimeout(1800); eq(await p.evaluate('!!S.audioBusy'), false);
   await L.video(p, 'land.mp4'); eq(await p.evaluate('$("exportBtn").disabled'), false);
 });
+test('לחיצה כפולה על ייצוא מפעילה ייצוא אחד', async p => {
+  await L.video(p, 'silent.mp4'); await L.start(p);
+  await p.evaluate(() => { S.fps = 30; S.tOut = 1; window.n = 0; const V = VideoEncoder; window.VideoEncoder = class extends V { constructor(o) { super(o); window.n++; } }; $('exportBtn').click(); $('exportBtn').click(); });
+  await p.waitForFunction('!$("mDownload").hidden && !S.exporting', null, { timeout: 60000 }); await p.waitForTimeout(500); eq(await p.evaluate('n'), 1, 'מספר הייצואים:');
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {

@@ -2249,10 +2249,11 @@ async function exportOffline(cfg) {
 
 async function exportReel() {
   if (!vid.src || S.exporting) return;
+  S.exporting = true;                                        // לפני ההמתנה, כדי שלחיצה כפולה לא תפעיל שני ייצואים
   const cfg = await offlineCfg();
   if (cfg) return exportOffline(cfg);
   const mime = pickMime();
-  if (!mime) { alert(STR.failed); return; }
+  if (!mime) { S.exporting = false; alert(STR.failed); return; }
   S.exporting = true; cancelReq = false; updateUI();
   $('mDownload').hidden = true; $('mShare').hidden = true; $('mCancel').textContent = STR.cancel;
   modal(true, STR.exporting, STR.exportKeep, 0);
