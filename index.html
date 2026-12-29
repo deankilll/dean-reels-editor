@@ -2753,7 +2753,7 @@ function drawStrumCard(g, st, lit, pos, alpha) {
 function curChord(t) { for (let i = S.chords.length - 1; i >= 0; i--) if (t >= S.chords[i].t0 && t < S.chords[i].t1) return S.chords[i]; return null; }
 let gfxBoxes = { chord: null, strum: null, cap: null };
 function drawGfx(g, t) {
-  const ghost = !S.exporting && vid.paused; gfxBoxes = { chord: null, strum: null, cap: null };
+  const ghost = !S.exporting && !S.still && vid.paused; gfxBoxes = { chord: null, strum: null, cap: null };
   let seg = curChord(t), a = 1;
   if (!seg && ghost && S.chords.length) { seg = S.chords[0]; a = 0.45; }
   if (seg) gfxBoxes.chord = drawChordCard(g, seg.name, S.shapes[seg.name], S.chordPos, a);
@@ -2816,7 +2816,7 @@ const curCap = t => { for (const p of S.caps) if (t >= p.t0 - 0.02 && t < p.t1) 
 function drawCaps(g, t) {
   gfxBoxes.cap = null;
   if (!S.capsOn || !S.caps.length) return;
-  const ghost = !S.exporting && vid.paused; let p = curCap(t), a = 1;
+  const ghost = !S.exporting && !S.still && vid.paused; let p = curCap(t), a = 1;
   if (!p) { if (!ghost) return; p = S.caps.filter(c => c.t0 <= t).pop() || S.caps[0]; a = 0.45; }
   const size = S.capPos.size, lh = size * 1.22, cx = S.capPos.x, cy = S.capPos.y;
   g.save(); g.globalAlpha = a; g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.miterLimit = 2;
@@ -3128,7 +3128,7 @@ function frameOverlay() {
 async function showFrame(rel) {
   if (!vid.duration || S.exporting) return; if (fbusy) { fpend = rel; return; }
   fbusy = true; vid.pause(); const len = Math.max(0.1, tOut() - tIn()); rel = Math.max(0, Math.min(len - 0.05, rel));
-  $('frameT').max = len.toFixed(2); $('frameT').value = rel; await seekTo(tIn() + rel); render();
+  $('frameT').max = len.toFixed(2); $('frameT').value = rel; await seekTo(tIn() + rel); S.still = true; render(); S.still = false;      // כמו בייצוא: בלי כרטיסים חצי-שקופים
   fbmp = await createImageBitmap(cv); frameOverlay();
   const rp = safeReport(), el = $('frameSafe');
   if (!rp) el.textContent = 'בדיקת אזורי בטיחות זמינה בעיצוב החדש';

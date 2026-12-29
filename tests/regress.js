@@ -57,6 +57,11 @@ test('גרירת סרטון לתיבה טוענת אותו פעם אחת', async
 test('Guitar Pro פגום אחרי תקין: הערוץ והקאפו של הקודם נעלמים', async p => {
   await L.gp(p, 'two.gp'); eq(await p.evaluate('[$("trackWrap").hidden, $("capoWrap").hidden]'), [false, false]); await L.gp(p, 'bad.gp'); eq(await p.evaluate('[$("trackWrap").hidden, $("capoWrap").hidden, $("chordWrap").hidden]'), [true, true, true]);
 });
+test('תצוגת פריים בלי כתובית וכרטיסים חצי-שקופים שלא יהיו בייצוא', async p => {
+  await p.evaluate('setMode("speech")'); await L.video(p, 'silent.mp4'); await L.start(p);
+  const shot = () => p.evaluate(async () => { await showFrame(0.5); const d = fcv.getContext('2d').getImageData(0, 1100, 1080, 300).data; let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0; return h; });
+  await p.evaluate('$("zIg").checked = $("zTt").checked = false'); const a = await shot(); await p.evaluate(() => { const c = { id: 1, t0: 3, t1: 4, words: [] }; setCapText(c, 'שלום לכולם'); S.caps = [c]; }); eq(await shot(), a);
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {
