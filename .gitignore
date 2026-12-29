@@ -3,3 +3,4 @@ node_modules/
 *.webm
 .DS_Store
 samples-woodoo/
+tests/media/
