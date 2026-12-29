@@ -3,7 +3,7 @@ const { media, M, ff } = require('./media'), L = require('./lib'), fs = require(
 const OUT = path.join(__dirname, 'media', 'out');
 const num = (v, d) => +v.toFixed(d);
 function onsets(f) { const b = Buffer.from(execFileSync('ffmpeg', ['-v', 'error', '-i', f, '-vn', '-af', 'aresample=async=1:first_pts=0', '-ac', '1', '-ar', '48000', '-f', 's16le', '-'], { maxBuffer: 1 << 30 })), d = new Int16Array(b.buffer, b.byteOffset, b.length >> 1), o = []; let mx = 0, last = -1e9; for (const v of d) mx = Math.max(mx, Math.abs(v)); d.forEach((v, i) => { if (Math.abs(v) > mx * 0.1) { if (i - last > 4800) o.push(num(i / 48000, 3)); last = i; } }); return o; }
-function flashes(f, fps) { const b = ff('-i', f, '-an', '-vf', 'crop=40:40:40:60,scale=1:1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'), o = []; for (let i = 0; i < b.length; i++) if (b[i] > 225 && !(b[i - 1] > 225)) o.push(num(i / fps, 3)); return o; }
+function flashes(f, fps) { const b = ff('-i', f, '-an', '-vf', 'crop=40:40:40:60,scale=1:1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'), o = []; for (let i = 0; i < b.length; i++) if (b[i] > 240 && !(b[i - 1] > 240)) o.push(num(i / fps, 3)); return o; }
 const rgb = (f, vf) => ff('-i', f, '-vf', (vf ? vf + ',' : '') + 'scale=270:480', '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-');
 async function run(p) {                      // לוחץ ייצוא ומחזיר את הקובץ
   await p.evaluate('$("mDownload").hidden = true'); await p.click('#exportBtn'); await p.waitForFunction('(!$("mDownload").hidden || $("mTitle").textContent === STR.failed) && !S.exporting', null, { timeout: 90000 });
@@ -18,7 +18,7 @@ const V = '?codec=vp9', CASES = [
   ['דיבור, כתוביות ואקורדים', 'port.mp4', null, V, 30, [0.5, 4], speech], ['דיבור, לרוחב, עוצמה 6+', 'land.mp4', null, V, 30, null, () => { S.gainDb = 6; syncEdit(); }], ['הקלטה בזמן אמת והמרה', 'port.mp4', 'solo.gp', '?realtime=1&forceWebm=1', 30, [0.6, 3.6], null, 0, true]];
 (async () => {
   await media(); fs.mkdirSync(OUT, { recursive: true }); const b = await L.launch(), list = CASES.filter(c => c[0].includes(process.argv[2] || '')); let i = 0, bad = 0;
-  await Promise.all([0, 1, 2].map(async () => { while (i < list.length) {
+  await Promise.all([0].map(async () => { while (i < list.length) {
     const k = i++, [name, v, g, q, fps, tr, prep, lag = 0, rt] = list[k], p = await b.page({ q }), f = path.join(OUT, k + '.mp4'), no = [];
     try {
       if (!g) await p.evaluate('setMode("speech")'); await L.video(p, v); if (g) await L.gp(p, g); await L.start(p);
