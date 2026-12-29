@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>עורך הרילס של דין · v47</title>
+<title>עורך הרילס של דין · v48</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;900&display=swap" rel="stylesheet">
@@ -369,6 +369,7 @@ body.speech .tabonly, body.speech #dropGp, body.speech #scoreInfo { display:none
           <div class="seg2"><button data-move="scroll">הטאב זז</button><button data-move="pages">רק הסימון זז</button></div>
         </div>
         <label class="f"><span id="ppsName"></span><input type="range" id="pps" min="200" max="800" step="20" value="420"></label>
+        <label class="chk"><input type="checkbox" id="fullRight"> <span>טאב עד הקצה הימני, גם מתחת ללב ולתגובות</span></label>
     </div>
     <div class="pg" data-sub="תצוגה">
         <div class="f">סימון הצליל הנוכחי
@@ -635,7 +636,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v47';
+const VERSION = 'v48';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -670,6 +671,7 @@ const S = {
   endMode: 'run',                                            // סיום, אחרי התו האחרון: 'video' = הטאב יורד והווידאו נפתח עד מעל הטקסט של האפליקציה · 'run' = הטאב נשאר והסמן ממשיך ימינה · 'off' = הטאב עומד
   showSide: true, showSong: true, showPill: true,            // מה מוצג: משבצת הצוואר/הטקסט, שם השיר והאמן, תווית הכיוון והקאפו (וגם showNames, showBlock, titleHold)
   tabMove: 'scroll',                                         // 'scroll' = הטאב זז מתחת לסמן · 'pages' = הטאב עומד ורק הסימון זז, שורה אחרי שורה
+  fullRight: false,                                          // הטאב עד הקצה הימני, בלי להתחשב בעמודת האייקונים של האפליקציות
   tabTop: false,                                             // הטאב מעל הווידאו
   readyOn: true,                                             // "מוכנים?" בתיבה האדומה עד התו הראשון
   soloBox: 'neck', soloText: '',                             // סרטון סולו, המשבצת ליד התיבה האדומה: 'neck' = מיני צוואר · 'text' = טקסט חופשי
@@ -678,7 +680,7 @@ const MODES = {
   tab: { draw: (ctx, t) => { if (LY.focus) { pinned(ctx, () => { ctx.translate(0, endVy); drawPanelBg(ctx); }); drawTab(ctx, t); drawTuningFocus(ctx); drawChip(ctx, t); pinned(ctx, () => drawRequest(ctx, t - tIn())); drawTitleIn(ctx, t - tIn()); } else { drawTab(ctx, t); drawCard(ctx, t); pinned(ctx, () => drawRequest(ctx, t - tIn())); drawTitleIn(ctx, t - tIn()); } } },
   speech: null, // שלב 2: חיתוך שקטים לפי סף עוצמה + כתוביות עבריות (Whisper — רק אחרי אישור דין)
 };
-const PERSIST = ['theme', 'pps', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle', 'titleHold', 'titleHoldSec', 'titleAnim', 'soloBox', 'soloText', 'readyOn', 'endMode', 'showSide', 'showSong', 'showPill', 'tabTop', 'tabMove'];
+const PERSIST = ['theme', 'pps', 'videoH', 'platform', 'social', 'fps', 'showNames', 'showBlock', 'markStyle', 'titleHold', 'titleHoldSec', 'titleAnim', 'soloBox', 'soloText', 'readyOn', 'endMode', 'showSide', 'showSong', 'showPill', 'tabTop', 'tabMove', 'fullRight'];
 function save() { try { const o = {}; PERSIST.forEach(k => o[k] = S[k]); o.v = 44; localStorage.setItem('deanReels', JSON.stringify(o)); } catch (e) {} }
 function load() { try { const o = JSON.parse(localStorage.getItem('deanReels') || '{}'); if (!(o.v >= 29)) delete o.titleAnim;   /* ב-v28 נשמר 'none' בלי שנבחר */ if (o.endFull === false && !o.endMode) o.endMode = 'off';   /* v42 */ if (!(o.v >= 44) && o.endMode === 'video') delete o.endMode;   /* ב-v43 נשמר 'video' בלי שנבחר */ PERSIST.forEach(k => { if (o[k] != null) S[k] = o[k]; }); } catch (e) {} }
 
@@ -700,7 +702,7 @@ const CURSOR_X = 430;                                                  // עיצ
 const STRIP = { l: 0, r: 1080 };                                       // רצועת הטאב לרוחב מלא
 function safeBox() {                                                   // האזור שבו מותר לשים אלמנטים חשובים, לפי האפליקציה שנבחרה
   const zs = (S.platform === 'both' ? ['ig', 'tt'] : [S.platform]).map(p => CFG.safe.zones[p] || CFG.safe.zones.ig), pd = CFG.safe.pad;
-  return { l: CFG.safe.left, r: W - Math.max(...zs.map(z => z.right)) - 0, t: Math.max(...zs.map(zoneTop)) + pd, b: H - Math.max(...zs.map(z => z.bottom)) - pd };
+  return { l: CFG.safe.left, r: W - (S.fullRight ? CFG.safe.left : Math.max(...zs.map(z => z.right))), t: Math.max(...zs.map(zoneTop)) + pd, b: H - Math.max(...zs.map(z => z.bottom)) - pd };
 }
 function layoutFocus() {                                               // מסך מפוצל: וידאו למעלה (נקי), פאנל טאב למטה שנגמר מעל כיתוב האפליקציה
   const sb = safeBox(), SP = CFG.split, PN = CFG.panel, T = CFG.tab, lw = SP.lineWidth;
@@ -1456,7 +1458,7 @@ function focusBoxes(g) {                                               // כל �
 }
 function safeReport() {                                                // בודק מול אינסטגרם וטיקטוק (תמיד שניהם) וגם התנגשויות בין אלמנטים
   const bx = focusBoxes(ctx); if (!bx) return null; const bad = [], overlap = [], X = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-  for (const p of ['ig', 'tt']) for (const b of bx) for (const z of ZR[p]) if (X(b, z)) bad.push({ plat: p, box: b.name });
+  for (const p of ['ig', 'tt']) for (const b of bx) for (const z of ZR[p]) if (!(S.fullRight && z.x > 0) && X(b, z)) bad.push({ plat: p, box: b.name });
   bx.forEach((a, i) => bx.slice(i + 1).forEach(b => {
     if ((a.transient && b.name === 'תיבת בקשה' || b.transient && a.name === 'תיבת בקשה') && CFG.request.startAfterTitle) return;
     if (a.transient || b.transient) { if (!(a.name === 'כותרת גדולה' && b.name === 'תיבת בקשה' || b.name === 'כותרת גדולה' && a.name === 'תיבת בקשה')) return; }
@@ -1572,10 +1574,10 @@ function drawTab(g, t) {
       const last = tl.beats[tl.beats.length - 1].start, mf = (z.l + z.r) / 2 - LY.cursorX;
       if (mf > 0 && !PG) { const D = Math.max(0.3, 2 * mf / pps), u = Math.max(0, Math.min(1, (scoreTime(t) - (last - D)) / D)); tabShift = mf * u * u; markShift = mf * u * u * (3 - 2 * u); }   // התווים מאטים עד עצירה; המחוון בהאצה והאטה חלקות (סטייה של פחות מ-80ms מהסנכרון בזמן ההגעה)
     }
-    const spare = S.endMode === 'run' ? 170 * k : 0, area = PG && (F ? [z.l + 34 * k + 40, z.r - 6, spare] : [z.l + 112 * k, S.tabTop ? 1000 : safeBox().r - 10, spare]);      // למטה: התווים לא נכנסים מתחת לעמודת האייקונים של האפליקציות
+    const spare = S.endMode === 'run' ? 170 * k : 0, area = PG && (F ? [z.l + 34 * k + 40, z.r - 6, spare] : [z.l + 112 * k, S.fullRight ? 1040 : S.tabTop ? 1000 : safeBox().r - 10, spare]);      // למטה: התווים לא נכנסים מתחת לעמודת האייקונים של האפליקציות
     const fit0 = tabFit(g, tl, pps, k, F, fz, area), pg = PG && fit0.pages.length ? fit0.pages.reduce((r, p) => st >= p.flip ? p : r) : null, fit = pg || fit0;
     if (pg) markShift = pg.line(st) - LY.cursorX;
-    const run = runShift(t, LY.cursorX + markShift, F ? z.r - 60 * k : Math.min(z.r - 130 * k, 900)); markShift += run; runK = Math.min(1, run / 40);      // בקלאסי: עוצר לפני עמודת האייקונים של האפליקציות
+    const run = runShift(t, LY.cursorX + markShift, F ? z.r - 60 * k : S.fullRight ? 1010 : Math.min(z.r - 130 * k, 900)); markShift += run; runK = Math.min(1, run / 40);      // בקלאסי: עוצר לפני עמודת האייקונים של האפליקציות
     const base = pg ? 0 : LY.cursorX + tabShift - (fit.px ? fit.px(st) : 0), X = s => pg && !pg.has(s) ? 1e5 : base + fit.px(s), BX = b => base + fit.at(b);
     if (F && S.markStyle !== 'column') drawMarkerLine(g, C.mark, Math.max(y0 + 8, LY.markTop || 0), y0 + bandH - 8);
     if (cur >= 0 && S.markStyle !== 'line' && (!pg || pg.on(tl.beats[cur]))) {           // עמודה בהירה דרך הצליל הנוכחי (לא במצב "קו בלבד")
@@ -1645,7 +1647,7 @@ function drawTab(g, t) {
     gl.addColorStop(0, T.bg); gl.addColorStop(0.6, T.bg); gl.addColorStop(1, T.bg + '00');
     g.fillStyle = gl; g.fillRect(z.l, LY.bandY, 110 * k, bandH);
     const gr = g.createLinearGradient(z.r - 90 * k, 0, z.r, 0); gr.addColorStop(0, T.bg + '00'); gr.addColorStop(1, T.bg);
-    g.fillStyle = gr; g.fillRect(z.r - 90 * k, LY.bandY, 90 * k, bandH);
+    g.fillStyle = gr; if (!(PG && S.fullRight)) g.fillRect(z.r - 90 * k, LY.bandY, 90 * k, bandH);
   }
   const names = tl ? tl.tuningNames : ['e', 'B', 'G', 'D', 'A', 'E'];
   g.font = `700 ${fz(30 * k)}px Heebo, Arial`; g.fillStyle = C.muted; g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'ltr';
@@ -2308,7 +2310,7 @@ function syncToggles() {
   document.querySelectorAll('[data-show]').forEach(b => { b.classList.toggle('on', !!S[b.dataset.show]); b.setAttribute('aria-pressed', !!S[b.dataset.show]); }); $('cleanBtn').textContent = SHOW.some(k => S[k]) ? 'רק טאבים' : 'להחזיר את התצוגה';
   document.querySelectorAll('[data-move]').forEach(b => b.classList.toggle('on', b.dataset.move === S.tabMove)); $('ppsName').textContent = S.tabMove === 'pages' ? 'מרווח בין התווים' : 'מהירות גלילת הטאב';
   document.querySelectorAll('[data-pos]').forEach(b => b.classList.toggle('on', (b.dataset.pos === 'top') === S.tabTop)); document.body.classList.toggle('tabtop', S.tabTop);
-  $('readyOn').checked = S.readyOn; document.querySelectorAll('[data-end]').forEach(b => b.classList.toggle('on', b.dataset.end === S.endMode));
+  $('fullRight').checked = S.fullRight; $('readyOn').checked = S.readyOn; document.querySelectorAll('[data-end]').forEach(b => b.classList.toggle('on', b.dataset.end === S.endMode));
   $('holdOn').checked = S.titleHold; $('holdSec').value = S.titleHoldSec; $('holdWrap').hidden = $('animWrap').hidden = !S.titleHold; document.querySelectorAll('[data-anim]').forEach(b => b.classList.toggle('on', b.dataset.anim === titleAnim().id)); $('holdLbl').textContent = `משך ההשהיה: ${(+S.titleHoldSec).toFixed(1)} שניות`;
   document.querySelectorAll('[data-solo]').forEach(b => b.classList.toggle('on', b.dataset.solo === S.soloBox)); $('soloText').hidden = S.soloBox !== 'text'; if ($('soloText').value !== S.soloText) $('soloText').value = S.soloText;
   syncDesign();
@@ -2324,6 +2326,7 @@ $('cleanBtn').addEventListener('click', () => {                         // רק 
 document.querySelectorAll('[data-move]').forEach(b => b.addEventListener('click', () => { S.tabMove = b.dataset.move; save(); syncToggles(); render(); }));
 document.querySelectorAll('[data-pos]').forEach(b => b.addEventListener('click', () => { S.tabTop = b.dataset.pos === 'top'; endTxt = null; save(); drawZones(); render(); }));
 $('endPlay').addEventListener('click', async () => { const e = endPlan(); if (e.why) return; vid.pause(); await seekTo(Math.max(tIn(), e.at - 1.5)); vid.play(); });
+$('fullRight').addEventListener('change', e => { S.fullRight = e.target.checked; save(); syncToggles(); render(); });
 $('readyOn').addEventListener('change', e => { S.readyOn = e.target.checked; save(); syncToggles(); render(); });
 $('holdOn').addEventListener('change', e => { S.titleHold = e.target.checked; save(); syncToggles(); render(); });
 $('holdSec').addEventListener('input', e => { S.titleHoldSec = Math.round(e.target.value * 10) / 10; save(); syncToggles(); render(); });
