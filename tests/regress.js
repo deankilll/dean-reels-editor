@@ -50,6 +50,10 @@ test('כפתורים כבויים נשארים כבויים אחרי רענון 
   await L.video(p, 'silent.mp4'); await L.start(p); await p.evaluate('S.fps = 30, S.tOut = 1'); await p.click('#exportBtn'); await p.waitForFunction('!$("mDownload").hidden && !S.exporting', null, { timeout: 60000 }); eq(await st(), [true, true, true], 'אחרי ייצוא:');
   eq(await p.evaluate('$("trimReset").disabled'), false, 'שאר הכפתורים חוזרים:');
 });
+test('גרירת סרטון לתיבה טוענת אותו פעם אחת', async p => {
+  await p.evaluate(() => { window.n = 0; const u = URL.createObjectURL; URL.createObjectURL = f => { if (f instanceof File) window.n++; return u.call(URL, f); }; });
+  await dropOn(p, '#dropVideo', 'port.mp4'); await L.ready(p); eq(await p.evaluate('n'), 1, 'מספר הטעינות:');
+});
 module.exports = { T, test, eq, near, hash, dropOn };
 
 if (require.main === module) (async () => {

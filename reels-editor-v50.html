@@ -941,8 +941,7 @@ function setupDrop(el, input, handler) {
   input.addEventListener('change', () => input.files[0] && handler(input.files[0]));
   ['dragenter', 'dragover'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => el.addEventListener(ev, e => { e.preventDefault(); el.classList.remove('over'); }));
-  el.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; f && routeFile(f); });
-}
+}      // הקובץ עצמו נטען במאזין של כל המסמך (שני מאזינים = טעינה כפולה)
 function routeFile(f) {
   if (S.exporting) return;                                   // באמצע ייצוא לא מחליפים קובץ
   if (/\.(gp|gpx|gp[345])$/i.test(f.name)) onGp(f);
