@@ -6,6 +6,7 @@ const again = async p => { await p.reload(); await p.waitForSelector('#resume:no
 const go = async p => { await p.click('#resumeGo'); await p.waitForFunction('$("resume").hidden && !PR.loading', null, { timeout: 60000 }); await p.waitForTimeout(150); };
 const keys = p => p.evaluate('projTx("readonly", (s, o) => { const q = s.getAllKeys(); q.onsuccess = () => { o.v = q.result.length; }; })');
 const state = p => p.evaluate('snap().j'), at = (p, t) => p.evaluate(async t => { await seekTo(t); await new Promise(r => setTimeout(r, 200)); }, t);
+const big = () => { const f = M('big.mp4'); if (!fs.existsSync(f)) fs.writeFileSync(f, Buffer.concat([fs.readFileSync(M('port.mp4')), Buffer.from([0, 0x7a, 0x12, 0, 0x66, 0x72, 0x65, 0x65]), Buffer.alloc(8e6 - 8, 1)])); return f; };      // port.mp4 עם 8MB מילוי
 const png = () => ({ name: 'תגובה.png', mimeType: 'image/png', buffer: ff('-f', 'lavfi', '-i', 'testsrc2=s=300x200:d=1', '-frames:v', '1', '-f', 'image2pipe', '-c:v', 'png', '-') });
 
 test('בפתיחה ראשונה אין שאלה', async p => { await p.waitForTimeout(300); eq(await p.evaluate('[$("resume").hidden, startEl.classList.contains("show")]'), [true, true]); });
@@ -37,13 +38,16 @@ test('סגירה מיד אחרי שינוי: השינוי נשמר', async p => 
 });
 test('אין מקום לסרטון: שורה אחת, השאר נשמר, ובחירה חוזרת מחזירה את העריכה', async (p, b) => {
   const c = await p.context().newCDPSession(p), quota = n => c.send('Storage.overrideQuotaForOrigin', { origin: new URL(p.url()).origin, quotaSize: n });
-  const big = M('big.mp4'); if (!fs.existsSync(big)) fs.writeFileSync(big, Buffer.concat([fs.readFileSync(M('port.mp4')), Buffer.concat([Buffer.from([0, 0x7a, 0x12, 0, 0x66, 0x72, 0x65, 0x65]), Buffer.alloc(8e6 - 8, 1)])]));
-  await quota(3e6); await L.video(p, big); await L.gp(p, 'solo.gp'); await L.start(p); await p.waitForSelector('#saveNote:not([hidden])'); eq(await p.evaluate('$("saveNote").textContent'), 'אין מקום בדפדפן לסרטון. כל השאר נשמר');
+  await quota(3e6); await L.video(p, big()); await L.gp(p, 'solo.gp'); await L.start(p); await p.waitForSelector('#saveNote:not([hidden])'); eq(await p.evaluate('$("saveNote").textContent'), 'אין מקום בדפדפן לסרטון. כל השאר נשמר');
   eq(await p.evaluate('(r => [r.height < 45, r.left >= 0, r.right <= innerWidth])($("saveNote").getBoundingClientRect())'), [true, true, true], 'שורה אחת:');
   await p.evaluate('S.tIn = 1.1, S.tOut = 5, syncEdit(), setOffset(1.7), $("song").value = "שלי", histPush(), projMark()'); await saved(p); const a = await state(p);
   await again(p); await go(p); eq(await state(p), a); eq(await p.evaluate('[!!S.videoFile, !!S.timeline, startEl.classList.contains("show"), $("fnVideo").textContent]'), [false, true, true, 'הסרטון לא נשמר. בחרו שוב: big.mp4']);
-  await L.video(p, big); await p.waitForTimeout(200); eq(await state(p), a); eq(await p.evaluate('[S.videoName, PR.want, PR.back]'), ['big', null, null]);
+  await L.video(p, big()); await p.waitForTimeout(200); eq(await state(p), a); eq(await p.evaluate('[S.videoName, PR.want, PR.back]'), ['big', null, null]);
 }, { phone: true });
+test('החלפת סרטון כשיש מקום רק לאחד: החדש נשמר במקום הקודם', async p => {
+  const c = await p.context().newCDPSession(p); await c.send('Storage.overrideQuotaForOrigin', { origin: new URL(p.url()).origin, quotaSize: 14e6 });
+  const two = M('big2.mp4'); fs.copyFileSync(big(), two); await L.video(p, big()); await L.start(p); await saved(p); await L.video(p, two); await saved(p); eq(await p.evaluate('[PR.full, $("saveNote").hidden]'), [null, true]); await again(p); await go(p); eq(await p.evaluate('[S.videoName, !!S.videoFile]'), ['big2', true]);
+});
 test('בלי IndexedDB האפליקציה עובדת כרגיל', async p => {
   await p.addInitScript(() => { indexedDB.open = () => { throw new Error('no idb'); }; }); await p.reload(); await L.video(p, 'silent.mp4'); await L.start(p); await saved(p);
   eq(await p.evaluate('[$("exportBtn").disabled, $("saveNote").textContent, $("resume").hidden]'), [false, 'השמירה האוטומטית לא עובדת בדפדפן הזה', true]);
