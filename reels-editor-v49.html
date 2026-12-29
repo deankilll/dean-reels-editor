@@ -3160,7 +3160,7 @@ if (window.REELS_SW && 'serviceWorker' in navigator) {
         for (const u of st.missing) { try { const r = await fetch(u); if (r.ok) await c.put(u, r); } catch (e) { console.warn('offline: ' + u, e); } }
         st = await status();
       }
-      $('offReady').hidden = !(st.version === VERSION && st.app && !st.missing.length); fitPans();
+      $('offReady').hidden = !(st.version === VERSION && st.app && !st.missing.length);
     } catch (e) { console.warn('offline', e); }
     filling = false;
   };
