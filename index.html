@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>עורך הרילס של דין · v51</title>
+<title>עורך הרילס של דין · v52</title>
 <script>
 /* הספריות והפונט נטענים מ-lib/ שליד הדף, בכתובות מוחלטות (ה-workers נוצרים מ-blob, ושם אין כתובת יחסית). עותק ב-versions/ משתמש באותה lib/.
    קובץ שנפתח לבד, בלי lib/ לידו (file:// או claude.ai), טוען מהרשת כמו עד v48. window.REELS_CDN עוקף לבדיקות. */
@@ -653,7 +653,7 @@ const hexRgb = h => { h = String(h).replace('#', ''); if (h.length === 3) h = h.
 const rgba = (h, a) => { if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(h)) return h; const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
 const minFont = () => Math.round(W * CFG.text.minFontPct);
 
-const VERSION = 'v51';
+const VERSION = 'v52';
 
 /* ---------- כל הטקסטים ---------- */
 const STR = {
@@ -1614,7 +1614,7 @@ function drawTab(g, t) {
     if (cur >= 0 && S.markStyle !== 'line' && (!pg || pg.on(tl.beats[cur]))) {           // עמודה בהירה דרך הצליל הנוכחי (לא במצב "קו בלבד")
       const xc = BX(tl.beats[cur]) + run, hw = (tl.beats[cur].grace ? 28 : 38) * k, top = (S.showNames ? LY.nameY - 30 * k : LY.str0 - 34 * k);
       const col = S.markStyle === 'column', top2 = top - (col ? 6 * k : 0);
-      g.fillStyle = C.mark; g.globalAlpha = F ? CFG.marker.columnAlpha : (col ? 0.2 : 0.17); g.fillRect(xc - hw, top2, 2 * hw, yLast + (col ? 36 : 26) * k - top2); g.globalAlpha = 1;
+      g.fillStyle = C.mark; g.globalAlpha = F ? CFG.marker.columnAlpha : (S.theme === 'dark' ? 0.3 : col ? 0.2 : 0.17); g.fillRect(xc - hw, top2, 2 * hw, yLast + (col ? 36 : 26) * k - top2); g.globalAlpha = 1;
     }
     g.strokeStyle = C.line; g.lineWidth = 4;
     for (const bx of fit.bars || []) { const x = base + bx; if (x < z.l - 10 || x > z.r + 10) continue; g.beginPath(); g.moveTo(x, yOf(1)); g.lineTo(x, yLast); g.stroke(); }
